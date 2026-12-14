@@ -3,6 +3,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Character } from '../../db/schema'
 import { deleteCharacter, saveImage, updateCharacter } from '../../db/drafting'
+import { setCharacterUsername, suggestUsername } from '../../db/instagram'
 import { pickFile } from '../../lib/files'
 import { useDraft } from '../../lib/useDraft'
 import { Field, Page, Row, Section, TextArea } from '../../ui/ios'
@@ -46,6 +47,7 @@ function CharacterForm({ c }: { c: Character }) {
   const isNew = params.get('new') === '1'
   const [name, setName] = useDraft(c.name, (v) => updateCharacter(c.id, { name: v }))
   const [contact, setContact] = useDraft(c.contactName, (v) => updateCharacter(c.id, { contactName: v }))
+  const [username, setUsername] = useDraft(c.username ?? '', (v) => setCharacterUsername(c.id, v))
   const [age, setAge] = useDraft(c.age ?? '', (v) => updateCharacter(c.id, { age: v }))
   const [desc, setDesc] = useDraft(c.description, (v) => updateCharacter(c.id, { description: v }))
   const [photoSheet, setPhotoSheet] = useState(false)
@@ -80,9 +82,10 @@ function CharacterForm({ c }: { c: Character }) {
         </button>
       </div>
 
-      <Section footer="Contact Name is how this character is saved in the POV's phone (shown in Messages).">
+      <Section footer="Contact Name is how this character is saved in the POV's phone (shown in Messages). Username is their Instagram handle, used everywhere in the Instagram app.">
         <Field label="Name" value={name} onChange={setName} placeholder="Cayden" />
         <Field label="Contact Name" value={contact} onChange={setContact} placeholder="cay 🐯" />
+        <Field label="Username" value={username} onChange={setUsername} placeholder={suggestUsername({ ...c, username: undefined })} />
         <Field label="Age" value={age} onChange={setAge} placeholder="21" />
       </Section>
 

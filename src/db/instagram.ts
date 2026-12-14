@@ -5,6 +5,7 @@ const now = () => Date.now()
 
 /** A username from a character's name: "Eliora Kim" → "eliora.kim". */
 export function suggestUsername(c?: Character) {
+  if (c?.username) return c.username
   const base = (c?.name || c?.contactName || 'user')
     .normalize('NFKD')
     .replace(/[^\p{L}\p{N} ._]/gu, '')
@@ -12,6 +13,22 @@ export function suggestUsername(c?: Character) {
     .toLowerCase()
     .replace(/\s+/g, '.')
   return base || 'user'
+}
+
+/** "@Eliora Kim " → "eliorakim": what Instagram would accept as a username. */
+export function cleanUsername(v: string) {
+  return v.trim().replace(/^@+/, '').replace(/\s+/g, '').toLowerCase()
+}
+
+/** Set a character's username and keep their Instagram profile in step. */
+export async function setCharacterUsername(characterId: string, value: string) {
+  const username = cleanUsername(value) || undefined
+  await db.transaction('rw', [db.characters, db.igProfiles], async () => {
+    await db.characters.update(characterId, { username })
+    const c = await db.characters.get(characterId)
+    const p = await db.igProfiles.where({ characterId }).first()
+    if (p) await db.igProfiles.update(p.id, { username: username ?? suggestUsername(c), updatedAt: now() })
+  })
 }
 
 /** The character's Instagram profile, created with sensible defaults the first time. */

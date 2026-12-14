@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, newId, type IgProfile } from '../../db/schema'
-import { updateIgScreen, updateProfile } from '../../db/instagram'
+import { cleanUsername, setCharacterUsername, updateIgScreen, updateProfile } from '../../db/instagram'
 import { saveImage } from '../../db/drafting'
 import { pickFile, pickFiles } from '../../lib/files'
 import { useDraft } from '../../lib/useDraft'
@@ -28,7 +28,7 @@ function Form({ p, people }: { p: IgProfile; people: People }) {
   const t = igTheme(p.screen.darkMode)
   const posts = useLiveQuery(() => db.igPosts.where({ authorId: p.characterId }).reverse().sortBy('createdAt'), [p.characterId]) ?? []
   const set = (c: Partial<IgProfile>) => updateProfile(p.id, c)
-  const [username, setUsername] = useDraft(p.username, (v) => set({ username: v.trim().replace(/\s+/g, '') || p.username }))
+  const [username, setUsername] = useDraft(p.username, (v) => { if (cleanUsername(v)) setCharacterUsername(p.characterId, v) })
   const [name, setName] = useDraft(p.name, (v) => set({ name: v }))
   const [pronouns, setPronouns] = useDraft(p.pronouns ?? '', (v) => set({ pronouns: v.trim() || undefined }))
   const [bio, setBio] = useDraft(p.bio, (v) => set({ bio: v }))

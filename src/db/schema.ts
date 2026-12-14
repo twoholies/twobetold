@@ -18,6 +18,7 @@ export interface Character {
   projectId: string
   name: string
   contactName: string
+  username?: string // Instagram username, shared with the IG profile
   avatarAssetId?: string
   chatWallpaperAssetId?: string // background of chats on this character's phone
   age?: string
