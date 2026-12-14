@@ -55,7 +55,12 @@ export function PostCard({ p, people, t, width, ring = 'seen' }: { p: IgPost; pe
         <IgAvatar user={author} size={author.profile?.hasStory ? 33 : 37} ring={author.profile?.hasStory ? ring : undefined} t={t} />
         <div className="min-w-0 flex-1 leading-[19px]">
           <Username user={author} className="text-[16px] font-semibold" badge={15} />
-          {p.location && <div className="truncate text-[12.5px] leading-[15px]">{p.location}</div>}
+          {p.music ? (
+            <div className="flex items-center gap-[5px] text-[12.5px] leading-[15px]">
+              <span className="shrink-0"><Ig.music c={t.text} s={10} /></span>
+              <span className="truncate">{p.music.title}{p.music.artist ? ` · ${p.music.artist}` : ''}</span>
+            </div>
+          ) : p.location && <div className="truncate text-[12.5px] leading-[15px]">{p.location}</div>}
         </div>
         <Ig.lines c={t.text} s={26} />
       </div>

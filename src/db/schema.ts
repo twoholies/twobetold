@@ -158,6 +158,7 @@ export interface IgPost {
   assetIds: string[]
   caption: string
   location?: string
+  music?: { title: string; artist: string }
   likes: string
   commentCount?: string // shown next to the comment icon; empty: count the comments
   reposts?: string

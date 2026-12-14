@@ -29,6 +29,8 @@ function Form({ p, people }: { p: IgPost; people: People }) {
   const t = igTheme(p.screen.darkMode)
   const set = (c: Partial<IgPost>) => updatePost(p.id, c)
   const [caption, setCaption] = useDraft(p.caption, (v) => set({ caption: v }))
+  const [song, setSong] = useDraft(p.music?.title ?? '', (v) => set({ music: v.trim() ? { title: v.trim(), artist: p.music?.artist ?? '' } : undefined }))
+  const [artist, setArtist] = useDraft(p.music?.artist ?? '', (v) => p.music && set({ music: { ...p.music, artist: v.trim() } }))
   const [location, setLocation] = useDraft(p.location ?? '', (v) => set({ location: v.trim() || undefined }))
   const [likes, setLikes] = useDraft(p.likes, (v) => set({ likes: v.trim() || '0' }))
   const [time, setTime] = useDraft(p.time, (v) => set({ time: v }))
@@ -95,9 +97,11 @@ function Form({ p, people }: { p: IgPost; people: People }) {
         />
       </Section>
 
-      <Section header="Post">
+      <Section header="Post" footer="Song shows under the username like Instagram. If a location is also set, the song takes its place.">
         <TextArea label="Caption" value={caption} onChange={setCaption} minRows={2} placeholder="Write a caption… #tags and @mentions turn blue" />
         <Field label="Location" value={location} onChange={setLocation} placeholder="optional" />
+        <Field label="Song" value={song} onChange={setSong} placeholder="optional" />
+        {p.music && <Field label="Artist" value={artist} onChange={setArtist} />}
         <Field label="Time" value={time} onChange={setTime} placeholder="1 week ago" />
         <Row label="See translation" right={<Toggle checked={!!p.seeTranslation} onChange={(v) => set({ seeTranslation: v })} />} />
         <Row label="Liked" right={<Toggle checked={p.liked} onChange={(v) => set({ liked: v })} />} />
