@@ -42,7 +42,7 @@ export default function Loading() {
       >
         <img
           src={splash}
-          alt="two be told' — where every story start"
+          alt="two be told' — where every story is about"
           className="block h-full w-full"
           draggable={false}
         />
