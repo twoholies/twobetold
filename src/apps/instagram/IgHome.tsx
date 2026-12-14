@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../db/schema'
-import { createPost, createStoryIg, ensureProfile } from '../../db/instagram'
+import { createPost, createScreenIg, createStoryIg, ensureProfile } from '../../db/instagram'
 import { Page, Row, Section } from '../../ui/ios'
 import { ActionSheet } from '../../ui/sheets'
 import { IgAvatar, Photo, usePeople } from './common'
@@ -14,7 +14,7 @@ export default function IgHome() {
   const stories = useLiveQuery(() => db.projects.orderBy('updatedAt').reverse().toArray())
   const [storyId, setStoryId] = useState(() => localStorage.getItem(KEY) ?? '')
   const [pickStory, setPickStory] = useState(false)
-  const [newWhat, setNewWhat] = useState<'post' | 'story' | null>(null)
+  const [newWhat, setNewWhat] = useState<'post' | 'story' | 'feed' | 'inbox' | null>(null)
   useEffect(() => {
     if (stories?.length && !stories.some((s) => s.id === storyId)) setStoryId(stories[0].id)
   }, [stories, storyId])
@@ -25,6 +25,7 @@ export default function IgHome() {
   const people = usePeople(storyId || undefined)
   const posts = useLiveQuery(() => (storyId ? db.igPosts.where({ projectId: storyId }).reverse().sortBy('updatedAt') : []), [storyId]) ?? []
   const igStories = useLiveQuery(() => (storyId ? db.igStories.where({ projectId: storyId }).reverse().sortBy('updatedAt') : []), [storyId]) ?? []
+  const screens = useLiveQuery(() => (storyId ? db.igScreens.where({ projectId: storyId }).reverse().sortBy('updatedAt') : []), [storyId]) ?? []
   const dms = useLiveQuery(() => (storyId ? db.chats.where({ projectId: storyId }).filter((c) => c.app === 'instagram').reverse().sortBy('updatedAt') : []), [storyId]) ?? []
   const story = stories?.find((s) => s.id === storyId)
 
@@ -34,6 +35,10 @@ export default function IgHome() {
   }
   const create = async (authorId: string) => {
     if (!storyId || !newWhat) return
+    if (newWhat === 'feed' || newWhat === 'inbox') {
+      navigate(`/instagram/screen/${await createScreenIg(storyId, newWhat, authorId)}`)
+      return
+    }
     const id = newWhat === 'post' ? await createPost(storyId, authorId) : await createStoryIg(storyId, authorId)
     navigate(`/instagram/${newWhat}/${id}`)
   }
@@ -104,6 +109,19 @@ export default function IgHome() {
             <Row label="New Story" tone="action" onClick={() => setNewWhat('story')} />
           </Section>
 
+          <Section header="Home & Inbox" footer="The home feed (stories row + a post) and the direct messages inbox.">
+            {screens.map((s) => (
+              <Row
+                key={s.id}
+                icon={<IgAvatar user={user(s.viewerId)} size={34} />}
+                label={<span>{s.kind === 'feed' ? 'Home Feed' : 'Inbox'}<span className="ml-2 text-[15px] text-black/40">on {user(s.viewerId)?.username}'s phone</span></span>}
+                to={`/instagram/screen/${s.id}`}
+              />
+            ))}
+            <Row label="New Home Feed" tone="action" onClick={() => setNewWhat('feed')} />
+            <Row label="New Inbox" tone="action" onClick={() => setNewWhat('inbox')} />
+          </Section>
+
           <Section header="Messages" footer="Direct messages use the same editor as Messages: pick the sender, add photos, reactions and replies.">
             {dms.map((c) => {
               const other = user(c.participantIds[0])
@@ -130,7 +148,7 @@ export default function IgHome() {
       <ActionSheet
         open={!!newWhat}
         onClose={() => setNewWhat(null)}
-        title={newWhat === 'post' ? 'Who posts it?' : 'Whose story?'}
+        title={newWhat === 'post' ? 'Who posts it?' : newWhat === 'story' ? 'Whose story?' : 'Whose phone?'}
         actions={(people?.chars ?? []).map((c) => ({ label: people!.user(c.id).username, icon: <IgAvatar user={people!.user(c.id)} size={30} />, onClick: () => create(c.id) }))}
       />
     </Page>

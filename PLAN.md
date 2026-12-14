@@ -241,6 +241,8 @@ public/
 - [x] Story: foto/warna latar, teks (Classic/Modern/Typewriter/Strong, highlight, ukuran, posisi), segmen progres, musik, bar balas vs Activity
 - [x] DM: editor yang sama dengan Messages (pengirim, foto, voice, reaksi emoji, reply, Seen) dengan tampilan Instagram
 - [x] Export PNG 3x dari setiap layar
+- [x] Disesuaikan dengan screenshot asli: warna gelap #0b1014, bubble ungu #6a42ff, header DM (Active, ring/titik hijau), intro, story reaction/reply/mention, video
+- [x] Layar baru: Home Feed (baris story + post) dan Inbox DM (Notes, daftar percakapan, badge)
 
 ### Fase 5 — Integrasi (dilewati untuk sekarang)
 - [ ] Hitung kata per chapter & story

@@ -64,9 +64,10 @@ function Form({ p, people }: { p: IgProfile; people: People }) {
         <Field label="Name" value={name} onChange={setName} />
         <Field label="Pronouns" value={pronouns} onChange={setPronouns} placeholder="optional" />
         <TextArea label="Bio" value={bio} onChange={setBio} minRows={2} placeholder="Write a bio" />
-        <Field label="Link" value={link} onChange={setLink} placeholder="optional" />
+        <Field label="Links" value={link} onChange={setLink} placeholder="optional, comma-separated" />
         <Row label="Verified" right={<Toggle checked={p.verified} onChange={(v) => set({ verified: v })} />} />
         <Row label="Private Account" right={<Toggle checked={p.isPrivate} onChange={(v) => set({ isPrivate: v })} />} />
+        <Row label="Has a Story (ring)" right={<Toggle checked={!!p.hasStory} onChange={(v) => set({ hasStory: v })} />} />
       </Section>
 
       <Section header="Numbers" footer="Leave Posts empty to count the posts and grid photos. Free text works too, e.g. 12.4K or 1.2M.">
@@ -76,7 +77,7 @@ function Form({ p, people }: { p: IgProfile; people: People }) {
       </Section>
 
       {!own && (
-        <Section header="As seen by someone else" footer="Followed by: names or usernames, separated by commas.">
+        <Section header="As seen by someone else" footer="Followed by: names or usernames separated by commas. End with a number for “and 90 others”, e.g. Mia, jun.seo, 90.">
           <Choice label="Button" value={p.followState} options={[['follow', 'Follow'], ['following', 'Following'], ['requested', 'Requested']] as const} onChange={(v) => set({ followState: v })} />
           <Field label="Followed by" value={followedBy} onChange={setFollowedBy} placeholder="optional" />
         </Section>

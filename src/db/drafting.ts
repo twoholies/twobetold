@@ -30,12 +30,13 @@ export async function createStory(title = 'Untitled Story') {
 
 export async function deleteStory(id: string) {
   const igAssets = await instagramAssets(id)
-  await db.transaction('rw', [db.projects, db.characters, db.chapters, db.beats, db.dialogue, db.assets, db.chats, db.messages, db.igProfiles, db.igPosts, db.igStories], async () => {
+  await db.transaction('rw', [db.projects, db.characters, db.chapters, db.beats, db.dialogue, db.assets, db.chats, db.messages, db.igProfiles, db.igPosts, db.igStories, db.igScreens], async () => {
     // …and its Instagram profiles, posts and stories
     await db.assets.bulkDelete(igAssets)
     await db.igProfiles.where({ projectId: id }).delete()
     await db.igPosts.where({ projectId: id }).delete()
     await db.igStories.where({ projectId: id }).delete()
+    await db.igScreens.where({ projectId: id }).delete()
     // the story's Messages chats go too
     const chats = await db.chats.where({ projectId: id }).toArray()
     const chatIds = chats.map((c) => c.id)

@@ -8,6 +8,7 @@ import { pickFile } from '../../lib/files'
 import { useDraft } from '../../lib/useDraft'
 import { Field, Page, Row, Section } from '../../ui/ios'
 import { ScreenSection } from '../../ui/ScreenSection'
+import { Choice } from '../instagram/editor'
 import { ActionSheet } from '../../ui/sheets'
 import Avatar from '../../ui/Avatar'
 import { Missing } from '../drafting/common'
@@ -28,6 +29,10 @@ function InfoForm({ chat }: { chat: Chat }) {
   const chars = new Map(characters.map((c) => [c.id, c]))
   const [groupName, setGroupName] = useDraft(chat.groupName ?? '', (v) => updateChat(chat.id, { groupName: v.trim() || undefined }))
   const [photoSheet, setPhotoSheet] = useState(false)
+  const ig = chat.ig ?? {}
+  const setIg = (c: Partial<NonNullable<Chat['ig']>>) => updateChat(chat.id, { ig: { ...chat.ig, ...c } })
+  const [active, setActive] = useDraft(ig.active ?? 'Active now', (v) => setIg({ active: v.trim() }))
+  const [note, setNote] = useDraft(ig.note ?? "You don't follow each other on Instagram", (v) => setIg({ note: v.trim() }))
   const s = chat.screen
   const base = chat.app === 'instagram' ? '/instagram/dm' : '/messages'
 
@@ -90,6 +95,15 @@ function InfoForm({ chat }: { chat: Chat }) {
           />
         ))}
       </Section>
+
+      {chat.app === 'instagram' && (
+        <Section header="Instagram" footer="Leave Status or Intro Line empty to hide them. The intro line sits under the follower count at the top of the chat.">
+          <Field label="Status" value={active} onChange={setActive} placeholder="Active 4m ago" />
+          <Choice label="Avatar" value={ig.ring ?? 'none'} options={[['none', 'Plain'], ['story', 'Story ring'], ['active', 'Green dot']] as const} onChange={(v) => setIg({ ring: v })} />
+          <Field label="Intro Line" value={note} onChange={setNote} placeholder="optional" />
+          <Choice label="Their Bubbles" value={ig.recv ?? 'dark'} options={[['dark', 'Dark'], ['gray', 'Light gray']] as const} onChange={(v) => setIg({ recv: v })} />
+        </Section>
+      )}
 
       <ScreenSection s={s} onChange={(c) => updateScreen(chat.id, c)} unread footer="Used for the status bar and the back-button badge in the preview and in exported screenshots." />
 

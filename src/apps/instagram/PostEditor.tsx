@@ -32,6 +32,9 @@ function Form({ p, people }: { p: IgPost; people: People }) {
   const [location, setLocation] = useDraft(p.location ?? '', (v) => set({ location: v.trim() || undefined }))
   const [likes, setLikes] = useDraft(p.likes, (v) => set({ likes: v.trim() || '0' }))
   const [time, setTime] = useDraft(p.time, (v) => set({ time: v }))
+  const [commentCount, setCommentCount] = useDraft(p.commentCount ?? '', (v) => set({ commentCount: v.trim() || undefined }))
+  const [reposts, setReposts] = useDraft(p.reposts ?? '', (v) => set({ reposts: v.trim() || undefined }))
+  const [shares, setShares] = useDraft(p.shares ?? '', (v) => set({ shares: v.trim() || undefined }))
   const [commenter, setCommenter] = useState(p.viewerId)
   const [draft, setDraft] = useState('')
   const [replyTo, setReplyTo] = useState<IgComment | null>(null)
@@ -70,7 +73,7 @@ function Form({ p, people }: { p: IgPost; people: People }) {
       <Section header="Posted by"><CharChips people={people} value={p.authorId} onChange={(v) => v && set({ authorId: v })} /></Section>
       <Section header="Seen on whose phone?"><CharChips people={people} value={p.viewerId} onChange={(v) => v && set({ viewerId: v })} /></Section>
 
-      <Section header="Photos" footer="The first photo sets the shape (between landscape and 4:5 portrait). More photos make a carousel.">
+      <Section header="Photos" footer="The first photo sets the shape (between landscape and 3:4 portrait). More photos make a carousel.">
         {p.assetIds.length > 0 && (
           <div className="grid grid-cols-4 gap-1 p-2">
             {p.assetIds.map((a, i) => (
@@ -95,10 +98,17 @@ function Form({ p, people }: { p: IgPost; people: People }) {
       <Section header="Post">
         <TextArea label="Caption" value={caption} onChange={setCaption} minRows={2} placeholder="Write a caption… #tags and @mentions turn blue" />
         <Field label="Location" value={location} onChange={setLocation} placeholder="optional" />
-        <Field label="Likes" value={likes} onChange={setLikes} placeholder="0" />
-        <Field label="Time" value={time} onChange={setTime} placeholder="2 days ago" />
+        <Field label="Time" value={time} onChange={setTime} placeholder="1 week ago" />
+        <Row label="See translation" right={<Toggle checked={!!p.seeTranslation} onChange={(v) => set({ seeTranslation: v })} />} />
         <Row label="Liked" right={<Toggle checked={p.liked} onChange={(v) => set({ liked: v })} />} />
         <Row label="Saved" right={<Toggle checked={p.saved} onChange={(v) => set({ saved: v })} />} />
+      </Section>
+
+      <Section header="Counts" footer="Free text works, e.g. 551K or 3.464. Leave Comments empty to count the comments below; leave Reposts / Shares empty to hide the number.">
+        <Field label="Likes" value={likes} onChange={setLikes} placeholder="0" />
+        <Field label="Comments" value={commentCount} onChange={setCommentCount} placeholder={String(p.comments.length)} />
+        <Field label="Reposts" value={reposts} onChange={setReposts} placeholder="none" />
+        <Field label="Shares" value={shares} onChange={setShares} placeholder="none" />
       </Section>
 
       <Section header="“Liked by … and others”">

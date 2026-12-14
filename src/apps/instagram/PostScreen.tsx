@@ -1,33 +1,37 @@
 import type { IgComment, IgPost } from '../../db/schema'
 import { useAsset } from '../../lib/useAssetUrl'
 import { Ig } from './icons'
-import { IgAvatar, Photo, TabBar, Username, formatCount, type People } from './common'
+import { IgAvatar, Photo, Username, formatCount, type People } from './common'
 import type { IgTheme } from './theme'
 
-/** The first photo decides the height, between 1.91:1 and 4:5 like the app. */
+/** Photos sit inset from the screen edges; the first one decides the height (between 1.91:1 and 3:4). */
 function Carousel({ ids, t, width }: { ids: string[]; t: IgTheme; width: number }) {
   const first = useAsset(ids[0])
-  const ratio = first ? Math.min(1.25, Math.max(1 / 1.91, first.height / first.width)) : 1.25
+  const w = width - 24
+  const ratio = first ? Math.min(4 / 3, Math.max(1 / 1.91, first.height / first.width)) : 4 / 3
   return (
     <>
-      <div className="relative" style={{ width, height: width * ratio }}>
+      <div className="relative mx-[12px]" style={{ width: w, height: Math.round(w * ratio) }}>
         <Photo assetId={ids[0]} dark={t.dark} className="h-full w-full" />
         {ids.length > 1 && (
-          <span className="absolute right-[12px] top-[12px] rounded-full bg-black/60 px-[9px] py-[3px] text-[12px] font-medium text-white">1/{ids.length}</span>
+          <span className="absolute right-[12px] top-[12px] rounded-full px-[9px] py-[3px] text-[12.5px] font-medium text-white" style={{ background: 'rgb(30 34 38 / 0.75)' }}>
+            1/{ids.length}
+          </span>
         )}
       </div>
       {ids.length > 1 && (
-        <div className="flex justify-center gap-[4px] pt-[10px]">
-          {ids.slice(0, 5).map((_, i) => (
-            <span key={i} className="h-[6px] w-[6px] rounded-full" style={{ background: i === 0 ? t.blue : t.dark ? '#555' : '#c4c4c4' }} />
-          ))}
+        <div className="flex h-[26px] items-center justify-center gap-[4px]">
+          {Array.from({ length: Math.min(5, ids.length) }, (_, i) => {
+            const size = ids.length > 4 && i === 4 ? 3.5 : ids.length > 3 && i === 3 ? 5 : 6.5
+            return <span key={i} className="rounded-full" style={{ width: size, height: size, background: i === 0 ? t.dot : t.dark ? '#5d636a' : '#c4c4c4' }} />
+          })}
         </div>
       )}
     </>
   )
 }
 
-/** Caption with the author's username in bold, and #tags / @mentions in the link color. */
+/** Caption with #tags / @mentions in the link color. */
 export function RichCaption({ text, t }: { text: string; t: IgTheme }) {
   return (
     <>
@@ -38,69 +42,95 @@ export function RichCaption({ text, t }: { text: string; t: IgTheme }) {
   )
 }
 
-export function PostView({ p, people, t, width }: { p: IgPost; people: People; t: IgTheme; width: number }) {
+/** One post in a feed: header, photos, actions, likes, caption, first comment, time. */
+export function PostCard({ p, people, t, width, ring = 'seen' }: { p: IgPost; people: People; t: IgTheme; width: number; ring?: 'story' | 'seen' }) {
   const author = people.user(p.authorId)
-  const viewer = people.user(p.viewerId)
   const likedBy = p.likedById ? people.user(p.likedById) : undefined
+  const others = people.chars.filter((c) => c.id !== p.likedById && c.id !== p.authorId).slice(0, 2).map((c) => people.user(c.id))
+  const comments = p.commentCount?.trim() || (p.comments.length ? String(p.comments.length) : '')
+  const first = p.comments.find((c) => !c.replyToId)
   return (
     <>
-      <div className="absolute inset-x-0 top-[50px] z-10 flex h-[44px] items-center px-[12px]" style={{ background: t.bg }}>
+      <div className="flex h-[51px] items-center gap-[10px] border-b pl-[10px] pr-[18px]" style={{ borderColor: t.line }}>
+        <IgAvatar user={author} size={author.profile?.hasStory ? 33 : 37} ring={author.profile?.hasStory ? ring : undefined} t={t} />
+        <div className="min-w-0 flex-1 leading-[19px]">
+          <Username user={author} className="text-[16px] font-semibold" badge={15} />
+          {p.location && <div className="truncate text-[12.5px] leading-[15px]">{p.location}</div>}
+        </div>
+        <Ig.lines c={t.text} s={26} />
+      </div>
+      <Carousel ids={p.assetIds} t={t} width={width} />
+      <div className={`flex h-[44px] items-center gap-[15px] px-[11px] text-[15px] font-semibold ${p.assetIds.length > 1 ? '' : 'mt-[4px]'}`}>
+        <span className="flex items-center gap-[7px]">
+          <Ig.heart c={p.liked ? t.like : t.text} filled={p.liked} s={26} />
+          {p.likes !== '0' && formatCount(p.likes)}
+        </span>
+        <span className="flex items-center gap-[7px]">
+          <Ig.comment c={t.text} s={26} />
+          {comments && formatCount(comments)}
+        </span>
+        <span className="flex items-center gap-[7px]">
+          <Ig.repost c={t.text} s={26} />
+          {p.reposts && formatCount(p.reposts)}
+        </span>
+        <span className="flex items-center gap-[7px]">
+          <Ig.share c={t.text} s={25} />
+          {p.shares && formatCount(p.shares)}
+        </span>
+        <span className="flex-1" />
+        <Ig.bookmark c={t.text} filled={p.saved} s={26} />
+      </div>
+      <div className="px-[12px] text-[15px] leading-[19px]">
+        {likedBy && (
+          <div className="mb-[3px] flex items-center gap-[8px]">
+            <span className="flex">
+              {[likedBy, ...others].map((u, i) => (
+                <span key={u.id} className="rounded-full" style={{ marginLeft: i ? -7 : 0, boxShadow: `0 0 0 1.5px ${t.bg}`, zIndex: 3 - i }}><IgAvatar user={u} size={20} /></span>
+              ))}
+            </span>
+            <span>Liked by <b className="font-semibold">{likedBy.username}</b> and <b className="font-semibold">others</b></span>
+          </div>
+        )}
+        {p.caption && (
+          <div className="whitespace-pre-wrap">
+            <b className="mr-[5px] font-semibold">{author.username}</b>
+            <RichCaption text={p.caption} t={t} />
+          </div>
+        )}
+        {first && (
+          <div className="mt-[1px] flex items-start gap-[8px]">
+            <div className="min-w-0 flex-1">
+              <b className="mr-[5px] font-semibold">{people.user(first.authorId).username}</b>
+              <RichCaption text={first.text} t={t} />
+            </div>
+            <span className="pt-[2px]"><Ig.heart c={first.liked ? t.like : t.sub} filled={first.liked} s={15} /></span>
+          </div>
+        )}
+        <div className="mt-[3px] text-[13px]" style={{ color: t.sub }}>
+          {p.time}
+          {p.seeTranslation && <> · <span className="font-semibold" style={{ color: t.dark ? '#d7dade' : '#262626' }}>See translation</span></>}
+        </div>
+      </div>
+    </>
+  )
+}
+
+/** The single-post page ("Posts" with the username under it). */
+export function PostView({ p, people, t, width }: { p: IgPost; people: People; t: IgTheme; width: number }) {
+  const author = people.user(p.authorId)
+  return (
+    <>
+      <div className="absolute inset-x-0 top-[44px] z-10 flex h-[53px] items-center border-b px-[22px]" style={{ background: t.bg, borderColor: t.line }}>
         <Ig.back c={t.text} s={26} />
-        <span className="flex-1 text-center text-[17px] font-bold">Posts</span>
+        <span className="flex flex-1 flex-col items-center leading-[17px]">
+          <span className="text-[17px] font-bold">Posts</span>
+          <span className="text-[13px]" style={{ color: t.sub }}>{author.username}</span>
+        </span>
         <span className="w-[26px]" />
       </div>
-      <div className="absolute inset-x-0 bottom-[80px] top-[94px] overflow-hidden">
-        <div className="flex h-[54px] items-center gap-[10px] px-[12px]">
-          <IgAvatar user={author} size={32} />
-          <div className="min-w-0 flex-1 leading-[17px]">
-            <Username user={author} className="text-[14px] font-semibold" badge={12} />
-            {p.location && <div className="truncate text-[12px]">{p.location}</div>}
-          </div>
-          <Ig.more c={t.text} s={22} />
-        </div>
-        <div className="relative">
-          <Carousel ids={p.assetIds} t={t} width={width} />
-        </div>
-        <div className="flex h-[46px] items-center gap-[16px] px-[12px] text-[14px] font-semibold">
-          <span className="flex items-center gap-[6px]">
-            <Ig.heart c={p.liked ? t.like : t.text} filled={p.liked} />
-            {p.likes !== '0' && formatCount(p.likes)}
-          </span>
-          <span className="flex items-center gap-[6px]">
-            <Ig.comment c={t.text} />
-            {p.comments.length > 0 && p.comments.length}
-          </span>
-          <Ig.repost c={t.text} />
-          <Ig.share c={t.text} />
-          <span className="flex-1" />
-          <Ig.bookmark c={t.text} filled={p.saved} />
-        </div>
-        <div className="px-[12px] text-[14px] leading-[18px]">
-          {likedBy && (
-            <div className="mb-[4px] flex items-center gap-[6px]">
-              <IgAvatar user={likedBy} size={18} />
-              <span>Liked by <b className="font-semibold">{likedBy.username}</b> and <b className="font-semibold">others</b></span>
-            </div>
-          )}
-          {p.caption && (
-            <div className="whitespace-pre-wrap">
-              <b className="mr-[5px] font-semibold">{author.username}</b>
-              <RichCaption text={p.caption} t={t} />
-            </div>
-          )}
-          {p.comments.length > 1 && (
-            <div className="mt-[4px]" style={{ color: t.sub }}>View all {p.comments.length} comments</div>
-          )}
-          {p.comments.length === 1 && (
-            <div className="mt-[4px]">
-              <b className="mr-[5px] font-semibold">{people.user(p.comments[0].authorId).username}</b>
-              {p.comments[0].text}
-            </div>
-          )}
-          <div className="mt-[4px] text-[12px]" style={{ color: t.sub }}>{p.time}</div>
-        </div>
+      <div className="absolute inset-x-0 bottom-0 top-[97px] overflow-hidden">
+        <PostCard p={p} people={people} t={t} width={width} />
       </div>
-      <TabBar t={t} me={viewer} />
     </>
   )
 }
@@ -109,16 +139,16 @@ function CommentRow({ c, p, people, t, reply }: { c: IgComment; p: IgPost; peopl
   const u = people.user(c.authorId)
   const author = people.user(p.authorId)
   return (
-    <div className={`flex gap-[12px] py-[9px] ${reply ? 'pl-[56px]' : ''} pr-[14px] ${reply ? '' : 'pl-[14px]'}`}>
-      <IgAvatar user={u} size={reply ? 26 : 34} />
-      <div className="min-w-0 flex-1 text-[14px] leading-[18px]">
+    <div className={`flex gap-[12px] py-[9px] ${reply ? 'pl-[58px]' : 'pl-[14px]'} pr-[14px]`}>
+      <IgAvatar user={u} size={reply ? 26 : 36} />
+      <div className="min-w-0 flex-1 text-[14.5px] leading-[19px]">
         <div className="flex items-center gap-[6px] text-[13px]">
           <Username user={u} className="font-semibold" badge={11} />
           {c.authorId === p.authorId && <span style={{ color: t.sub }}>· Author</span>}
           <span style={{ color: t.sub }}>{c.time}</span>
         </div>
         <div className="whitespace-pre-wrap"><RichCaption text={c.text} t={t} /></div>
-        <div className="mt-[5px] flex items-center gap-[14px] text-[12px] font-semibold" style={{ color: t.sub }}>
+        <div className="mt-[5px] flex items-center gap-[14px] text-[12.5px] font-semibold" style={{ color: t.sub }}>
           <span>Reply</span>
           {c.likedByAuthor && (
             <span className="flex items-center gap-[4px] font-normal">
@@ -147,8 +177,8 @@ export function CommentsView({ p, people, t, width, height }: { p: IgPost; peopl
   return (
     <>
       <PostView p={p} people={people} t={t} width={width} />
-      <div className="absolute inset-0 z-20 bg-black/45" />
-      <div className="absolute inset-x-0 bottom-0 z-20 flex flex-col rounded-t-[16px]" style={{ top: Math.round(height * 0.13), background: t.sheet }}>
+      <div className="absolute inset-0 z-20 bg-black/50" />
+      <div className="absolute inset-x-0 bottom-0 z-20 flex flex-col rounded-t-[18px]" style={{ top: Math.round(height * 0.13), background: t.sheet }}>
         <div className="mx-auto mt-[8px] h-[4px] w-[38px] rounded-full" style={{ background: t.sub, opacity: 0.6 }} />
         <div className="py-[12px] text-center text-[16px] font-bold">Comments</div>
         <div className="min-h-0 flex-1 overflow-hidden">

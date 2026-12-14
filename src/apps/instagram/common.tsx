@@ -66,18 +66,29 @@ export const formatCount = (v: string | number) => {
   return /^\d+$/.test(s) ? Number(s).toLocaleString('en-US') : s
 }
 
-/** The bottom navigation bar of the app. */
-export function TabBar({ t, me, active }: { t: IgTheme; me?: IgUser; active?: 'home' | 'profile' }) {
+/** The bottom navigation bar: Home, Reels, Messages (with badge), Search, Profile. */
+export function TabBar({ t, me, active, badge }: { t: IgTheme; me?: IgUser; active?: 'home' | 'dm' | 'profile'; badge?: number }) {
   return (
-    <div className="absolute inset-x-0 bottom-0 z-20 border-t pb-[30px]" style={{ background: t.bg, borderColor: t.line }}>
-      <div className="flex h-[50px] items-center justify-around px-[6px]">
-        <Ig.home c={t.text} s={26} filled={active === 'home'} />
-        <Ig.reels c={t.text} s={26} />
-        <Ig.share c={t.text} s={25} />
-        <Ig.search c={t.text} s={26} />
-        <span className="rounded-full" style={{ boxShadow: active === 'profile' ? `0 0 0 1.6px ${t.bg}, 0 0 0 3.2px ${t.text}` : undefined }}>
-          <IgAvatar user={me} size={26} />
+    <div className="absolute inset-x-0 bottom-0 z-20 pb-[31px]" style={{ background: t.bg }}>
+      <div className="flex h-[50px] items-center justify-around px-[10px]">
+        <Ig.home c={t.text} s={27} filled={active === 'home'} />
+        <Ig.reels c={t.text} s={27} />
+        <span className="relative">
+          <Ig.share c={t.text} s={27} />
+          {!!badge && (
+            <span className="absolute -bottom-[5px] -right-[8px] flex h-[19px] min-w-[19px] items-center justify-center rounded-full px-[5px] text-[11.5px] font-semibold text-white" style={{ background: t.badge, boxShadow: `0 0 0 2px ${t.bg}` }}>
+              {badge > 99 ? '99+' : badge}
+            </span>
+          )}
         </span>
+        <Ig.search c={t.text} s={27} />
+        {me?.avatarAssetId ? (
+          <span className="rounded-full" style={{ boxShadow: active === 'profile' ? `0 0 0 1.5px ${t.bg}, 0 0 0 3px ${t.text}` : undefined }}>
+            <IgAvatar user={me} size={27} />
+          </span>
+        ) : (
+          <Ig.person c={t.text} s={28} />
+        )}
       </div>
     </div>
   )

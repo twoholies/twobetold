@@ -43,57 +43,56 @@ export function StoryText({ x }: { x: IgStoryText }) {
   )
 }
 
-/** A story as it looks full-screen. Media sits in a rounded card above the reply bar, like iOS. */
-export function StoryView({ s, people, height }: { s: IgStory; people: People; height: number }) {
+/** A story as it looks full-screen: a rounded card under the status bar, the reply bar below. */
+export function StoryView({ s, people }: { s: IgStory; people: People; height?: number }) {
   const author = people.user(s.authorId)
   const own = s.viewerId === s.authorId
-  const mediaBottom = 92
   const viewers = people.chars.filter((c) => c.id !== s.authorId).slice(0, 3).map((c) => people.user(c.id))
   return (
     <>
-      <div className="absolute inset-0 bg-black" />
-      <div className="absolute inset-x-0 top-[50px] overflow-hidden rounded-[10px]" style={{ bottom: mediaBottom, background: s.bg }}>
+      <div className="absolute inset-0" style={{ background: '#0b1014' }} />
+      <div className="absolute inset-x-0 top-[45px] bottom-[107px] overflow-hidden rounded-[12px]" style={{ background: s.bg }}>
         {s.assetId && <Photo assetId={s.assetId} className="absolute inset-0 h-full w-full" />}
-        <div className="absolute inset-x-0 top-0 h-[120px] bg-gradient-to-b from-black/35 to-transparent" />
+        <div className="absolute inset-x-0 top-0 h-[110px] bg-gradient-to-b from-black/30 to-transparent" />
         {s.texts.map((x) => <StoryText key={x.id} x={x} />)}
 
         {/* progress */}
         <div className="absolute inset-x-[8px] top-[8px] flex gap-[3px]">
           {Array.from({ length: Math.max(1, s.segments) }, (_, i) => (
             <span key={i} className="h-[2.5px] flex-1 overflow-hidden rounded-full bg-white/35">
-              <span className="block h-full bg-white" style={{ width: i + 1 < s.current ? '100%' : i + 1 === s.current ? '45%' : '0%' }} />
+              <span className="block h-full bg-white" style={{ width: i + 1 < s.current ? '100%' : i + 1 === s.current ? '50%' : '0%' }} />
             </span>
           ))}
         </div>
         {/* header */}
-        <div className="absolute inset-x-[12px] top-[20px] flex items-center gap-[9px] text-white">
+        <div className="absolute left-[11px] right-[14px] top-[21px] flex items-center gap-[10px] text-white">
           <IgAvatar user={author} size={32} />
-          <div className="min-w-0 flex-1 leading-[17px]">
-            <div className="flex items-center gap-[6px] text-[14px]">
+          <div className="min-w-0 flex-1 leading-[18px]">
+            <div className="flex items-center gap-[5px] text-[15px]">
               <span className="truncate font-semibold">{own ? 'Your story' : author.username}</span>
-              {author.verified && !own && <Ig.verified s={12} />}
-              <span className="shrink-0 text-white/70">{s.time}</span>
+              {author.verified && !own && <span className="shrink-0"><Ig.verified s={13} /></span>}
+              <span className="shrink-0 pl-[3px] text-white/75">{s.time}</span>
             </div>
             {s.music && (
-              <div className="flex items-center gap-[4px] text-[12px]">
-                <Ig.music c="#fff" s={10} />
+              <div className="flex items-center gap-[5px] text-[13px]">
+                <Ig.music c="#fff" s={11} />
                 <span className="truncate">{s.music.title}{s.music.artist ? ` · ${s.music.artist}` : ''}</span>
               </div>
             )}
           </div>
-          <Ig.more c="#fff" s={22} />
-          <Ig.close c="#fff" s={24} />
+          <Ig.lines c="#fff" s={27} />
+          <span className="pl-[8px]"><Ig.close c="#fff" s={26} /></span>
         </div>
       </div>
 
       {/* bottom bar */}
-      <div className="absolute inset-x-0 bottom-[34px] flex h-[54px] items-center gap-[16px] px-[14px] text-white">
+      <div className="absolute inset-x-0 bottom-[42px] flex h-[44px] items-center gap-[22px] pl-[15px] pr-[18px] text-white">
         {own ? (
           <>
             <div className="flex flex-col items-center gap-[1px]">
               <span className="flex">
                 {viewers.map((u, i) => (
-                  <span key={u.id} className="rounded-full" style={{ marginLeft: i ? -8 : 0, boxShadow: '0 0 0 2px #000' }}><IgAvatar user={u} size={22} /></span>
+                  <span key={u.id} className="rounded-full" style={{ marginLeft: i ? -8 : 0, boxShadow: '0 0 0 2px #0b1014' }}><IgAvatar user={u} size={22} /></span>
                 ))}
               </span>
               <span className="text-[11px]">Activity</span>
@@ -108,9 +107,9 @@ export function StoryView({ s, people, height }: { s: IgStory; people: People; h
           </>
         ) : (
           <>
-            <span className="flex h-[44px] flex-1 items-center rounded-full border border-white/55 px-[18px] text-[15px] text-white/90">Send message</span>
-            <Ig.heart c="#fff" s={27} />
-            <Ig.share c="#fff" s={26} />
+            <span className="flex h-[42px] flex-1 items-center rounded-full border border-white/55 px-[19px] text-[16px] text-white/95">Send message...</span>
+            <Ig.heart c="#fff" s={28} />
+            <Ig.share c="#fff" s={27} />
           </>
         )}
       </div>

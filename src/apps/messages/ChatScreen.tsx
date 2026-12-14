@@ -150,6 +150,18 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
     }
     if (m.replyToId) base.push({ label: 'Remove Reply Link', onClick: () => history.commit(() => updateMessage(m.id, { replyToId: undefined })) })
     if (m.kind === 'text') base.push({ label: 'Edit Text', onClick: () => startEdit(m) })
+    if (m.kind === 'video') base.push({ label: 'Label…', onClick: () => { const v = ask('Label', m.text || 'Video'); if (v !== null) history.commit(() => updateMessage(m.id, { text: v || undefined })) } })
+    if (m.kind === 'story') {
+      const mode = m.story?.mode ?? 'reacted'
+      base.push(
+        { label: 'Story Image…', onClick: async () => { const f = await pickFile('image/*'); if (f) { const id = await saveImage(f, m.assetIds?.[0], 900); history.commit(() => updateMessage(m.id, { assetIds: [id] })) } } },
+        ...(mode === 'mention' ? [] : [{ label: mode === 'reacted' ? 'Reaction Emoji…' : 'Reply Text…', onClick: () => { const v = ask(mode === 'reacted' ? 'Emoji (leave empty for none)' : 'Reply', m.text); if (v !== null) history.commit(() => updateMessage(m.id, { text: v || undefined })) } }]),
+        {
+          label: `Type: ${mode === 'reacted' ? 'Reaction' : mode === 'replied' ? 'Reply' : 'Mention'} (tap to switch)`,
+          onClick: () => history.commit(() => updateMessage(m.id, { story: { mode: mode === 'reacted' ? 'replied' : mode === 'replied' ? 'mention' : 'reacted' } })),
+        },
+      )
+    }
     if (m.kind === 'system') {
       base.push(
         { label: 'Edit Text', onClick: () => { const v = ask('Notice text', m.text); if (v) history.commit(() => updateMessage(m.id, { text: v })) } },
@@ -241,7 +253,7 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
       {/* conversation */}
       <div
         ref={scroller}
-        className="absolute inset-0 overflow-y-auto px-[18px]"
+        className={`absolute inset-0 overflow-y-auto ${ig ? 'px-[8px]' : 'px-[18px]'}`}
         style={{ paddingTop: `calc(env(safe-area-inset-top) + ${ig ? 60 : 112}px)`, paddingBottom: bottomH + inset + 12 }}
       >
         {messages.length === 0 && (
@@ -505,7 +517,35 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
           },
           { label: `Typing Indicator (${contactName(senderId === chat.povCharacterId ? other : sender)})`, onClick: () => add({ kind: 'typing', senderId: senderId === chat.povCharacterId ? chat.participantIds[0] : senderId }) },
           { label: `Unsent Message (${contactName(sender)})`, onClick: () => add({ kind: 'unsent', senderId }) },
-        ] as SheetAction[]).filter((a) => !ig || /^(Photos|Voice|Time|Typing|Unsent)/.test(String(a.label)))}
+          ...(ig ? [
+            {
+              label: 'Story Reaction…',
+              onClick: async () => {
+                const f = await pickFile('image/*')
+                const emoji = ask('Reaction emoji (leave empty for none)', '😍')
+                if (emoji === null) return
+                add({ kind: 'story', senderId, story: { mode: 'reacted' }, text: emoji || undefined, assetIds: f ? [await saveImage(f, undefined, 900)] : [] })
+              },
+            },
+            {
+              label: 'Story Reply…',
+              onClick: async () => {
+                const f = await pickFile('image/*')
+                const text = ask('Reply to the story', '')
+                if (text === null) return
+                add({ kind: 'story', senderId, story: { mode: 'replied' }, text: text || undefined, assetIds: f ? [await saveImage(f, undefined, 900)] : [] })
+              },
+            },
+            {
+              label: 'Story Mention…',
+              onClick: async () => {
+                const f = await pickFile('image/*')
+                add({ kind: 'story', senderId, story: { mode: 'mention' }, assetIds: f ? [await saveImage(f, undefined, 900)] : [] })
+              },
+            },
+            { label: 'Video', onClick: () => add({ kind: 'video', senderId }) },
+          ] : []),
+        ] as SheetAction[]).filter((a) => !ig || /^(Photos|Voice|Time|Typing|Unsent|Story|Video)/.test(String(a.label)))}
       />
       <ActionSheet
         open={moreSheet}

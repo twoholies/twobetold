@@ -1,4 +1,4 @@
-import { db, newId, type Character, type IgComment, type IgPost, type IgProfile, type IgStory, type ScreenSettings } from './schema'
+import { db, newId, type Character, type IgComment, type IgPost, type IgProfile, type IgScreen, type IgStory, type ScreenSettings } from './schema'
 import { DEFAULT_SCREEN } from './messages'
 
 const now = () => Date.now()
@@ -50,7 +50,7 @@ export const updateProfile = (id: string, changes: Partial<IgProfile>) => db.igP
 export const updatePost = (id: string, changes: Partial<IgPost>) => db.igPosts.update(id, { ...changes, updatedAt: now() })
 export const updateStoryIg = (id: string, changes: Partial<IgStory>) => db.igStories.update(id, { ...changes, updatedAt: now() })
 
-export function updateIgScreen(table: 'igProfiles' | 'igPosts' | 'igStories', id: string, changes: Partial<ScreenSettings>) {
+export function updateIgScreen(table: 'igProfiles' | 'igPosts' | 'igStories' | 'igScreens', id: string, changes: Partial<ScreenSettings>) {
   return db.table(table).update(id, { ...patch(changes, 'screen.'), updatedAt: now() })
 }
 
@@ -72,6 +72,23 @@ export async function createStoryIg(projectId: string, authorId: string, viewerI
   await db.igStories.add(s)
   return s.id
 }
+
+export const updateScreenIg = (id: string, changes: Partial<IgScreen>) => db.igScreens.update(id, { ...changes, updatedAt: now() })
+
+export async function createScreenIg(projectId: string, kind: IgScreen['kind'], viewerId: string) {
+  const s: IgScreen = {
+    id: newId(), projectId, kind, viewerId, storyIds: [], activityDot: true, notes: [], rows: [],
+    screen: { ...DEFAULT_SCREEN, darkMode: true }, createdAt: now(), updatedAt: now(),
+  }
+  if (kind === 'feed') {
+    const post = await db.igPosts.where({ projectId }).last()
+    s.postId = post?.id
+  }
+  await db.igScreens.add(s)
+  return s.id
+}
+
+export const deleteScreenIg = (id: string) => db.igScreens.delete(id)
 
 export async function deletePost(id: string) {
   const p = await db.igPosts.get(id)

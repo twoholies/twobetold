@@ -1,19 +1,20 @@
 export type IgTheme = ReturnType<typeof igTheme>
 
-/** Instagram-style colors for light / dark mode. */
+/** Instagram colors, sampled from real screenshots (iOS, 2025). */
 export function igTheme(dark: boolean) {
+  const shared = {
+    dark, sent: '#6a42ff', sentText: '#ffffff', blue: '#0095f6', camera: '#0a8eff', dot: '#5274fe', like: '#ff3040', badge: '#ff3040',
+    recvDark: '#23282f',
+  }
   return dark
     ? {
-        dark, bg: '#000000', text: '#f5f5f5', sub: '#a8a8a8', line: '#262626', field: '#262626',
-        button: '#363636', buttonText: '#f5f5f5', blue: '#0095f6', link: '#e0f1ff', recv: '#262626', recvText: '#f5f5f5',
-        sheet: '#262626', sheetLine: '#3a3a3a', like: '#ff3040',
+        ...shared, bg: '#0b1014', text: '#f5f5f5', sub: '#a8aeb4', line: '#1f252b', field: '#1d2126',
+        button: '#2b3036', buttonText: '#f5f5f5', link: '#e0f1ff', recvGray: '#23282f', recvGrayText: '#ffffff',
+        sheet: '#1d2126', sheetLine: '#2b3036', outline: '#3d4349',
       }
     : {
-        dark, bg: '#ffffff', text: '#000000', sub: '#737373', line: '#dbdbdb', field: '#efefef',
-        button: '#efefef', buttonText: '#000000', blue: '#0095f6', link: '#00376b', recv: '#efefef', recvText: '#000000',
-        sheet: '#ffffff', sheetLine: '#dbdbdb', like: '#ff3040',
+        ...shared, bg: '#ffffff', text: '#000000', sub: '#6d7681', line: '#e5e7eb', field: '#f4f4f4',
+        button: '#efefef', buttonText: '#000000', link: '#00376b', recvGray: '#efefef', recvGrayText: '#000000',
+        sheet: '#ffffff', sheetLine: '#dbdbdb', outline: '#000000',
       }
 }
-
-/** Sent DM bubbles: Instagram's purple → blue. */
-export const DM_GRADIENT = 'linear-gradient(180deg, #8a3ffc 0%, #5b51f5 45%, #2f7bf6 100%)'

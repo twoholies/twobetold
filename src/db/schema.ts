@@ -80,6 +80,8 @@ export interface Chat {
   povCharacterId: string
   participantIds: string[] // everyone except the POV
   app?: 'imessage' | 'instagram' // which app the chat lives in (default iMessage)
+  /** Instagram DM header / intro: "Active 4m ago", avatar ring, the line under the follower count, bubble color */
+  ig?: { active?: string; ring?: 'none' | 'story' | 'active'; note?: string; recv?: 'dark' | 'gray' }
   screen: ScreenSettings
   createdAt: number
   updatedAt: number
@@ -87,6 +89,7 @@ export interface Chat {
 export type MessageKind =
   | 'text' | 'photo' | 'sticker' | 'voice' | 'link' | 'typing' | 'timestamp' | 'unsent'
   | 'file' | 'music' | 'location' | 'system'
+  | 'video' | 'story' // Instagram DMs
 export interface Message {
   id: string
   chatId: string
@@ -102,6 +105,8 @@ export interface Message {
   /** live = "sharing location" card with a timer pill; pin = someone's location with a directions button */
   location?: { mode: 'live' | 'pin'; badge: string }
   systemIcon?: 'location' | 'moon' | 'none' // for kind 'system'
+  /** Instagram: a story shared into the DM (image in assetIds[0]; emoji or reply in text) */
+  story?: { mode: 'reacted' | 'replied' | 'mention' }
   replyToId?: string
   edited: boolean
   reactions: { characterId: string; emoji: string }[]
@@ -129,6 +134,7 @@ export interface IgProfile {
   followState: 'follow' | 'following' | 'requested'
   highlights: { id: string; title: string; assetId?: string }[]
   gridAssetIds: string[] // extra photos in the grid, after the account's posts
+  hasStory?: boolean // colored ring around the profile photo
   viewerId: string // whose phone shows the profile
   screen: ScreenSettings
   createdAt: number
@@ -152,6 +158,10 @@ export interface IgPost {
   caption: string
   location?: string
   likes: string
+  commentCount?: string // shown next to the comment icon; empty: count the comments
+  reposts?: string
+  shares?: string
+  seeTranslation?: boolean
   likedById?: string // "Liked by … and others"
   time: string // "2 days ago"
   liked: boolean
@@ -190,6 +200,37 @@ export interface IgStory {
   updatedAt: number
 }
 
+/** Instagram home feed or DM inbox, as one screenshot. */
+export interface IgInboxRow {
+  id: string
+  characterId?: string // avatar + name from a character, or a free name
+  name: string
+  text: string // "3 new messages", "Sent Friday", "Seen"
+  time?: string // "6d"
+  unread: boolean
+  ring: boolean // story ring
+  camera: boolean
+}
+export interface IgScreen {
+  id: string
+  projectId: string
+  kind: 'feed' | 'inbox'
+  viewerId: string
+  // feed
+  storyIds: string[] // characters in the stories row (after "Your story")
+  postId?: string
+  activityDot: boolean
+  // both
+  dmBadge?: number
+  // inbox
+  notes: { characterId: string; text: string }[]
+  myNote?: string
+  rows: IgInboxRow[]
+  screen: ScreenSettings
+  createdAt: number
+  updatedAt: number
+}
+
 /* ---------- Shared ---------- */
 export interface Asset {
   id: string
@@ -219,6 +260,7 @@ export class TwoBeToldDB extends Dexie {
   igProfiles!: EntityTable<IgProfile, 'id'>
   igPosts!: EntityTable<IgPost, 'id'>
   igStories!: EntityTable<IgStory, 'id'>
+  igScreens!: EntityTable<IgScreen, 'id'>
   assets!: EntityTable<Asset, 'id'>
   appIcons!: EntityTable<AppIconOverride, 'appKey'>
   meta!: EntityTable<MetaEntry, 'key'>
@@ -256,6 +298,10 @@ export class TwoBeToldDB extends Dexie {
       igPosts: 'id, projectId, authorId, updatedAt',
       igStories: 'id, projectId, authorId, updatedAt',
     })
+    // v4: Instagram home feed + DM inbox screens
+    this.version(4).stores({
+      igScreens: 'id, projectId, updatedAt',
+    })
   }
 }
 
@@ -264,7 +310,7 @@ export const db = new TwoBeToldDB()
 /** Tables in backup order. Assets are handled separately (binary). */
 export const DATA_TABLES = [
   'projects', 'characters', 'chapters', 'beats', 'dialogue',
-  'chats', 'messages', 'igProfiles', 'igPosts', 'igStories', 'appIcons', 'meta',
+  'chats', 'messages', 'igProfiles', 'igPosts', 'igStories', 'igScreens', 'appIcons', 'meta',
 ] as const
 
 export const newId = () => crypto.randomUUID()
