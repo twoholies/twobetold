@@ -57,9 +57,11 @@ export interface DialogueLine {
 
 /* ---------- Messages simulator ---------- */
 export interface ScreenSettings {
-  time: string
-  battery: number
-  signal: number
+  time: string // status bar clock, e.g. "9:41"
+  battery: number // 0–100
+  showBatteryPercent?: boolean
+  charging?: boolean
+  signal: number // 0–4 bars
   wifi: boolean
   darkMode: boolean
 }
@@ -71,7 +73,7 @@ export interface Chat {
   groupName?: string
   groupAvatarAssetId?: string
   povCharacterId: string
-  participantIds: string[]
+  participantIds: string[] // everyone except the POV
   screen: ScreenSettings
   createdAt: number
   updatedAt: number

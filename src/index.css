@@ -65,3 +65,7 @@ input, textarea, [contenteditable] { user-select: text; -webkit-user-select: tex
 .rich b { font-weight: 700; }
 .rich i { font-style: italic; }
 .rich s { text-decoration: line-through; }
+
+/* ---------- iMessage ---------- */
+@keyframes typing-dot { 0%, 60%, 100% { opacity: .35; transform: none } 30% { opacity: 1; transform: translateY(-2px) } }
+.typing-dot { animation: typing-dot 1.2s infinite ease-in-out; }

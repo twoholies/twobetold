@@ -1,0 +1,400 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db, type Character, type Chat, type Message } from '../../db/schema'
+import { addMessage, chatMessages, deleteMessage, reorderMessages, updateMessage, type NewMessage } from '../../db/messages'
+import { useKeyboardInset } from '../../ui/RichText'
+import { ActionSheet, type SheetAction } from '../../ui/sheets'
+import { DeleteButton, DragHandle, SortableList } from '../../ui/Sortable'
+import Avatar from '../../ui/Avatar'
+import { Missing } from '../drafting/common'
+import { buildRows, MessageList, type BubbleCtx } from './Bubbles'
+import { ChatHeader, glassStyle, Icons, PhoneFrame } from './PhoneScreen'
+import { theme } from './theme'
+import { contactName } from './names'
+import { useHistory } from './useHistory'
+
+export default function ChatScreen() {
+  const { chatId = '' } = useParams()
+  const chat = useLiveQuery(() => db.chats.get(chatId).then((c) => c ?? null), [chatId])
+  const messages = useLiveQuery(() => chatMessages(chatId), [chatId])
+  const characters = useLiveQuery(() => (chat ? db.characters.where({ projectId: chat.projectId }).toArray() : []), [chat?.projectId])
+  if (chat === null) return <Missing what="Chat" />
+  if (!chat || !messages || !characters) return null
+  return <ChatEditor chat={chat} messages={messages} characters={characters} />
+}
+
+const UndoIcon = ({ flip }: { flip?: boolean }) => (
+  <svg width="18" height="16" viewBox="0 0 18 16" style={flip ? { transform: 'scaleX(-1)' } : undefined}>
+    <path d="M6 1 1.5 5.5 6 10M2 5.5h9a5.5 5.5 0 0 1 0 11H8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+)
+
+function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Message[]; characters: Character[] }) {
+  const navigate = useNavigate()
+  const t = theme(chat.screen.darkMode)
+  const g = glassStyle(t)
+  const chars = useMemo(() => new Map(characters.map((c) => [c.id, c])), [characters])
+  const cast = [chat.povCharacterId, ...chat.participantIds]
+  const history = useHistory(chat.id)
+
+  const [text, setText] = useState('')
+  const [senderId, setSenderId] = useState(chat.povCharacterId)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [insertAfterId, setInsertAfterId] = useState<string | null>(null)
+  const [menuFor, setMenuFor] = useState<Message | null>(null)
+  const [senderMenuFor, setSenderMenuFor] = useState<Message | null>(null)
+  const [statusMenuFor, setStatusMenuFor] = useState<Message | null>(null)
+  const [plusSheet, setPlusSheet] = useState(false)
+  const [moreSheet, setMoreSheet] = useState(false)
+  const [arrange, setArrange] = useState(false)
+  const [preview, setPreview] = useState(false)
+
+  const input = useRef<HTMLTextAreaElement>(null)
+  const scroller = useRef<HTMLDivElement>(null)
+  const bottom = useRef<HTMLDivElement>(null)
+  const [bottomH, setBottomH] = useState(150)
+  const inset = useKeyboardInset()
+
+  // keep the editor's height in sync for the list padding
+  useLayoutEffect(() => {
+    const el = bottom.current
+    if (!el) return
+    const ro = new ResizeObserver(() => setBottomH(el.offsetHeight))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+
+  // scroll to the end when a message is appended
+  const lastCount = useRef(messages.length)
+  useEffect(() => {
+    if (messages.length > lastCount.current && !insertAfterId) {
+      scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: 'smooth' })
+    }
+    lastCount.current = messages.length
+  }, [messages.length, insertAfterId])
+  useEffect(() => {
+    scroller.current?.scrollTo({ top: scroller.current.scrollHeight })
+  }, [inset])
+
+  const add = (msg: NewMessage) =>
+    history.commit(async () => {
+      const id = await addMessage(chat.id, msg, insertAfterId)
+      if (insertAfterId) setInsertAfterId(id) // keep inserting in sequence
+      return id
+    })
+
+  const send = async () => {
+    const value = text.trim()
+    if (!value) return
+    if (editingId) {
+      // the “Edited” label is a story choice, so it's toggled from the bubble menu, not set here
+      await history.commit(() => updateMessage(editingId, { text: value }))
+      setEditingId(null)
+    } else {
+      await add({ kind: 'text', senderId, text: value })
+    }
+    setText('')
+  }
+
+  const startEdit = (m: Message) => {
+    setEditingId(m.id)
+    setText(m.text ?? '')
+    setTimeout(() => input.current?.focus(), 50)
+  }
+
+  const askTime = (label: string, initial: string) => {
+    const v = prompt(label, initial)
+    return v === null ? null : v.trim()
+  }
+
+  const messageActions = (m: Message): SheetAction[] => {
+    const base: SheetAction[] = []
+    if (m.kind === 'text') base.push({ label: 'Edit Text', onClick: () => startEdit(m) })
+    if (m.kind === 'timestamp') {
+      base.push({
+        label: 'Edit Time Divider',
+        onClick: () => {
+          const v = askTime('Time divider', m.text ?? '')
+          if (v) history.commit(() => updateMessage(m.id, { text: v }))
+        },
+      })
+    }
+    if (m.kind !== 'timestamp') {
+      base.push({ label: 'Change Sender…', onClick: () => setSenderMenuFor(m) })
+    }
+    if (m.kind === 'text') {
+      base.push({ label: 'Delivered / Read…', onClick: () => setStatusMenuFor(m) })
+      base.push({
+        label: m.edited ? 'Remove “Edited” Label' : 'Mark as Edited',
+        onClick: () => history.commit(() => updateMessage(m.id, { edited: !m.edited })),
+      })
+    }
+    base.push(
+      { label: 'Insert Below This', onClick: () => setInsertAfterId(m.id) },
+      {
+        label: 'Duplicate',
+        onClick: () =>
+          history.commit(() => {
+            const { id: _id, chatId: _c, order: _o, ...rest } = m
+            return addMessage(chat.id, rest, m.id)
+          }),
+      },
+      { label: 'Delete', tone: 'danger', onClick: () => history.commit(() => deleteMessage(m.id)) },
+    )
+    return base
+  }
+
+  const ctx: BubbleCtx = {
+    t, povId: chat.povCharacterId, isGroup: chat.isGroup, chars,
+    onTap: arrange ? undefined : (m) => setMenuFor(m),
+    selectedId: menuFor?.id ?? editingId,
+  }
+  const rows = arrange ? buildRows(messages, { ...ctx, onTap: undefined }) : []
+  const insertAfter = insertAfterId ? messages.find((m) => m.id === insertAfterId) : undefined
+  const sender = chars.get(senderId)
+
+  return (
+    <div className="relative h-full overflow-hidden" style={{ background: t.bg, color: t.text }}>
+      {/* conversation */}
+      <div
+        ref={scroller}
+        className="absolute inset-0 overflow-y-auto px-[16px]"
+        style={{ paddingTop: 'calc(env(safe-area-inset-top) + 122px)', paddingBottom: bottomH + inset + 12 }}
+      >
+        {messages.length === 0 && (
+          <p className="py-10 text-center text-[14px]" style={{ color: t.sub }}>
+            Pick who's sending below, then type the first message.
+          </p>
+        )}
+        {arrange ? (
+          <SortableList
+            items={messages}
+            onReorder={(ids) => history.commit(() => reorderMessages(ids))}
+            render={(m, handle, dragging) => (
+              <div className={`flex items-center gap-1 ${dragging ? 'opacity-80' : ''}`}>
+                <DeleteButton onClick={() => history.commit(() => deleteMessage(m.id))} />
+                <div className="min-w-0 flex-1">{rows.find((r) => r.m.id === m.id)?.node}</div>
+                <span style={{ color: t.sub }}><DragHandle {...handle} /></span>
+              </div>
+            )}
+          />
+        ) : (
+          <MessageList messages={messages} ctx={ctx} />
+        )}
+      </div>
+
+      <ChatHeader
+        chat={chat}
+        chars={chars}
+        t={t}
+        topInset={<div style={{ height: 'env(safe-area-inset-top)' }} />}
+        onTitle={() => navigate(`/messages/${chat.id}/info`)}
+        left={
+          <Link to="/messages" aria-label="Back to chats" className="flex h-[44px] w-[44px] items-center justify-center rounded-full" style={g}>
+            {Icons.back(t.icon)}
+          </Link>
+        }
+        right={
+          arrange ? (
+            <button onClick={() => setArrange(false)} className="flex h-[44px] items-center rounded-full px-4 text-[16px] font-semibold text-[#0b84fe]" style={g}>
+              Done
+            </button>
+          ) : (
+            <button onClick={() => setMoreSheet(true)} aria-label="Chat options" className="flex h-[44px] w-[44px] items-center justify-center rounded-full" style={g}>
+              {Icons.more(t.icon)}
+            </button>
+          )
+        }
+      />
+
+      {/* editor: sender picker + composer (sits above the keyboard) */}
+      {!arrange && (
+        <div
+          ref={bottom}
+          className="absolute inset-x-0 bottom-0 z-20"
+          style={{
+            transform: `translateY(-${inset}px)`,
+            paddingBottom: inset ? 6 : 'calc(env(safe-area-inset-bottom) + 6px)',
+            background: `linear-gradient(${t.fadeClear}, ${t.fade} 30%)`,
+          }}
+        >
+          {(insertAfter || editingId) && (
+            <div className="mx-3 mb-1.5 flex items-center gap-2 rounded-full px-3 py-1.5 text-[13px]" style={{ ...g, color: t.text }}>
+              <span className="min-w-0 flex-1 truncate">
+                {editingId ? 'Editing message' : <>Inserting after: <span style={{ color: t.sub }}>{insertAfter?.text || insertAfter?.kind}</span></>}
+              </span>
+              <button
+                className="font-semibold text-[#0b84fe]"
+                onClick={() => {
+                  setEditingId(null)
+                  setInsertAfterId(null)
+                  if (editingId) setText('')
+                }}
+              >
+                {editingId ? 'Cancel' : 'Done'}
+              </button>
+            </div>
+          )}
+
+          <div className="flex items-center gap-2 px-3 pb-2">
+            <div className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto">
+              {cast.map((id) => {
+                const c = chars.get(id)
+                const on = id === senderId
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onPointerDown={(e) => e.preventDefault()}
+                    onClick={() => setSenderId(id)}
+                    aria-label={`Send as ${id === chat.povCharacterId ? 'Me' : contactName(c)}`}
+                    aria-pressed={on}
+                    className="flex shrink-0 items-center gap-1.5 rounded-full py-1 pl-1 pr-3 text-[13px] font-medium"
+                    style={on ? { background: id === chat.povCharacterId ? t.sent : t.recv, color: id === chat.povCharacterId ? '#fff' : t.recvText } : { ...g, color: t.sub }}
+                  >
+                    <Avatar assetId={c?.avatarAssetId} name={contactName(c)} size={24} />
+                    {id === chat.povCharacterId ? 'Me' : contactName(c)}
+                  </button>
+                )
+              })}
+            </div>
+            <button type="button" aria-label="Undo" disabled={!history.canUndo} onPointerDown={(e) => e.preventDefault()} onClick={history.undo} className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full disabled:opacity-30" style={{ ...g, color: t.icon }}>
+              <UndoIcon />
+            </button>
+            <button type="button" aria-label="Redo" disabled={!history.canRedo} onPointerDown={(e) => e.preventDefault()} onClick={history.redo} className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full disabled:opacity-30" style={{ ...g, color: t.icon }}>
+              <UndoIcon flip />
+            </button>
+          </div>
+
+          <div className="flex items-end gap-2 px-3">
+            <button type="button" aria-label="Insert" onClick={() => setPlusSheet(true)} className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full" style={g}>
+              {Icons.plus(t.icon)}
+            </button>
+            <div className="flex min-h-[40px] flex-1 items-end rounded-[20px] py-[2px] pl-4 pr-[3px]" style={g}>
+              <textarea
+                ref={input}
+                rows={1}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                    e.preventDefault()
+                    send()
+                  }
+                }}
+                placeholder={sender ? (senderId === chat.povCharacterId ? 'iMessage' : `iMessage as ${contactName(sender)}`) : 'iMessage'}
+                className="max-h-[120px] min-w-0 flex-1 resize-none bg-transparent py-[7px] text-[17px] leading-[22px] outline-none [field-sizing:content]"
+                style={{ color: t.text }}
+              />
+              {text.trim() ? (
+                <button type="button" aria-label="Send" onPointerDown={(e) => e.preventDefault()} onClick={send} className="mb-[2px] flex h-[32px] w-[32px] shrink-0 items-center justify-center rounded-full" style={{ background: t.sent }}>
+                  {editingId ? <svg width="14" height="12" viewBox="0 0 14 12"><path d="M1 6.5 5 10.5 13 1.5" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg> : Icons.send}
+                </button>
+              ) : (
+                <span className="mb-[8px] mr-[10px]">{Icons.mic(t.sub)}</span>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* sheets */}
+      <ActionSheet
+        open={!!menuFor}
+        onClose={() => setMenuFor(null)}
+        title={menuFor?.kind === 'text' ? `“${(menuFor.text ?? '').slice(0, 60)}”` : menuFor?.kind === 'timestamp' ? 'Time divider' : menuFor?.kind}
+        actions={menuFor ? messageActions(menuFor) : []}
+      />
+      <ActionSheet
+        open={!!senderMenuFor}
+        onClose={() => setSenderMenuFor(null)}
+        title="Sent by"
+        actions={cast.map((id) => ({
+          label: id === chat.povCharacterId ? `${contactName(chars.get(id))} (Me)` : contactName(chars.get(id)),
+          icon: <Avatar assetId={chars.get(id)?.avatarAssetId} name={contactName(chars.get(id))} size={30} />,
+          selected: senderMenuFor?.senderId === id,
+          onClick: () => senderMenuFor && history.commit(() => updateMessage(senderMenuFor.id, { senderId: id })),
+        }))}
+      />
+      <ActionSheet
+        open={!!statusMenuFor}
+        onClose={() => setStatusMenuFor(null)}
+        title="Shown under this message"
+        actions={[
+          { label: 'Delivered', selected: statusMenuFor?.status === 'delivered', onClick: () => statusMenuFor && history.commit(() => updateMessage(statusMenuFor.id, { status: 'delivered', statusTime: undefined })) },
+          {
+            label: 'Read…', selected: statusMenuFor?.status === 'read',
+            onClick: () => {
+              const m = statusMenuFor
+              if (!m) return
+              const v = askTime('Read at (leave empty for just “Read”)', m.statusTime ?? chat.screen.time)
+              if (v !== null) history.commit(() => updateMessage(m.id, { status: 'read', statusTime: v || undefined }))
+            },
+          },
+          { label: 'None', selected: !statusMenuFor?.status, onClick: () => statusMenuFor && history.commit(() => updateMessage(statusMenuFor.id, { status: undefined, statusTime: undefined })) },
+        ]}
+      />
+      <ActionSheet
+        open={plusSheet}
+        onClose={() => setPlusSheet(false)}
+        title={`Insert${insertAfter ? ' after selected message' : ' at the end'}`}
+        actions={[
+          {
+            label: 'Time Divider',
+            onClick: () => {
+              const v = askTime('Time divider text', `Today ${chat.screen.time}`)
+              if (v) add({ kind: 'timestamp', senderId: '', text: v })
+            },
+          },
+          { label: `Typing Indicator (${contactName(sender)})`, onClick: () => add({ kind: 'typing', senderId }) },
+          { label: `Unsent Message (${contactName(sender)})`, onClick: () => add({ kind: 'unsent', senderId }) },
+        ]}
+      />
+      <ActionSheet
+        open={moreSheet}
+        onClose={() => setMoreSheet(false)}
+        actions={[
+          { label: 'Preview Screen', onClick: () => setPreview(true) },
+          { label: 'Arrange Messages', onClick: () => setArrange(true) },
+          { label: 'Chat & Screen Settings', onClick: () => navigate(`/messages/${chat.id}/info`) },
+        ]}
+      />
+
+      {preview && <Preview chat={chat} messages={messages} ctx={{ ...ctx, onTap: undefined, selectedId: null }} onClose={() => setPreview(false)} />}
+    </div>
+  )
+}
+
+/** Full phone screen, scaled to fit, with the configured status bar. */
+function Preview({ chat, messages, ctx, onClose }: { chat: Chat; messages: Message[]; ctx: BubbleCtx; onClose: () => void }) {
+  const box = useRef<HTMLDivElement>(null)
+  const [scale, setScale] = useState(0.8)
+  useLayoutEffect(() => {
+    const el = box.current
+    if (!el) return
+    const fit = () => setScale(Math.min((el.clientWidth - 24) / 393, (el.clientHeight - 24) / 852))
+    fit()
+    const ro = new ResizeObserver(fit)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  return (
+    <div className="absolute inset-0 z-50 flex flex-col bg-[#1c1c1e]" onClick={onClose}>
+      <div className="flex items-center justify-between px-4 pb-2 pt-[calc(env(safe-area-inset-top)+10px)] text-white">
+        <span className="text-[13px] text-white/50">Preview · tap to close</span>
+        <button className="rounded-full bg-white/15 px-4 py-1.5 text-[15px] font-semibold">Done</button>
+      </div>
+      <div ref={box} className="relative flex-1 pb-[env(safe-area-inset-bottom)]">
+        <div
+          className="absolute left-1/2 top-1/2 overflow-hidden rounded-[52px] shadow-[0_20px_60px_rgb(0_0_0/0.6)] ring-[6px] ring-black"
+          style={{ width: 393, height: 852, transform: `translate(-50%, -50%) scale(${scale})` }}
+        >
+          <PhoneFrame chat={chat} chars={ctx.chars} t={ctx.t}>
+            <MessageList messages={messages} ctx={ctx} />
+          </PhoneFrame>
+        </div>
+      </div>
+    </div>
+  )
+}

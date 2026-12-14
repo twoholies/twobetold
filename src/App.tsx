@@ -5,6 +5,7 @@ import { APPS } from './apps/registry'
 import Placeholder from './apps/Placeholder'
 import SettingsApp from './apps/settings'
 import DraftingApp from './apps/drafting'
+import MessagesApp from './apps/messages'
 
 export default function App() {
   return (
@@ -14,7 +15,8 @@ export default function App() {
         <Route path="/home" element={<Home />} />
         <Route path="/settings/*" element={<SettingsApp />} />
         <Route path="/drafting/*" element={<DraftingApp />} />
-        {APPS.filter((a) => a.key !== 'settings' && a.key !== 'drafting').map((app) => (
+        <Route path="/messages/*" element={<MessagesApp />} />
+        {APPS.filter((a) => !['settings', 'drafting', 'messages'].includes(a.key)).map((app) => (
           <Route key={app.key} path={`/${app.key}/*`} element={<Placeholder app={app} />} />
         ))}
         <Route path="*" element={<Navigate to="/" replace />} />

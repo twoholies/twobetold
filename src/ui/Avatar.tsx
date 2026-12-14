@@ -5,7 +5,13 @@ const COLORS = ['#a2845e', '#5e8aa2', '#8a5ea2', '#5ea27a', '#a25e6a', '#6a6fa2'
 /** Round avatar: photo if set, otherwise initials on a tinted gradient (like iOS Contacts). */
 export default function Avatar({ assetId, name, size = 40 }: { assetId?: string; name: string; size?: number }) {
   const url = useAssetUrl(assetId)
-  const initials = name.trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase()
+  const initials = name
+    .split(/\s+/)
+    .map((w) => w.match(/[\p{L}\p{N}]/u)?.[0] ?? '')
+    .filter(Boolean)
+    .slice(0, 2)
+    .join('')
+    .toUpperCase()
   const color = COLORS[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length]
   return (
     <span

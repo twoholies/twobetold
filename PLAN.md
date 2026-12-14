@@ -218,10 +218,10 @@ public/
 - [x] Toolbar format teks (bold / italic / coret)
 
 ### Fase 3 — Messages (inti)
-- [ ] Layar chat iMessage-style + status bar yang bisa diatur
-- [ ] Composer + pemilih pengirim, chat grup
-- [ ] Edit / delete / ubah pengirim / ubah jam, drag untuk urutkan, undo/redo
-- [ ] Pemisah waktu, Delivered/Read, typing indicator
+- [x] Layar chat iMessage-style + status bar yang bisa diatur
+- [x] Composer + pemilih pengirim, chat grup
+- [x] Edit / delete / ubah pengirim / ubah jam, drag untuk urutkan, undo/redo
+- [x] Pemisah waktu, Delivered/Read, typing indicator
 
 ### Fase 4 — Messages (lanjutan)
 - [ ] Tapback, reply/thread, Edited, Unsend
