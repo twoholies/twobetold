@@ -1,15 +1,46 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { APPS } from '../apps/registry'
-import AppIcon from '../ui/AppIcon'
+import { AppIconFor } from '../ui/AppIcon'
+import { Toast } from '../ui/ios'
+import { describeLastBackup, useBackupReminder } from '../lib/backupReminder'
+import { useBackupActions } from '../apps/settings/useBackupActions'
+
+function BackupBanner() {
+  const reminder = useBackupReminder()
+  const { busy, toast, backUp } = useBackupActions()
+  const [dismissed, setDismissed] = useState(false)
+  if (!reminder?.due || dismissed) return <Toast message={toast} />
+  return (
+    <>
+      <div className="fade-up glass mx-4 mb-3 rounded-[26px] bg-black/20 p-4 text-cream">
+        <div className="text-[15px] font-semibold">Back up your stories</div>
+        <div className="mt-0.5 text-[13px] text-cream/75">
+          Last backup: {describeLastBackup(reminder.last)}. Your work is saved only on this device.
+        </div>
+        <div className="mt-3 flex gap-2">
+          <button
+            onClick={backUp}
+            disabled={busy}
+            className="rounded-full bg-cream px-4 py-1.5 text-[14px] font-semibold text-maroon active:scale-95 disabled:opacity-60"
+          >
+            {busy ? 'Working…' : 'Back Up Now'}
+          </button>
+          <button onClick={() => setDismissed(true)} className="rounded-full px-3 py-1.5 text-[14px] text-cream/80 active:bg-white/10">
+            Later
+          </button>
+        </div>
+      </div>
+      <Toast message={toast} />
+    </>
+  )
+}
 
 export default function Home() {
   return (
     <div
-      className="flex h-full flex-col"
-      style={{
-        background:
-          'radial-gradient(120% 70% at 50% 0%, #6a1a20 0%, #4d0c12 45%, #1e100f 100%)',
-      }}
+      className="relative flex h-full flex-col"
+      style={{ background: 'radial-gradient(120% 70% at 50% 0%, #6a1a20 0%, #4d0c12 45%, #1e100f 100%)' }}
     >
       <div className="grid grid-cols-4 gap-x-4 gap-y-6 px-6 pt-[calc(env(safe-area-inset-top)+56px)]">
         {APPS.map((app, i) => (
@@ -19,17 +50,18 @@ export default function Home() {
             className="pop-in flex flex-col items-center gap-1.5 transition active:scale-90"
             style={{ animationDelay: `${i * 50}ms` }}
           >
-            <AppIcon>{app.icon}</AppIcon>
-            <span className="w-full truncate text-center text-[11.5px] font-medium text-cream drop-shadow">
-              {app.name}
-            </span>
+            <AppIconFor app={app} />
+            <span className="w-full truncate text-center text-[11.5px] font-medium text-cream drop-shadow">{app.name}</span>
           </Link>
         ))}
       </div>
-      <div className="mt-auto flex justify-center pb-[calc(env(safe-area-inset-bottom)+20px)]">
-        <Link to="/" className="glass rounded-full px-4 py-1.5 font-serif text-xs tracking-widest text-cream/90">
-          two be told'
-        </Link>
+      <div className="mt-auto pb-[calc(env(safe-area-inset-bottom)+20px)]">
+        <BackupBanner />
+        <div className="flex justify-center">
+          <Link to="/" className="glass rounded-full px-4 py-1.5 font-serif text-xs tracking-widest text-cream/90">
+            two be told'
+          </Link>
+        </div>
       </div>
     </div>
   )

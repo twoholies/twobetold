@@ -186,15 +186,15 @@ public/
 ## 8. Tahapan Pengerjaan
 
 ### Fase 0 — Setup
-- [ ] Repo `twobetold`, Vite + React + TS + Tailwind
-- [ ] GitHub Actions → GitHub Pages
-- [ ] PWA dasar dengan ikon two be told'
+- [x] Repo `twobetold`, Vite + React + TS + Tailwind
+- [x] GitHub Actions → GitHub Pages
+- [x] PWA dasar dengan ikon two be told'
 
 ### Fase 1 — Kerangka & Home
-- [ ] Loading page (logo + nama + progress) → tombol Start
-- [ ] Home: grid ikon Liquid Glass, navigasi ke tiap app, ganti ikon
-- [ ] Komponen UI Liquid Glass bersama
-- [ ] Skema database + Settings (backup/restore .zip)
+- [x] Loading page (logo + nama + progress) → tombol Start
+- [x] Home: grid ikon Liquid Glass, navigasi ke tiap app, ganti ikon
+- [x] Komponen UI Liquid Glass bersama
+- [x] Skema database + Settings (backup/restore .zip)
 
 ### Fase 2 — Drafting Kit: Proyek & Karakter
 - [ ] CRUD Proyek

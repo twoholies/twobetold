@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import splash from '../assets/splash.webp'
+import { initStorage } from '../lib/storage'
 
 const MIN_DURATION = 1600
 
@@ -13,10 +14,10 @@ export default function Loading() {
     let raf = 0
     let start = 0
     let cancelled = false
-    // Wait for the splash art (later: database init too), then fill the bar.
+    // Wait for the splash art and the local database, then fill the bar.
     const img = new Image()
     img.src = splash
-    const assets = img.decode().catch(() => undefined)
+    const assets = Promise.all([img.decode().catch(() => undefined), initStorage().catch(console.error)])
 
     const tick = (t: number) => {
       if (!start) start = t

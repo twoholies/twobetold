@@ -3,6 +3,7 @@ import Loading from './screens/Loading'
 import Home from './screens/Home'
 import { APPS } from './apps/registry'
 import Placeholder from './apps/Placeholder'
+import SettingsApp from './apps/settings'
 
 export default function App() {
   return (
@@ -10,7 +11,8 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Loading />} />
         <Route path="/home" element={<Home />} />
-        {APPS.map((app) => (
+        <Route path="/settings/*" element={<SettingsApp />} />
+        {APPS.filter((a) => a.key !== 'settings').map((app) => (
           <Route key={app.key} path={`/${app.key}/*`} element={<Placeholder app={app} />} />
         ))}
         <Route path="*" element={<Navigate to="/" replace />} />
