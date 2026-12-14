@@ -1,0 +1,98 @@
+import { useMemo, type ReactNode } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db, type Character, type IgProfile, type ScreenSettings } from '../../db/schema'
+import { suggestUsername } from '../../db/instagram'
+import { useAsset } from '../../lib/useAssetUrl'
+import Avatar from '../../ui/Avatar'
+import StatusBar from '../messages/StatusBar'
+import { DEVICES } from '../messages/PhoneScreen'
+import { Ig } from './icons'
+import type { IgTheme } from './theme'
+
+export type IgUser = { id: string; username: string; name: string; avatarAssetId?: string; verified: boolean; character?: Character; profile?: IgProfile }
+export type People = { chars: Character[]; user: (id: string) => IgUser }
+
+/** Characters of a story with their Instagram usernames. */
+export function usePeople(projectId: string | undefined): People | undefined {
+  const chars = useLiveQuery(() => (projectId ? db.characters.where({ projectId }).sortBy('createdAt') : []), [projectId])
+  const profiles = useLiveQuery(() => (projectId ? db.igProfiles.where({ projectId }).toArray() : []), [projectId])
+  return useMemo(() => {
+    if (!chars || !profiles) return undefined
+    const byChar = new Map(chars.map((c) => [c.id, c]))
+    const byProfile = new Map(profiles.map((p) => [p.characterId, p]))
+    return {
+      chars,
+      user: (id: string) => {
+        const c = byChar.get(id)
+        const p = byProfile.get(id)
+        return { id, username: p?.username || suggestUsername(c), name: p?.name ?? c?.name ?? '', avatarAssetId: c?.avatarAssetId, verified: !!p?.verified, character: c, profile: p }
+      },
+    }
+  }, [chars, profiles])
+}
+
+/** Avatar, optionally inside the story ring. */
+export function IgAvatar({ user, size, ring, t }: { user?: IgUser; size: number; ring?: 'story' | 'seen'; t?: IgTheme }) {
+  const avatar = <Avatar assetId={user?.avatarAssetId} name={user?.name || user?.username || '?'} size={size} />
+  if (!ring) return avatar
+  const pad = Math.max(2, Math.round(size * 0.045))
+  return (
+    <span
+      className="inline-flex shrink-0 rounded-full"
+      style={{ padding: pad, background: ring === 'story' ? 'linear-gradient(45deg,#fdc468,#fa7e1e 30%,#d62976 60%,#962fbf 85%,#4f5bd5)' : t?.dark ? '#3a3a3a' : '#c7c7c7' }}
+    >
+      <span className="inline-flex rounded-full" style={{ padding: pad, background: t?.bg ?? '#fff' }}>{avatar}</span>
+    </span>
+  )
+}
+
+export const Username = ({ user, className = '', badge = 13 }: { user: IgUser; className?: string; badge?: number }) => (
+  <span className={`inline-flex min-w-0 items-center gap-[4px] ${className}`}>
+    <span className="truncate">{user.username}</span>
+    {user.verified && <span className="shrink-0"><Ig.verified s={badge} /></span>}
+  </span>
+)
+
+/** A stored photo filling its box, or a soft placeholder. */
+export function Photo({ assetId, className = '', style, dark }: { assetId?: string; className?: string; style?: React.CSSProperties; dark?: boolean }) {
+  const a = useAsset(assetId)
+  if (!a) return <div className={className} style={{ background: dark ? '#262626' : '#efefef', ...style }} />
+  return <img src={a.url} alt="" draggable={false} className={`object-cover ${className}`} style={style} />
+}
+
+/** "1234" → "1,234"; free text stays as typed. */
+export const formatCount = (v: string | number) => {
+  const s = String(v).trim()
+  return /^\d+$/.test(s) ? Number(s).toLocaleString('en-US') : s
+}
+
+/** The bottom navigation bar of the app. */
+export function TabBar({ t, me, active }: { t: IgTheme; me?: IgUser; active?: 'home' | 'profile' }) {
+  return (
+    <div className="absolute inset-x-0 bottom-0 z-20 border-t pb-[30px]" style={{ background: t.bg, borderColor: t.line }}>
+      <div className="flex h-[50px] items-center justify-around px-[6px]">
+        <Ig.home c={t.text} s={26} filled={active === 'home'} />
+        <Ig.reels c={t.text} s={26} />
+        <Ig.share c={t.text} s={25} />
+        <Ig.search c={t.text} s={26} />
+        <span className="rounded-full" style={{ boxShadow: active === 'profile' ? `0 0 0 1.6px ${t.bg}, 0 0 0 3.2px ${t.text}` : undefined }}>
+          <IgAvatar user={me} size={26} />
+        </span>
+      </div>
+    </div>
+  )
+}
+
+/** A full phone screen for preview / export. */
+export function IgPhone({ s, t, children, statusColor, homeColor }: { s: ScreenSettings; t: IgTheme; children: ReactNode; statusColor?: string; homeColor?: string }) {
+  const { w, h } = DEVICES[s.device ?? 'pro']
+  return (
+    <div className="relative overflow-hidden" style={{ width: w, height: h, background: t.bg, color: t.text, fontFamily: 'var(--font-sans)' }}>
+      {children}
+      <div className="absolute inset-x-0 top-0 z-30"><StatusBar s={s} color={statusColor ?? (t.dark ? '#ffffff' : '#000000')} /></div>
+      <div className="absolute bottom-[8px] left-1/2 z-30 h-[5px] w-[139px] -translate-x-1/2 rounded-full" style={{ background: homeColor ?? t.text }} />
+    </div>
+  )
+}
+
+export const deviceSize = (s: ScreenSettings) => DEVICES[s.device ?? 'pro']

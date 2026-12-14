@@ -53,7 +53,7 @@ function StoryInfoForm({ story }: { story: Project }) {
   }
   const addCharacter = async () => navigate(`/drafting/${story.id}/characters/${await createCharacter(story.id)}?new=1`)
   const remove = async () => {
-    if (!confirm(`Delete “${story.title || 'Untitled Story'}”?\n\nAll chapters and characters in this story will be deleted.`)) return
+    if (!confirm(`Delete “${story.title || 'Untitled Story'}”?\n\nAll chapters, characters, Messages chats and Instagram posts in this story will be deleted.`)) return
     await deleteStory(story.id)
     navigate('/drafting', { replace: true })
   }

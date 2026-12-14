@@ -79,6 +79,7 @@ export interface Chat {
   groupAvatarAssetId?: string
   povCharacterId: string
   participantIds: string[] // everyone except the POV
+  app?: 'imessage' | 'instagram' // which app the chat lives in (default iMessage)
   screen: ScreenSettings
   createdAt: number
   updatedAt: number
@@ -108,6 +109,87 @@ export interface Message {
   statusTime?: string
 }
 
+/* ---------- Instagram simulator ---------- */
+/** A character's Instagram account, and how their profile page looks in a screenshot. */
+export interface IgProfile {
+  id: string
+  projectId: string
+  characterId: string
+  username: string
+  name: string
+  pronouns?: string
+  bio: string
+  link?: string
+  postsCount?: string // empty: count the account's posts
+  followers: string // free text, e.g. "12.4K"
+  following: string
+  verified: boolean
+  isPrivate: boolean
+  followedBy?: string // "Followed by …" line when someone else looks at the profile
+  followState: 'follow' | 'following' | 'requested'
+  highlights: { id: string; title: string; assetId?: string }[]
+  gridAssetIds: string[] // extra photos in the grid, after the account's posts
+  viewerId: string // whose phone shows the profile
+  screen: ScreenSettings
+  createdAt: number
+  updatedAt: number
+}
+export interface IgComment {
+  id: string
+  authorId: string
+  text: string
+  time: string // "2h"
+  likes: number
+  liked: boolean // liked by the viewer
+  likedByAuthor: boolean // the post's author liked it
+  replyToId?: string
+}
+export interface IgPost {
+  id: string
+  projectId: string
+  authorId: string
+  assetIds: string[]
+  caption: string
+  location?: string
+  likes: string
+  likedById?: string // "Liked by … and others"
+  time: string // "2 days ago"
+  liked: boolean
+  saved: boolean
+  comments: IgComment[]
+  showComments: boolean // screenshot the comments sheet instead of the post
+  viewerId: string
+  screen: ScreenSettings
+  createdAt: number
+  updatedAt: number
+}
+export type IgTextStyle = 'classic' | 'modern' | 'typewriter' | 'strong'
+export interface IgStoryText {
+  id: string
+  text: string
+  y: number // 0–1, vertical position on the story
+  size: number // px
+  color: string
+  style: IgTextStyle
+  highlight: boolean
+}
+export interface IgStory {
+  id: string
+  projectId: string
+  authorId: string
+  assetId?: string
+  bg: string
+  texts: IgStoryText[]
+  time: string // "3h"
+  segments: number
+  current: number // 1-based
+  music?: { title: string; artist: string }
+  viewerId: string
+  screen: ScreenSettings
+  createdAt: number
+  updatedAt: number
+}
+
 /* ---------- Shared ---------- */
 export interface Asset {
   id: string
@@ -134,6 +216,9 @@ export class TwoBeToldDB extends Dexie {
   dialogue!: EntityTable<DialogueLine, 'id'>
   chats!: EntityTable<Chat, 'id'>
   messages!: EntityTable<Message, 'id'>
+  igProfiles!: EntityTable<IgProfile, 'id'>
+  igPosts!: EntityTable<IgPost, 'id'>
+  igStories!: EntityTable<IgStory, 'id'>
   assets!: EntityTable<Asset, 'id'>
   appIcons!: EntityTable<AppIconOverride, 'appKey'>
   meta!: EntityTable<MetaEntry, 'key'>
@@ -165,6 +250,12 @@ export class TwoBeToldDB extends Dexie {
       beats: 'id, chapterId, [chapterId+order]',
       dialogue: 'id, chapterId, [chapterId+order], characterId',
     })
+    // v3: Instagram simulator
+    this.version(3).stores({
+      igProfiles: 'id, projectId, characterId',
+      igPosts: 'id, projectId, authorId, updatedAt',
+      igStories: 'id, projectId, authorId, updatedAt',
+    })
   }
 }
 
@@ -173,7 +264,7 @@ export const db = new TwoBeToldDB()
 /** Tables in backup order. Assets are handled separately (binary). */
 export const DATA_TABLES = [
   'projects', 'characters', 'chapters', 'beats', 'dialogue',
-  'chats', 'messages', 'appIcons', 'meta',
+  'chats', 'messages', 'igProfiles', 'igPosts', 'igStories', 'appIcons', 'meta',
 ] as const
 
 export const newId = () => crypto.randomUUID()

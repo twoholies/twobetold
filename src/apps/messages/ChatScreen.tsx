@@ -13,12 +13,15 @@ import { buildRows, MessageList, type BubbleCtx } from './Bubbles'
 import { BackPill, ChatHeader, CircleButton, DEVICES, EdgeFade, glassStyle, Icons, PhoneFrame, Wallpaper, WaveButton } from './PhoneScreen'
 import { useAssetUrl } from '../../lib/useAssetUrl'
 import { saveImage } from '../../db/drafting'
-import { pickFile, pickFiles, saveFile } from '../../lib/files'
+import { pickFile, pickFiles } from '../../lib/files'
 import { formatDuration } from './Media'
-import { toBlob } from 'html-to-image'
+import { PhonePreview } from '../../ui/PhonePreview'
 import { theme } from './theme'
 import { chatTitle, contactName } from './names'
 import { useHistory } from './useHistory'
+import { usePeople } from '../instagram/common'
+import { igTheme } from '../instagram/theme'
+import { DmFrame, DmHeader, DmList, type DmCtx } from '../instagram/Dm'
 
 export default function ChatScreen() {
   const { chatId = '' } = useParams()
@@ -40,7 +43,12 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
   const navigate = useNavigate()
   const chars = useMemo(() => new Map(characters.map((c) => [c.id, c])), [characters])
   // the background follows whose phone this is
-  const wallpaperUrl = useAssetUrl(chars.get(chat.povCharacterId)?.chatWallpaperAssetId)
+  const ig = chat.app === 'instagram'
+  const base = ig ? '/instagram/dm' : '/messages'
+  const people = usePeople(chat.projectId)
+  const it = igTheme(chat.screen.darkMode)
+  const povWallpaper = useAssetUrl(chars.get(chat.povCharacterId)?.chatWallpaperAssetId)
+  const wallpaperUrl = ig ? undefined : povWallpaper
   const t = theme(chat.screen.darkMode, !!wallpaperUrl)
   const g = glassStyle(t)
   const cast = [chat.povCharacterId, ...chat.participantIds]
@@ -136,7 +144,7 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
     const reactable = !['timestamp', 'system', 'unsent', 'typing'].includes(m.kind)
     if (reactable) {
       base.push(
-        { label: `Tapback…${m.reactions.length ? ` (${m.reactions.length})` : ''}`, onClick: () => setTapbackFor(m) },
+        { label: `${ig ? 'React' : 'Tapback'}…${m.reactions.length ? ` (${m.reactions.length})` : ''}`, onClick: () => setTapbackFor(m) },
         { label: 'Reply', onClick: () => { setReplyToId(m.id); setEditingId(null) } },
       )
     }
@@ -193,7 +201,7 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
       base.push({ label: 'Change Sender…', onClick: () => setSenderMenuFor(m) })
     }
     if (!['timestamp', 'system', 'unsent', 'typing'].includes(m.kind)) {
-      base.push({ label: 'Delivered / Read…', onClick: () => setStatusMenuFor(m) })
+      base.push({ label: ig ? 'Sent / Seen…' : 'Delivered / Read…', onClick: () => setStatusMenuFor(m) })
     }
     if (m.kind === 'text') {
       base.push({
@@ -221,19 +229,20 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
     onTap: arrange ? undefined : (m) => setMenuFor(m),
     selectedId: menuFor?.id ?? editingId,
   }
+  const dmCtx: DmCtx | undefined = people && { t: it, chat, people, onTap: ctx.onTap, selectedId: ctx.selectedId }
   const rows = arrange ? buildRows(messages, { ...ctx, onTap: undefined }) : []
   const insertAfter = insertAfterId ? messages.find((m) => m.id === insertAfterId) : undefined
   const replyTo = replyToId ? messages.find((m) => m.id === replyToId) : undefined
   const sender = chars.get(senderId)
 
   return (
-    <div className="relative h-full overflow-hidden" style={{ background: t.bg, color: t.text }}>
+    <div className="relative h-full overflow-hidden" style={{ background: ig ? it.bg : t.bg, color: t.text }}>
       <Wallpaper url={wallpaperUrl} />
       {/* conversation */}
       <div
         ref={scroller}
         className="absolute inset-0 overflow-y-auto px-[18px]"
-        style={{ paddingTop: 'calc(env(safe-area-inset-top) + 112px)', paddingBottom: bottomH + inset + 12 }}
+        style={{ paddingTop: `calc(env(safe-area-inset-top) + ${ig ? 60 : 112}px)`, paddingBottom: bottomH + inset + 12 }}
       >
         {messages.length === 0 && (
           <p className="py-10 text-center text-[14px]" style={{ color: t.sub }}>
@@ -253,16 +262,34 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
             )}
           />
         ) : (
-          <MessageList messages={messages} ctx={ctx} />
+          ig ? dmCtx && <DmList messages={messages} ctx={dmCtx} /> : <MessageList messages={messages} ctx={ctx} />
         )}
       </div>
 
+      {ig ? (
+        dmCtx && (
+          <div className="absolute inset-x-0 top-0 z-10" style={{ paddingTop: 'env(safe-area-inset-top)', background: it.bg }}>
+            <DmHeader
+              ctx={dmCtx}
+              onTitle={() => navigate(`${base}/${chat.id}/info`)}
+              left={<Link to="/instagram" aria-label="Back to chats"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke={it.text} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 4 7 12l8 8" /></svg></Link>}
+              right={
+                arrange ? (
+                  <button onClick={() => setArrange(false)} className="text-[16px] font-semibold" style={{ color: it.blue }}>Done</button>
+                ) : (
+                  <button onClick={() => setMoreSheet(true)} aria-label="Chat options" className="flex h-[36px] w-[36px] items-center justify-center">{Icons.more(it.text)}</button>
+                )
+              }
+            />
+          </div>
+        )
+      ) : (
       <ChatHeader
         chat={chat}
         chars={chars}
         t={t}
         topInset={<div style={{ height: 'env(safe-area-inset-top)' }} />}
-        onTitle={() => navigate(`/messages/${chat.id}/info`)}
+        onTitle={() => navigate(`${base}/${chat.id}/info`)}
         left={
           <Link to="/messages" aria-label="Back to chats" className="block">
             <BackPill t={t} count={chat.screen.unreadCount} />
@@ -280,6 +307,7 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
           )
         }
       />
+      )}
 
       {/* editor: sender picker + composer (sits above the keyboard) */}
       {!arrange && (
@@ -367,7 +395,7 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
                     send()
                   }
                 }}
-                placeholder={sender && senderId !== chat.povCharacterId ? `iMessage as ${contactName(sender)}` : 'iMessage'}
+                placeholder={sender && senderId !== chat.povCharacterId ? `${ig ? 'Message' : 'iMessage'} as ${contactName(sender)}` : ig ? 'Message...' : 'iMessage'}
                 className="max-h-[120px] min-w-0 flex-1 resize-none bg-transparent py-[7px] text-[17px] leading-[22px] outline-none [field-sizing:content]"
                 style={{ color: t.text }}
               />
@@ -415,13 +443,13 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
         onClose={() => setStatusMenuFor(null)}
         title="Shown under this message"
         actions={[
-          { label: 'Delivered', selected: statusMenuFor?.status === 'delivered', onClick: () => statusMenuFor && history.commit(() => updateMessage(statusMenuFor.id, { status: 'delivered', statusTime: undefined })) },
+          { label: ig ? 'Sent' : 'Delivered', selected: statusMenuFor?.status === 'delivered', onClick: () => statusMenuFor && history.commit(() => updateMessage(statusMenuFor.id, { status: 'delivered', statusTime: undefined })) },
           {
-            label: 'Read…', selected: statusMenuFor?.status === 'read',
+            label: ig ? 'Seen…' : 'Read…', selected: statusMenuFor?.status === 'read',
             onClick: () => {
               const m = statusMenuFor
               if (!m) return
-              const v = askTime('Read at (leave empty for just “Read”)', m.statusTime ?? chat.screen.time)
+              const v = askTime(ig ? 'Seen when, e.g. “just now” (leave empty for just “Seen”)' : 'Read at (leave empty for just “Read”)', m.statusTime ?? chat.screen.time)
               if (v !== null) history.commit(() => updateMessage(m.id, { status: 'read', statusTime: v || undefined }))
             },
           },
@@ -432,7 +460,7 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
         open={plusSheet}
         onClose={() => setPlusSheet(false)}
         title={`Insert${insertAfter ? ' after selected message' : ' at the end'}`}
-        actions={[
+        actions={([
           {
             label: 'Photos…',
             onClick: async () => {
@@ -477,7 +505,7 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
           },
           { label: `Typing Indicator (${contactName(senderId === chat.povCharacterId ? other : sender)})`, onClick: () => add({ kind: 'typing', senderId: senderId === chat.povCharacterId ? chat.participantIds[0] : senderId }) },
           { label: `Unsent Message (${contactName(sender)})`, onClick: () => add({ kind: 'unsent', senderId }) },
-        ]}
+        ] as SheetAction[]).filter((a) => !ig || /^(Photos|Voice|Time|Typing|Unsent)/.test(String(a.label)))}
       />
       <ActionSheet
         open={moreSheet}
@@ -485,72 +513,35 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
         actions={[
           { label: 'Preview Screen', onClick: () => setPreview(true) },
           { label: 'Arrange Messages', onClick: () => setArrange(true) },
-          { label: 'Chat & Screen Settings', onClick: () => navigate(`/messages/${chat.id}/info`) },
+          { label: 'Chat & Screen Settings', onClick: () => navigate(`${base}/${chat.id}/info`) },
         ]}
       />
 
-      {preview && <Preview chat={chat} messages={messages} wallpaperUrl={wallpaperUrl} ctx={{ ...ctx, onTap: undefined, selectedId: null }} onClose={() => setPreview(false)} />}
+      {preview && ig && dmCtx && <DmPreview chat={chat} messages={messages} ctx={{ ...dmCtx, onTap: undefined, selectedId: null }} onClose={() => setPreview(false)} />}
+      {preview && !ig && <Preview chat={chat} messages={messages} wallpaperUrl={wallpaperUrl} ctx={{ ...ctx, onTap: undefined, selectedId: null }} onClose={() => setPreview(false)} />}
     </div>
   )
 }
 
 /** Full phone screen, scaled to fit, with the configured status bar. */
 function Preview({ chat, messages, ctx, wallpaperUrl, onClose }: { chat: Chat; messages: Message[]; ctx: BubbleCtx; wallpaperUrl?: string; onClose: () => void }) {
-  const { w: W, h: H } = DEVICES[chat.screen.device ?? 'pro']
-  const box = useRef<HTMLDivElement>(null)
-  const phone = useRef<HTMLDivElement>(null)
-  const [saving, setSaving] = useState(false)
-  const exportPng = async () => {
-    const el = phone.current?.firstElementChild as HTMLElement | null
-    if (!el || saving) return
-    setSaving(true)
-    try {
-      // 3× = the real iPhone resolution (1179 × 2556)
-      const opts = { pixelRatio: 3, width: W, height: H, style: { transform: 'none' }, cacheBust: false }
-      await toBlob(el, opts) // first pass warms up fonts and images (Safari)
-      const blob = await toBlob(el, opts)
-      if (blob) await saveFile(blob, `${chatTitle(chat, ctx.chars).replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'chat'} ${chat.screen.time.replace(/\W/g, '.')}.png`)
-    } catch (e) {
-      alert(`Could not save the image: ${(e as Error).message}`)
-    } finally {
-      setSaving(false)
-    }
-  }
-  const [scale, setScale] = useState(0.8)
-  useLayoutEffect(() => {
-    const el = box.current
-    if (!el) return
-    const fit = () => setScale(Math.min((el.clientWidth - 24) / W, (el.clientHeight - 24) / H))
-    fit()
-    const ro = new ResizeObserver(fit)
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [])
+  const { w, h } = DEVICES[chat.screen.device ?? 'pro']
   return (
-    <div className="absolute inset-0 z-50 flex flex-col bg-[#1c1c1e]" onClick={onClose}>
-      <div className="flex items-center justify-between px-4 pb-2 pt-[calc(env(safe-area-inset-top)+10px)] text-white">
-        <button className="rounded-full bg-white/15 px-4 py-1.5 text-[15px] font-semibold">Done</button>
-        <button
-          onClick={(e) => { e.stopPropagation(); exportPng() }}
-          disabled={saving}
-          className="rounded-full bg-[#0a84ff] px-4 py-1.5 text-[15px] font-semibold disabled:opacity-60"
-        >
-          {saving ? 'Saving…' : 'Save Image'}
-        </button>
-      </div>
-      <div ref={box} className="relative flex-1 pb-[env(safe-area-inset-bottom)]">
-        <div
-          className="absolute left-1/2 top-1/2 overflow-hidden rounded-[52px] shadow-[0_20px_60px_rgb(0_0_0/0.6)] ring-[6px] ring-black"
-          style={{ width: W, height: H, transform: `translate(-50%, -50%) scale(${scale})` }}
-        >
-          <div ref={phone} onClick={(e) => e.stopPropagation()}>
-          <PhoneFrame chat={chat} chars={ctx.chars} t={ctx.t} wallpaperUrl={wallpaperUrl}>
-            <MessageList messages={messages} ctx={ctx} />
-          </PhoneFrame>
-          </div>
-        </div>
-      </div>
-    </div>
+    <PhonePreview w={w} h={h} filename={`${chatTitle(chat, ctx.chars)} ${chat.screen.time.replace(/\W/g, '.')}.png`} onClose={onClose}>
+      <PhoneFrame chat={chat} chars={ctx.chars} t={ctx.t} wallpaperUrl={wallpaperUrl}>
+        <MessageList messages={messages} ctx={ctx} />
+      </PhoneFrame>
+    </PhonePreview>
+  )
+}
+
+function DmPreview({ chat, messages, ctx, onClose }: { chat: Chat; messages: Message[]; ctx: DmCtx; onClose: () => void }) {
+  const { w, h } = DEVICES[chat.screen.device ?? 'pro']
+  const name = ctx.people.user(chat.participantIds[0]).username
+  return (
+    <PhonePreview w={w} h={h} filename={`DM ${chat.isGroup ? chat.groupName || 'group' : name} ${chat.screen.time.replace(/\W/g, '.')}.png`} onClose={onClose}>
+      <DmFrame ctx={ctx}><DmList messages={messages} ctx={ctx} /></DmFrame>
+    </PhonePreview>
   )
 }
 

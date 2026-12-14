@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../db/schema'
 import { createChat } from '../../db/messages'
@@ -15,6 +15,8 @@ const Check = ({ on, round }: { on: boolean; round?: boolean }) => (
 
 export default function NewChat() {
   const navigate = useNavigate()
+  const ig = useLocation().pathname.startsWith('/instagram')
+  const home = ig ? '/instagram' : '/messages'
   const stories = useLiveQuery(() => db.projects.orderBy('updatedAt').reverse().toArray())
   const [storyId, setStoryId] = useState('')
   const [pov, setPov] = useState('')
@@ -33,13 +35,13 @@ export default function NewChat() {
   const canCreate = storyId && pov && others.length > 0
   const create = async () => {
     if (!canCreate) return
-    const id = await createChat({ projectId: storyId, povCharacterId: pov, participantIds: others, groupName })
-    navigate(`/messages/${id}`, { replace: true })
+    const id = await createChat({ projectId: storyId, povCharacterId: pov, participantIds: others, groupName, app: ig ? 'instagram' : 'imessage' })
+    navigate(`${ig ? '/instagram/dm' : '/messages'}/${id}`, { replace: true })
   }
 
   if (stories?.length === 0) {
     return (
-      <Page title="New Chat" back="/messages" backLabel="Messages">
+      <Page title={ig ? 'New Message' : 'New Chat'} back={home} backLabel={ig ? 'Instagram' : 'Messages'}>
         <div className="mx-4 rounded-[22px] bg-white px-6 py-8 text-center">
           <p className="text-[16px] text-black/60">Chats use the characters from a story. Create a story and add characters first.</p>
           <Link to="/drafting" className="mt-4 inline-block rounded-full bg-maroon px-5 py-2.5 font-semibold text-cream">Open Drafting Kit</Link>
@@ -49,7 +51,7 @@ export default function NewChat() {
   }
 
   return (
-    <Page title="New Chat" back="/messages" backLabel="Cancel" right={<NavButton onClick={create} bold label="Create">{canCreate ? 'Create' : <span className="opacity-40">Create</span>}</NavButton>}>
+    <Page title={ig ? 'New Message' : 'New Chat'} back={home} backLabel="Cancel" right={<NavButton onClick={create} bold label="Create">{canCreate ? 'Create' : <span className="opacity-40">Create</span>}</NavButton>}>
       <Section header="Story">
         {stories?.map((s) => (
           <button key={s.id} onClick={() => setStoryId(s.id)} className="flex min-h-[50px] w-full items-center gap-3 px-4 text-left text-[17px] active:bg-black/[0.05]">
@@ -68,7 +70,7 @@ export default function NewChat() {
 
       {characters.length >= 2 && (
         <>
-          <Section header="Whose phone is this?" footer="The POV character's messages are the blue bubbles on the right.">
+          <Section header="Whose phone is this?" footer={ig ? "The POV character's messages are the purple bubbles on the right." : "The POV character's messages are the blue bubbles on the right."}>
             {characters.map((c) => (
               <button
                 key={c.id}

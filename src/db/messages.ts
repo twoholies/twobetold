@@ -9,6 +9,7 @@ export async function createChat(input: {
   povCharacterId: string
   participantIds: string[]
   groupName?: string
+  app?: Chat['app']
 }) {
   const chat: Chat = {
     id: newId(),
@@ -18,6 +19,7 @@ export async function createChat(input: {
     groupName: input.groupName?.trim() || undefined,
     povCharacterId: input.povCharacterId,
     participantIds: input.participantIds,
+    app: input.app,
     screen: { ...DEFAULT_SCREEN },
     createdAt: Date.now(),
     updatedAt: Date.now(),
@@ -41,12 +43,15 @@ export async function deleteChat(id: string) {
   await db.transaction('rw', [db.chats, db.messages, db.assets], async () => {
     const chat = await db.chats.get(id)
     const msgs = await db.messages.where({ chatId: id }).toArray()
-    const assetIds = [chat?.groupAvatarAssetId, ...msgs.flatMap((m) => m.assetIds ?? [])].filter(Boolean) as string[]
+    const assetIds = [chat?.groupAvatarAssetId, ...msgs.flatMap(messageAssets)].filter(Boolean) as string[]
     await db.assets.bulkDelete(assetIds)
     await db.messages.where({ chatId: id }).delete()
     await db.chats.delete(id)
   })
 }
+
+/** Every stored image a message uses. */
+export const messageAssets = (m: Message) => [...(m.assetIds ?? []), m.music?.artAssetId, m.link?.imageAssetId].filter(Boolean) as string[]
 
 export const chatMessages = (chatId: string) =>
   db.messages.where('[chatId+order]').between([chatId, -Infinity], [chatId, Infinity]).toArray()

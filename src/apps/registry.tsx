@@ -34,6 +34,22 @@ const DraftingIcon = (
   </svg>
 )
 
+// Original art: a warm sunset gradient with a rounded photo frame and a heart (not Instagram's glyph).
+const InstagramIcon = (
+  <svg viewBox="0 0 60 60" className="h-full w-full">
+    <defs>
+      <linearGradient id="ig-bg" x1="0" y1="1" x2="1" y2="0">
+        <stop offset="0" stopColor="#ffb347" />
+        <stop offset="0.45" stopColor="#f0476e" />
+        <stop offset="1" stopColor="#7b3fe4" />
+      </linearGradient>
+    </defs>
+    <rect width="60" height="60" fill="url(#ig-bg)" />
+    <rect x="13" y="13" width="34" height="34" rx="9" fill="none" stroke="#fff" strokeWidth="3.4" />
+    <path d="M30 40.5s-9-5.4-9-11.2a4.8 4.8 0 0 1 9-2.4 4.8 4.8 0 0 1 9 2.4c0 5.8-9 11.2-9 11.2z" fill="#fff" />
+  </svg>
+)
+
 const SettingsIcon = (
   <svg viewBox="0 0 60 60" className="h-full w-full">
     <defs>
@@ -56,6 +72,7 @@ const SettingsIcon = (
 
 export const APPS: AppDef[] = [
   { key: 'messages', name: 'Messages', description: 'Chat simulator', icon: MessagesIcon },
+  { key: 'instagram', name: 'Instagram', description: 'Profiles, posts, stories & DMs', icon: InstagramIcon },
   { key: 'drafting', name: 'Drafting Kit', description: 'Write your story', icon: DraftingIcon },
   { key: 'settings', name: 'Settings', description: 'Backup & preferences', icon: SettingsIcon },
 ]

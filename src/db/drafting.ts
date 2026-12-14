@@ -1,3 +1,5 @@
+import { messageAssets } from './messages'
+import { instagramAssets } from './instagram'
 import { db, newId, type Asset, type Chapter, type Character, type Project } from './schema'
 import { compressImage } from '../lib/image'
 
@@ -27,7 +29,21 @@ export async function createStory(title = 'Untitled Story') {
 }
 
 export async function deleteStory(id: string) {
-  await db.transaction('rw', [db.projects, db.characters, db.chapters, db.beats, db.dialogue, db.assets], async () => {
+  const igAssets = await instagramAssets(id)
+  await db.transaction('rw', [db.projects, db.characters, db.chapters, db.beats, db.dialogue, db.assets, db.chats, db.messages, db.igProfiles, db.igPosts, db.igStories], async () => {
+    // …and its Instagram profiles, posts and stories
+    await db.assets.bulkDelete(igAssets)
+    await db.igProfiles.where({ projectId: id }).delete()
+    await db.igPosts.where({ projectId: id }).delete()
+    await db.igStories.where({ projectId: id }).delete()
+    // the story's Messages chats go too
+    const chats = await db.chats.where({ projectId: id }).toArray()
+    const chatIds = chats.map((c) => c.id)
+    const msgs = await db.messages.where('chatId').anyOf(chatIds).toArray()
+    await db.assets.bulkDelete([...chats.map((c) => c.groupAvatarAssetId), ...msgs.flatMap(messageAssets)].filter(Boolean) as string[])
+    await db.messages.bulkDelete(msgs.map((m) => m.id))
+    await db.chats.bulkDelete(chatIds)
+
     const project = await db.projects.get(id)
     const chars = await db.characters.where({ projectId: id }).toArray()
     const chapters = await db.chapters.where({ projectId: id }).toArray()

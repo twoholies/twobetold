@@ -234,7 +234,15 @@ public/
 - [x] Tapback (6 klasik + emoji bebas, per karakter) dan reply (kutipan + garis thread + "N Reply")
 - [ ] Sticker, link preview
 
-### Fase 5 — Integrasi
+### Fase 4b — Instagram
+- [x] App Instagram (ikon orisinal) dengan pemilih story; tampilan light & dark; "dilihat di HP siapa" untuk tiap layar
+- [x] Profil: username, nama, pronoun, bio, link, centang biru, akun privat, angka posts/followers/following, highlight, grid 3:4, tombol Follow/Following/Requested + Message, "Followed by"
+- [x] Post: carousel, lokasi, like/komentar/share/save, "Liked by", caption dengan #tag/@mention, mode lembar komentar (balasan, like, "by author")
+- [x] Story: foto/warna latar, teks (Classic/Modern/Typewriter/Strong, highlight, ukuran, posisi), segmen progres, musik, bar balas vs Activity
+- [x] DM: editor yang sama dengan Messages (pengirim, foto, voice, reaksi emoji, reply, Seen) dengan tampilan Instagram
+- [x] Export PNG 3x dari setiap layar
+
+### Fase 5 — Integrasi (dilewati untuk sekarang)
 - [ ] Hitung kata per chapter & story
 - [ ] Hubungkan chat Messages ke chapter
 
