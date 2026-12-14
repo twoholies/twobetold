@@ -2,15 +2,18 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 
 /** Scrollable iOS-style grouped page with a glass back button and large title. */
-export function Page({ title, back, backLabel = 'Back', children }: {
-  title: string
+export function Page({ title, subtitle, back, backLabel = 'Back', right, children, bottomPad = 32 }: {
+  title: ReactNode
+  subtitle?: ReactNode
   back?: string
   backLabel?: string
+  right?: ReactNode
   children: ReactNode
+  bottomPad?: number
 }) {
   return (
     <div className="h-full overflow-y-auto bg-[#f2f2f7] text-black">
-      <div className="sticky top-0 z-10 flex h-[calc(env(safe-area-inset-top)+52px)] items-end px-3 pb-2">
+      <div className="sticky top-0 z-10 flex h-[calc(env(safe-area-inset-top)+52px)] items-end justify-between gap-2 bg-gradient-to-b from-[#f2f2f7] from-70% to-[#f2f2f7]/0 px-3 pb-2">
         {back && (
           <Link
             to={back}
@@ -22,9 +25,12 @@ export function Page({ title, back, backLabel = 'Back', children }: {
             {backLabel}
           </Link>
         )}
+        <span className="flex-1" />
+        {right}
       </div>
-      <h1 className="px-5 pb-3 pt-1 text-[34px] font-bold leading-tight tracking-tight">{title}</h1>
-      <div className="pb-[calc(env(safe-area-inset-bottom)+32px)]">{children}</div>
+      <h1 className="px-5 pt-1 text-[34px] font-bold leading-tight tracking-tight">{title}</h1>
+      {subtitle ? <p className="px-5 pt-1 text-[15px] leading-snug text-black/50">{subtitle}</p> : null}
+      <div className="pt-4" style={{ paddingBottom: `calc(env(safe-area-inset-bottom) + ${bottomPad}px)` }}>{children}</div>
     </div>
   )
 }
@@ -108,5 +114,74 @@ export function Glyph({ bg, children }: { bg: string; children: ReactNode }) {
     <span className="flex h-[29px] w-[29px] items-center justify-center rounded-[8px] text-white" style={{ background: bg }}>
       {children}
     </span>
+  )
+}
+
+/** Glass pill button for the nav bar. */
+export function NavButton({ children, onClick, label, bold }: { children: ReactNode; onClick: () => void; label?: string; bold?: boolean }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      className={`glass flex h-[38px] min-w-[38px] items-center justify-center rounded-full bg-white/70 px-3 text-[16px] text-[#007aff] active:opacity-60 ${bold ? 'font-semibold' : ''}`}
+    >
+      {children}
+    </button>
+  )
+}
+
+export const PlusIcon = (
+  <svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 1.5v13M1.5 8h13" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>
+)
+export const MoreIcon = (
+  <svg width="20" height="4" viewBox="0 0 20 4" fill="currentColor"><circle cx="2" cy="2" r="2" /><circle cx="10" cy="2" r="2" /><circle cx="18" cy="2" r="2" /></svg>
+)
+
+/** Inline label + text input row (iOS form style). */
+export function Field({ label, value, onChange, onBlur, placeholder, inputMode }: {
+  label: string
+  value: string
+  onChange: (v: string) => void
+  onBlur?: () => void
+  placeholder?: string
+  inputMode?: 'text' | 'numeric'
+}) {
+  return (
+    <label className="flex min-h-[50px] items-center gap-3 px-4">
+      <span className="w-[104px] shrink-0 text-[17px]">{label}</span>
+      <input
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onBlur={onBlur}
+        placeholder={placeholder}
+        inputMode={inputMode}
+        className="min-w-0 flex-1 bg-transparent py-3 text-[17px] outline-none placeholder:text-black/25"
+      />
+    </label>
+  )
+}
+
+/** Auto-growing textarea row. */
+export function TextArea({ value, onChange, onBlur, placeholder, label, minRows = 3 }: {
+  value: string
+  onChange: (v: string) => void
+  onBlur?: () => void
+  placeholder?: string
+  label?: string
+  minRows?: number
+}) {
+  return (
+    <label className="block px-4 py-3">
+      {label && <span className="mb-1 block text-[13px] text-black/45">{label}</span>}
+      <textarea
+        value={value}
+        rows={minRows}
+        onChange={(e) => onChange(e.target.value)}
+        onBlur={onBlur}
+        placeholder={placeholder}
+        className="block w-full resize-none bg-transparent text-[17px] leading-snug outline-none placeholder:text-black/25 [field-sizing:content]"
+      />
+    </label>
   )
 }

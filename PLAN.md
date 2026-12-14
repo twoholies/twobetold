@@ -87,19 +87,34 @@ Loading page  →  tombol Start  →  Home (grid ikon app)  →  buka fitur
 
 ## 3. Drafting Kit
 
-Semua bagian berikut masuk versi pertama:
+> *All-in-one workspace for dialogue, narration, blueprint, and notes.*
 
-1. **Proyek / Cerita** — judul, sinopsis, genre, tag, status (Draft / Ongoing / Completed).
-2. **Naskah per Part** — proyek → part → daftar blok yang bisa di-drag urutannya:
-   - **Narration** (teks bebas),
-   - **Dialogue** (format `Name: line`),
-   - **Screenshot** (tautan ke chat di Messages → tampil thumbnail, bisa buka langsung untuk diedit).
-   - Hitung kata per part & total.
-3. **Character Bank** — nama, nama kontak (seperti tersimpan di HP POV), foto profil, deskripsi,
-   umur, relasi. **Dipakai langsung** sebagai kontak/pengirim di Messages.
-4. **Notes & Plot** — papan catatan bebas + checklist alur (plot points yang bisa dicentang).
-5. **Story Timeline** — daftar kejadian dengan tanggal/jam di dalam cerita; bisa ditautkan ke part
-   atau chat, agar jam di chat konsisten.
+### 3.1 Struktur
+```
+Drafting Kit → daftar Story → halaman Story → daftar Chapter → Chapter (4 tab)
+```
+
+### 3.2 Story
+- **Daftar Story**: kartu tiap cerita (cover, judul, status, jumlah chapter), tombol **+ New Story**.
+- **Story info**: judul, sinopsis, genre, tag, status (Draft / Ongoing / Completed), cover.
+- **Characters (Bank Karakter)** — bagian dari Story info: nama, nama kontak, foto profil, umur,
+  deskripsi, relasi dengan karakter lain. Dipakai di Dialogue, Blueprint, dan nanti di Messages.
+- **Chapters**: daftar chapter, tambah / ganti nama / hapus / ubah urutan.
+
+### 3.3 Chapter — 4 tab
+| Tab | Isi |
+|---|---|
+| **Dialogue** | Baris `Karakter: kalimat`. Pembicara dipilih dari Bank Karakter. **+ Add dialogue**, edit langsung, hapus, ubah urutan (drag). |
+| **Narration** | Teks narasi bebas (terpisah dari dialog). |
+| **Blueprint** | *Chapter Blueprint*: **Title**, **Plot**, **Beats** (checklist + *Add beat*), **Characters** (dipilih dari Bank Karakter). |
+| **Notes** | Catatan bebas untuk chapter itu. |
+
+- **Toolbar format teks (Aa)** di Dialogue, Narration, dan Notes: **bold**, *italic*, ~~coret~~.
+- Tersimpan otomatis saat mengetik.
+
+### 3.4 Dihapus dari rencana
+- Timeline cerita dan catatan tingkat cerita (tidak dipilih).
+- Blok "screenshot" di naskah (Dialogue & Narration sekarang terpisah).
 
 ---
 
@@ -137,13 +152,12 @@ Semua bagian berikut masuk versi pertama:
 ## 6. Model Data (ringkas)
 
 ```ts
-Project    { id, title, synopsis, genre, tags[], status, createdAt, updatedAt }
+Project    { id, title, synopsis, genre, tags[], status, coverAssetId?, createdAt, updatedAt }
 Character  { id, projectId, name, contactName, avatarAssetId, age, description, relations[] }
-Part       { id, projectId, order, title }
-Block      { id, partId, order, type: 'narration'|'dialogue'|'screenshot', text?, chatId? }
-Note       { id, projectId, text, pinned }
-PlotPoint  { id, projectId, order, text, done }
-TimelineEv { id, projectId, storyDateTime, title, note, partId?, chatId? }
+Chapter    { id, projectId, order, title, blueprint: { title, plot, characterIds[] },
+             narration (html), notes (html), updatedAt }
+Beat       { id, chapterId, order, text, done }
+Dialogue   { id, chapterId, order, characterId, html }
 
 Chat       { id, projectId, title, isGroup, groupName?, groupAvatarAssetId?,
              povCharacterId, participantIds[],
@@ -196,9 +210,12 @@ public/
 - [x] Komponen UI Liquid Glass bersama
 - [x] Skema database + Settings (backup/restore .zip)
 
-### Fase 2 — Drafting Kit: Proyek & Karakter
-- [ ] CRUD Proyek
-- [ ] Character Bank (upload & kompres foto profil)
+### Fase 2 — Drafting Kit
+- [x] Daftar Story + Story info (cover, status, tag)
+- [x] Bank Karakter di Story info (foto profil, relasi)
+- [x] Daftar Chapter (tambah, ganti nama, hapus, urutkan)
+- [x] Chapter: tab Dialogue, Narration, Blueprint, Notes
+- [x] Toolbar format teks (bold / italic / coret)
 
 ### Fase 3 — Messages (inti)
 - [ ] Layar chat iMessage-style + status bar yang bisa diatur
@@ -211,10 +228,9 @@ public/
 - [ ] Foto, sticker, voice note, link preview
 - [ ] Export PNG (2x/3x) + share/save di iPhone
 
-### Fase 5 — Drafting Kit: Penulisan
-- [ ] Part & blok (narration / dialogue / screenshot), drag urutan, hitung kata
-- [ ] Notes & Plot checklist
-- [ ] Story Timeline (tertaut ke part/chat)
+### Fase 5 — Integrasi
+- [ ] Hitung kata per chapter & story
+- [ ] Hubungkan chat Messages ke chapter
 
 ### Fase 6 — Polish
 - [ ] Uji menyeluruh di iPhone (Safari & mode Home Screen), safe area, keyboard

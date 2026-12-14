@@ -24,43 +24,35 @@ export interface Character {
   relations: { characterId: string; label: string }[]
   createdAt: number
 }
-export interface Part {
+export interface ChapterBlueprint {
+  title: string
+  plot: string
+  characterIds: string[]
+}
+export interface Chapter {
   id: string
   projectId: string
   order: number
   title: string
-}
-export type BlockType = 'narration' | 'dialogue' | 'screenshot'
-export interface Block {
-  id: string
-  partId: string
-  order: number
-  type: BlockType
-  text?: string
-  chatId?: string
-}
-export interface Note {
-  id: string
-  projectId: string
-  text: string
-  pinned: boolean
+  blueprint: ChapterBlueprint
+  narration: string // rich text (html: b / i / s)
+  notes: string // rich text
+  createdAt: number
   updatedAt: number
 }
-export interface PlotPoint {
+export interface Beat {
   id: string
-  projectId: string
+  chapterId: string
   order: number
   text: string
   done: boolean
 }
-export interface TimelineEvent {
+export interface DialogueLine {
   id: string
-  projectId: string
-  storyDateTime: string // free-form ISO-like local date/time inside the story
-  title: string
-  note: string
-  partId?: string
-  chatId?: string
+  chapterId: string
+  order: number
+  characterId: string // '' = no speaker picked yet
+  html: string // rich text
 }
 
 /* ---------- Messages simulator ---------- */
@@ -123,11 +115,9 @@ export interface MetaEntry {
 export class TwoBeToldDB extends Dexie {
   projects!: EntityTable<Project, 'id'>
   characters!: EntityTable<Character, 'id'>
-  parts!: EntityTable<Part, 'id'>
-  blocks!: EntityTable<Block, 'id'>
-  notes!: EntityTable<Note, 'id'>
-  plotPoints!: EntityTable<PlotPoint, 'id'>
-  timeline!: EntityTable<TimelineEvent, 'id'>
+  chapters!: EntityTable<Chapter, 'id'>
+  beats!: EntityTable<Beat, 'id'>
+  dialogue!: EntityTable<DialogueLine, 'id'>
   chats!: EntityTable<Chat, 'id'>
   messages!: EntityTable<Message, 'id'>
   assets!: EntityTable<Asset, 'id'>
@@ -150,6 +140,17 @@ export class TwoBeToldDB extends Dexie {
       appIcons: 'appKey',
       meta: 'key',
     })
+    // v2: Drafting Kit reshaped into Story → Chapter (Dialogue / Narration / Blueprint / Notes)
+    this.version(2).stores({
+      parts: null,
+      blocks: null,
+      notes: null,
+      plotPoints: null,
+      timeline: null,
+      chapters: 'id, projectId, [projectId+order]',
+      beats: 'id, chapterId, [chapterId+order]',
+      dialogue: 'id, chapterId, [chapterId+order], characterId',
+    })
   }
 }
 
@@ -157,8 +158,8 @@ export const db = new TwoBeToldDB()
 
 /** Tables in backup order. Assets are handled separately (binary). */
 export const DATA_TABLES = [
-  'projects', 'characters', 'parts', 'blocks', 'notes', 'plotPoints',
-  'timeline', 'chats', 'messages', 'appIcons', 'meta',
+  'projects', 'characters', 'chapters', 'beats', 'dialogue',
+  'chats', 'messages', 'appIcons', 'meta',
 ] as const
 
 export const newId = () => crypto.randomUUID()

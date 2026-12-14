@@ -21,6 +21,7 @@ export default function SettingsHome() {
   const counts = useLiveQuery(async () => ({
     projects: await db.projects.count(),
     characters: await db.characters.count(),
+    chapters: await db.chapters.count(),
     chats: await db.chats.count(),
     messages: await db.messages.count(),
     assets: await db.assets.count(),
@@ -75,7 +76,8 @@ export default function SettingsHome() {
       >
         <Row label="Used" detail={info ? formatBytes(info.usage) : '…'} />
         <Row label="Protected Storage" detail={info ? (info.persisted ? 'On' : 'Off') : '…'} />
-        <Row label="Projects" detail={counts?.projects ?? '…'} />
+        <Row label="Stories" detail={counts?.projects ?? '…'} />
+        <Row label="Chapters" detail={counts?.chapters ?? '…'} />
         <Row label="Characters" detail={counts?.characters ?? '…'} />
         <Row label="Chats" detail={counts ? `${counts.chats} (${counts.messages} messages)` : '…'} />
         <Row label="Images" detail={counts?.assets ?? '…'} />
