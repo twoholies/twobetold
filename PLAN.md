@@ -224,9 +224,12 @@ public/
 - [x] Pemisah waktu, Delivered/Read, typing indicator
 
 ### Fase 4 — Messages (lanjutan)
-- [ ] Tapback, reply/thread, Edited, Unsend
-- [ ] Foto, sticker, voice note, link preview
-- [ ] Export PNG (2x/3x) + share/save di iPhone
+- [x] Tampilan iOS 26 sesuai mockup (light & dark): header back+badge, avatar+nama, video; composer "Message"; daftar chat (Edit, filter story, Search, compose)
+- [x] Status bar: ikon Focus/Location di samping jam, baterai bergaya iOS 26
+- [x] Foto (tunggal dengan ekor, stack zig-zag), voice note, file audio, kartu musik, lokasi (live + pin/arah), notifikasi sistem, divider 2 baris
+- [x] Export PNG 3x (1179×2556) dari Preview → share sheet / download
+- [ ] Tapback, reply/thread
+- [ ] Sticker, link preview
 
 ### Fase 5 — Integrasi
 - [ ] Hitung kata per chapter & story

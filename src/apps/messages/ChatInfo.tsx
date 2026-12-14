@@ -90,7 +90,7 @@ function InfoForm({ chat }: { chat: Chat }) {
         ))}
       </Section>
 
-      <Section header="Screen" footer="Used for the status bar in the preview and in exported screenshots.">
+      <Section header="Screen" footer="Used for the status bar and the back-button badge in the preview and in exported screenshots.">
         <Field label="Time" value={time} onChange={setTime} placeholder="9:41" />
         <div className="flex min-h-[50px] items-center gap-3 px-4">
           <span className="w-[104px] shrink-0 text-[17px]">Battery</span>
@@ -110,6 +110,25 @@ function InfoForm({ chat }: { chat: Chat }) {
           </div>
         </div>
         <Row label="Wi-Fi" right={<Toggle checked={s.wifi} onChange={(v) => updateScreen(chat.id, { wifi: v })} />} />
+        <div className="flex min-h-[50px] items-center gap-3 px-4">
+          <span className="w-[104px] shrink-0 text-[17px]">Next to Time</span>
+          <div className="flex flex-1 gap-1">
+            {([['none', 'None'], ['moon', 'Focus'], ['location', 'Location']] as const).map(([v, label]) => (
+              <button key={v} onClick={() => updateScreen(chat.id, { statusIcon: v })} className={`h-8 flex-1 rounded-full text-[14px] ${(s.statusIcon ?? 'none') === v ? 'bg-[#007aff] text-white' : 'bg-black/[0.06]'}`}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="flex min-h-[50px] items-center gap-3 px-4">
+          <span className="w-[104px] shrink-0 text-[17px]">Unread Badge</span>
+          <input
+            type="number" inputMode="numeric" min={0} max={9999} placeholder="none"
+            value={s.unreadCount || ''}
+            onChange={(e) => updateScreen(chat.id, { unreadCount: Math.max(0, Math.min(9999, Number(e.target.value) || 0)) || undefined })}
+            className="min-w-0 flex-1 bg-transparent text-right text-[17px] outline-none"
+          />
+        </div>
         <Row label="Dark Mode" right={<Toggle checked={s.darkMode} onChange={(v) => updateScreen(chat.id, { darkMode: v })} />} />
       </Section>
 

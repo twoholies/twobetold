@@ -1,12 +1,19 @@
 import type { ScreenSettings } from '../../db/schema'
+import { SystemIcons } from './Media'
 
-/** Fake iOS status bar (used in the preview and exported screenshots). */
+/** Fake iOS 26 status bar (used in the preview and exported screenshots). */
 export default function StatusBar({ s, color }: { s: ScreenSettings; color: string }) {
   const level = Math.max(0, Math.min(100, s.battery))
   const low = level <= 20 && !s.charging
+  const light = color === '#ffffff'
+  const fill = s.charging ? '#34c759' : low ? '#ff3b30' : color
   return (
-    <div className="flex h-[54px] items-center justify-between px-[34px] pt-[6px]" style={{ color }}>
-      <span className="w-[72px] text-center text-[17px] font-semibold tracking-tight">{s.time}</span>
+    <div className="flex h-[54px] items-center justify-between pl-[34px] pr-[30px] pt-[4px]" style={{ color }}>
+      <span className="flex min-w-[72px] items-center justify-center gap-[4px] text-[17px] font-semibold tracking-tight">
+        {s.time}
+        {s.statusIcon === 'moon' && <span className="scale-[1.35]">{SystemIcons.moon(color)}</span>}
+        {s.statusIcon === 'location' && <span className="scale-[1.3]">{SystemIcons.location(color)}</span>}
+      </span>
       <span className="flex items-center gap-[6px]">
         {/* signal */}
         <svg width="18" height="12" viewBox="0 0 18 12">
@@ -21,20 +28,20 @@ export default function StatusBar({ s, color }: { s: ScreenSettings; color: stri
             <path d="M8 8.9c.6 0 1.2.2 1.6.6L8 11.2 6.4 9.5c.4-.4 1-.6 1.6-.6z" />
           </svg>
         )}
-        {/* battery */}
+        {/* battery: iOS 26 draws the level as a fill with the number on top */}
         <span className="relative flex items-center">
-          <span className="relative flex h-[13px] w-[27px] items-center rounded-[4px] border p-[1.5px]" style={{ borderColor: 'currentColor', opacity: 0.95 }}>
-            <span
-              className="h-full rounded-[2px]"
-              style={{ width: `${level}%`, background: s.charging ? '#34c759' : low ? '#ff3b30' : 'currentColor' }}
-            />
+          <span className="relative h-[13px] w-[26px] overflow-hidden rounded-[4.3px]" style={{ background: light ? 'rgb(255 255 255 / 0.35)' : 'rgb(0 0 0 / 0.3)' }}>
+            <span className="absolute inset-y-0 left-0" style={{ width: `${level}%`, background: fill }} />
             {s.showBatteryPercent && (
-              <span className="absolute inset-0 flex items-center justify-center text-[9px] font-bold" style={{ color: level > 45 ? (color === '#ffffff' ? '#000' : '#fff') : 'currentColor' }}>
+              <span
+                className="absolute inset-0 flex items-center justify-center text-[10.5px] font-bold tracking-tight"
+                style={{ color: s.charging || low || !light ? '#fff' : '#000' }}
+              >
                 {level}
               </span>
             )}
           </span>
-          <span className="ml-[1px] h-[4px] w-[1.5px] rounded-r-sm" style={{ background: 'currentColor', opacity: 0.5 }} />
+          <span className="ml-[1.5px] h-[4.5px] w-[1.5px] rounded-r-sm" style={{ background: 'currentColor', opacity: 0.4 }} />
         </span>
       </span>
     </div>

@@ -9,9 +9,13 @@ import { DeleteButton, DragHandle, SortableList } from '../../ui/Sortable'
 import Avatar from '../../ui/Avatar'
 import { Missing } from '../drafting/common'
 import { buildRows, MessageList, type BubbleCtx } from './Bubbles'
-import { ChatHeader, glassStyle, Icons, PhoneFrame } from './PhoneScreen'
+import { BackPill, ChatHeader, CircleButton, EdgeFade, glassStyle, Icons, PhoneFrame } from './PhoneScreen'
+import { saveImage } from '../../db/drafting'
+import { pickFile, pickFiles, saveFile } from '../../lib/files'
+import { formatDuration } from './Media'
+import { toBlob } from 'html-to-image'
 import { theme } from './theme'
-import { contactName } from './names'
+import { chatTitle, contactName } from './names'
 import { useHistory } from './useHistory'
 
 export default function ChatScreen() {
@@ -108,23 +112,75 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
     return v === null ? null : v.trim()
   }
 
+  const ask = (label: string, initial = '') => {
+    const v = prompt(label, initial)
+    return v === null ? null : v.trim()
+  }
+  const parseDuration = (v: string) => {
+    const [a, b] = v.split(/[:.]/)
+    return b === undefined ? Number(a) || 0 : (Number(a) || 0) * 60 + (Number(b) || 0)
+  }
+  const savePhotos = async (files: File[]) => Promise.all(files.map((f) => saveImage(f, undefined, 1600)))
+  const other = chars.get(chat.participantIds[0])
+  const otherName = chat.isGroup ? chat.groupName || 'the group' : contactName(other)
+
   const messageActions = (m: Message): SheetAction[] => {
     const base: SheetAction[] = []
     if (m.kind === 'text') base.push({ label: 'Edit Text', onClick: () => startEdit(m) })
+    if (m.kind === 'system') {
+      base.push(
+        { label: 'Edit Text', onClick: () => { const v = ask('Notice text', m.text); if (v) history.commit(() => updateMessage(m.id, { text: v })) } },
+        {
+          label: `Icon: ${m.systemIcon === 'moon' ? 'Moon' : m.systemIcon === 'none' ? 'None' : 'Location'} (tap to switch)`,
+          onClick: () => history.commit(() => updateMessage(m.id, { systemIcon: m.systemIcon === 'moon' ? 'none' : m.systemIcon === 'none' ? 'location' : 'moon' })),
+        },
+      )
+    }
+    if (m.kind === 'photo') {
+      base.push(
+        { label: 'Add More Photos…', onClick: async () => { const f = await pickFiles('image/*'); if (f.length) { const ids = await savePhotos(f); history.commit(() => updateMessage(m.id, { assetIds: [...(m.assetIds ?? []), ...ids] })) } } },
+        { label: 'Replace Photos…', onClick: async () => { const f = await pickFiles('image/*'); if (f.length) { const ids = await savePhotos(f); history.commit(() => updateMessage(m.id, { assetIds: ids })) } } },
+      )
+    }
+    if (m.kind === 'voice') {
+      base.push({ label: `Length (${formatDuration(m.voiceDuration)})…`, onClick: () => { const v = ask('Length, e.g. 0:07', formatDuration(m.voiceDuration)); if (v) history.commit(() => updateMessage(m.id, { voiceDuration: parseDuration(v) })) } })
+    }
+    if (m.kind === 'file') {
+      base.push(
+        { label: 'File Name…', onClick: () => { const v = ask('File name', m.file?.name); if (v) history.commit(() => updateMessage(m.id, { file: { name: v, detail: m.file?.detail ?? '' } })) } },
+        { label: 'File Details…', onClick: () => { const v = ask('Details line', m.file?.detail); if (v !== null) history.commit(() => updateMessage(m.id, { file: { name: m.file?.name ?? 'File', detail: v } })) } },
+      )
+    }
+    if (m.kind === 'music') {
+      base.push(
+        { label: 'Song Title…', onClick: () => { const v = ask('Song title', m.music?.title); if (v) history.commit(() => updateMessage(m.id, { music: { ...m.music!, title: v } })) } },
+        { label: 'Artist…', onClick: () => { const v = ask('Artist', m.music?.artist); if (v !== null) history.commit(() => updateMessage(m.id, { music: { ...m.music!, artist: v } })) } },
+        { label: 'Change Artwork…', onClick: async () => { const f = await pickFile('image/*'); if (f) { const id = await saveImage(f, undefined, 400); history.commit(() => updateMessage(m.id, { music: { ...m.music!, artAssetId: id } })) } } },
+      )
+    }
+    if (m.kind === 'location') {
+      const live = m.location?.mode !== 'pin'
+      base.push(
+        { label: live ? 'Time Left…' : 'Directions Time…', onClick: () => { const v = ask(live ? 'Sharing time left, e.g. 57 min' : 'Travel time, e.g. 3 min', m.location?.badge); if (v) history.commit(() => updateMessage(m.id, { location: { mode: live ? 'live' : 'pin', badge: v } })) } },
+        { label: live ? 'Show as Pin + Directions' : 'Show as Live Sharing', onClick: () => history.commit(() => updateMessage(m.id, { location: { mode: live ? 'pin' : 'live', badge: live ? '5 min' : '1 hr' } })) },
+      )
+    }
     if (m.kind === 'timestamp') {
       base.push({
         label: 'Edit Time Divider',
         onClick: () => {
-          const v = askTime('Time divider', m.text ?? '')
+          const v = askTime('Time divider (use | for a second line)', m.text ?? '')
           if (v) history.commit(() => updateMessage(m.id, { text: v }))
         },
       })
     }
-    if (m.kind !== 'timestamp') {
+    if (m.kind !== 'timestamp' && m.kind !== 'system') {
       base.push({ label: 'Change Sender…', onClick: () => setSenderMenuFor(m) })
     }
-    if (m.kind === 'text') {
+    if (!['timestamp', 'system', 'unsent', 'typing'].includes(m.kind)) {
       base.push({ label: 'Delivered / Read…', onClick: () => setStatusMenuFor(m) })
+    }
+    if (m.kind === 'text') {
       base.push({
         label: m.edited ? 'Remove “Edited” Label' : 'Mark as Edited',
         onClick: () => history.commit(() => updateMessage(m.id, { edited: !m.edited })),
@@ -160,7 +216,7 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
       <div
         ref={scroller}
         className="absolute inset-0 overflow-y-auto px-[16px]"
-        style={{ paddingTop: 'calc(env(safe-area-inset-top) + 122px)', paddingBottom: bottomH + inset + 12 }}
+        style={{ paddingTop: 'calc(env(safe-area-inset-top) + 112px)', paddingBottom: bottomH + inset + 12 }}
       >
         {messages.length === 0 && (
           <p className="py-10 text-center text-[14px]" style={{ color: t.sub }}>
@@ -191,8 +247,8 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
         topInset={<div style={{ height: 'env(safe-area-inset-top)' }} />}
         onTitle={() => navigate(`/messages/${chat.id}/info`)}
         left={
-          <Link to="/messages" aria-label="Back to chats" className="flex h-[44px] w-[44px] items-center justify-center rounded-full" style={g}>
-            {Icons.back(t.icon)}
+          <Link to="/messages" aria-label="Back to chats" className="block">
+            <BackPill t={t} count={chat.screen.unreadCount} />
           </Link>
         }
         right={
@@ -201,8 +257,8 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
               Done
             </button>
           ) : (
-            <button onClick={() => setMoreSheet(true)} aria-label="Chat options" className="flex h-[44px] w-[44px] items-center justify-center rounded-full" style={g}>
-              {Icons.more(t.icon)}
+            <button onClick={() => setMoreSheet(true)} aria-label="Chat options" className="block">
+              <CircleButton t={t}>{Icons.video(t.icon)}</CircleButton>
             </button>
           )
         }
@@ -216,9 +272,9 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
           style={{
             transform: `translateY(-${inset}px)`,
             paddingBottom: inset ? 6 : 'calc(env(safe-area-inset-bottom) + 6px)',
-            background: `linear-gradient(${t.fadeClear}, ${t.fade} 30%)`,
           }}
         >
+          <EdgeFade t={t} side="bottom" height="100%" solid />
           {(insertAfter || editingId) && (
             <div className="mx-3 mb-1.5 flex items-center gap-2 rounded-full px-3 py-1.5 text-[13px]" style={{ ...g, color: t.text }}>
               <span className="min-w-0 flex-1 truncate">
@@ -237,7 +293,7 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
             </div>
           )}
 
-          <div className="flex items-center gap-2 px-3 pb-2">
+          <div className="relative flex items-center gap-2 px-3 pb-2 pt-3">
             <div className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto">
               {cast.map((id) => {
                 const c = chars.get(id)
@@ -262,16 +318,19 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
             <button type="button" aria-label="Undo" disabled={!history.canUndo} onPointerDown={(e) => e.preventDefault()} onClick={history.undo} className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full disabled:opacity-30" style={{ ...g, color: t.icon }}>
               <UndoIcon />
             </button>
+            <button type="button" aria-label="Chat menu" onPointerDown={(e) => e.preventDefault()} onClick={() => setMoreSheet(true)} className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full" style={{ ...g, color: t.icon }}>
+              {Icons.more(t.icon)}
+            </button>
             <button type="button" aria-label="Redo" disabled={!history.canRedo} onPointerDown={(e) => e.preventDefault()} onClick={history.redo} className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full disabled:opacity-30" style={{ ...g, color: t.icon }}>
               <UndoIcon flip />
             </button>
           </div>
 
-          <div className="flex items-end gap-2 px-3">
+          <div className="relative flex items-end gap-2 px-3">
             <button type="button" aria-label="Insert" onClick={() => setPlusSheet(true)} className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full" style={g}>
               {Icons.plus(t.icon)}
             </button>
-            <div className="flex min-h-[40px] flex-1 items-end rounded-[20px] py-[2px] pl-4 pr-[3px]" style={g}>
+            <div className="flex min-h-[40px] flex-1 items-end rounded-[20px] py-[3px] pl-4 pr-[3px]" style={g}>
               <textarea
                 ref={input}
                 rows={1}
@@ -283,7 +342,7 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
                     send()
                   }
                 }}
-                placeholder={sender ? (senderId === chat.povCharacterId ? 'iMessage' : `iMessage as ${contactName(sender)}`) : 'iMessage'}
+                placeholder={sender && senderId !== chat.povCharacterId ? `Message as ${contactName(sender)}` : 'Message'}
                 className="max-h-[120px] min-w-0 flex-1 resize-none bg-transparent py-[7px] text-[17px] leading-[22px] outline-none [field-sizing:content]"
                 style={{ color: t.text }}
               />
@@ -292,7 +351,7 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
                   {editingId ? <svg width="14" height="12" viewBox="0 0 14 12"><path d="M1 6.5 5 10.5 13 1.5" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg> : Icons.send}
                 </button>
               ) : (
-                <span className="mb-[8px] mr-[10px]">{Icons.mic(t.sub)}</span>
+                <span className="mb-[10px] mr-[9px]">{Icons.wave(t.sub)}</span>
               )}
             </div>
           </div>
@@ -341,13 +400,47 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
         title={`Insert${insertAfter ? ' after selected message' : ' at the end'}`}
         actions={[
           {
+            label: 'Photos…',
+            onClick: async () => {
+              const files = await pickFiles('image/*')
+              if (files.length) add({ kind: 'photo', senderId, assetIds: await savePhotos(files) })
+            },
+          },
+          {
+            label: 'Voice Message',
+            onClick: () => { const v = ask('Length, e.g. 0:07', '0:07'); if (v) add({ kind: 'voice', senderId, voiceDuration: parseDuration(v) }) },
+          },
+          { label: 'Audio File', onClick: () => add({ kind: 'file', senderId, file: { name: 'Audio Message.caf', detail: 'Audio Recording · 17 KB' } }) },
+          {
+            label: 'Music',
+            onClick: () => {
+              const title = ask('Song title', '')
+              if (!title) return
+              const artist = ask('Artist', '') ?? ''
+              add({ kind: 'music', senderId, music: { title, artist } })
+            },
+          },
+          { label: 'Location (Live Sharing)', onClick: () => add({ kind: 'location', senderId, location: { mode: 'live', badge: '1 hr' } }) },
+          { label: 'Location (Pin + Directions)', onClick: () => add({ kind: 'location', senderId, location: { mode: 'pin', badge: '5 min' } }) },
+          {
+            label: 'Notice: Sharing Location',
+            onClick: () => add({
+              kind: 'system', senderId, systemIcon: 'location',
+              text: senderId === chat.povCharacterId ? `You started sharing location with ${otherName}.` : `${contactName(sender)} started sharing location with you.`,
+            }),
+          },
+          {
+            label: 'Notice: Notifications Silenced',
+            onClick: () => add({ kind: 'system', senderId, systemIcon: 'moon', text: `${contactName(sender ?? other)} has notifications silenced` }),
+          },
+          {
             label: 'Time Divider',
             onClick: () => {
-              const v = askTime('Time divider text', `Today ${chat.screen.time}`)
+              const v = askTime('Time divider (use | for a second line, e.g. iMessage | Today 09.41)', `Today ${chat.screen.time}`)
               if (v) add({ kind: 'timestamp', senderId: '', text: v })
             },
           },
-          { label: `Typing Indicator (${contactName(sender)})`, onClick: () => add({ kind: 'typing', senderId }) },
+          { label: `Typing Indicator (${contactName(senderId === chat.povCharacterId ? other : sender)})`, onClick: () => add({ kind: 'typing', senderId: senderId === chat.povCharacterId ? chat.participantIds[0] : senderId }) },
           { label: `Unsent Message (${contactName(sender)})`, onClick: () => add({ kind: 'unsent', senderId }) },
         ]}
       />
@@ -369,6 +462,24 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
 /** Full phone screen, scaled to fit, with the configured status bar. */
 function Preview({ chat, messages, ctx, onClose }: { chat: Chat; messages: Message[]; ctx: BubbleCtx; onClose: () => void }) {
   const box = useRef<HTMLDivElement>(null)
+  const phone = useRef<HTMLDivElement>(null)
+  const [saving, setSaving] = useState(false)
+  const exportPng = async () => {
+    const el = phone.current?.firstElementChild as HTMLElement | null
+    if (!el || saving) return
+    setSaving(true)
+    try {
+      // 3× = the real iPhone resolution (1179 × 2556)
+      const opts = { pixelRatio: 3, width: 393, height: 852, style: { transform: 'none' }, cacheBust: false }
+      await toBlob(el, opts) // first pass warms up fonts and images (Safari)
+      const blob = await toBlob(el, opts)
+      if (blob) await saveFile(blob, `${chatTitle(chat, ctx.chars).replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'chat'} ${chat.screen.time.replace(/\W/g, '.')}.png`)
+    } catch (e) {
+      alert(`Could not save the image: ${(e as Error).message}`)
+    } finally {
+      setSaving(false)
+    }
+  }
   const [scale, setScale] = useState(0.8)
   useLayoutEffect(() => {
     const el = box.current
@@ -382,17 +493,25 @@ function Preview({ chat, messages, ctx, onClose }: { chat: Chat; messages: Messa
   return (
     <div className="absolute inset-0 z-50 flex flex-col bg-[#1c1c1e]" onClick={onClose}>
       <div className="flex items-center justify-between px-4 pb-2 pt-[calc(env(safe-area-inset-top)+10px)] text-white">
-        <span className="text-[13px] text-white/50">Preview · tap to close</span>
         <button className="rounded-full bg-white/15 px-4 py-1.5 text-[15px] font-semibold">Done</button>
+        <button
+          onClick={(e) => { e.stopPropagation(); exportPng() }}
+          disabled={saving}
+          className="rounded-full bg-[#0a84ff] px-4 py-1.5 text-[15px] font-semibold disabled:opacity-60"
+        >
+          {saving ? 'Saving…' : 'Save Image'}
+        </button>
       </div>
       <div ref={box} className="relative flex-1 pb-[env(safe-area-inset-bottom)]">
         <div
           className="absolute left-1/2 top-1/2 overflow-hidden rounded-[52px] shadow-[0_20px_60px_rgb(0_0_0/0.6)] ring-[6px] ring-black"
           style={{ width: 393, height: 852, transform: `translate(-50%, -50%) scale(${scale})` }}
         >
+          <div ref={phone} onClick={(e) => e.stopPropagation()}>
           <PhoneFrame chat={chat} chars={ctx.chars} t={ctx.t}>
             <MessageList messages={messages} ctx={ctx} />
           </PhoneFrame>
+          </div>
         </div>
       </div>
     </div>

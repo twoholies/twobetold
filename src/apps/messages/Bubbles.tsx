@@ -3,6 +3,7 @@ import type { Character, Message } from '../../db/schema'
 import Avatar from '../../ui/Avatar'
 import type { Theme } from './theme'
 import { contactName } from './names'
+import { FileContent, LocationCard, MusicCard, PhotoStack, SaveButton, SinglePhoto, SystemIcons, Tail, VoiceContent } from './Media'
 
 export type BubbleCtx = {
   t: Theme
@@ -15,19 +16,33 @@ export type BubbleCtx = {
 
 const EMOJI_ONLY = /^(?:\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic}|\p{Emoji_Modifier})*\s*){1,3}$/u
 
-/** "Today 23.47" → "<b>Today</b> 23.47" (iOS bolds the day part). */
+/** "Today 23.47" → "<b>Today</b> 23.47" (iOS bolds the day part). Each line of the text is one line. */
 function Divider({ text, t }: { text: string; t: Theme }) {
-  const m = text.match(/^(.*?)\s*(\d{1,2}[.:]\d{2}(?:\s?[AP]M)?)$/i)
   return (
-    <div className="py-2 text-center text-[11.5px]" style={{ color: t.sub }}>
-      {m && m[1] ? (<><b className="font-semibold">{m[1]}</b> {m[2]}</>) : text}
+    <div className="py-[8px] text-center text-[11.5px] leading-[15px]" style={{ color: t.sub }}>
+      {text.split(/\s*(?:\n|\|)\s*/).map((line, i) => {
+        const m = line.match(/^(.*?)\s*(\d{1,2}[.:]\d{2}(?:\s?[AP]M)?)$/i)
+        return (
+          <div key={i}>{m && m[1] ? (<><b className="font-semibold">{m[1]}</b> {m[2]}</>) : line}</div>
+        )
+      })}
+    </div>
+  )
+}
+
+function SystemLine({ m, t }: { m: Message; t: Theme }) {
+  const icon = m.systemIcon === 'moon' ? SystemIcons.moon : m.systemIcon === 'none' ? null : SystemIcons.location
+  return (
+    <div className="flex items-center justify-center gap-[5px] px-6 py-[5px] text-center text-[11.5px] leading-[15px]" style={{ color: t.sub }}>
+      {icon?.(t.sub)}
+      <span>{m.text}</span>
     </div>
   )
 }
 
 function TypingDots({ t }: { t: Theme }) {
   return (
-    <span className="flex h-[19px] items-center gap-[4px] px-[2px]">
+    <span className="flex h-[22px] items-center gap-[4px] px-[2px]">
       {[0, 1, 2].map((i) => (
         <span key={i} className="typing-dot h-[8px] w-[8px] shrink-0 rounded-full" style={{ background: t.sub, animationDelay: `${i * 0.18}s` }} />
       ))}
@@ -35,105 +50,132 @@ function TypingDots({ t }: { t: Theme }) {
   )
 }
 
-/** The iMessage tail, drawn as a shape so it works on any background. */
-function Tail({ mine, color }: { mine: boolean; color: string }) {
-  return (
-    <svg
-      width="20" height="22" viewBox="0 0 20 22" aria-hidden
-      className="absolute bottom-0"
-      style={mine ? { right: -6 } : { left: -6, transform: 'scaleX(-1)' }}
-    >
-      <path d="M6 0C6 10 9 17 20 22C13 22 8 21 2 18L0 0Z" fill={color} />
-    </svg>
-  )
-}
-
-/** A chat bubble with the iMessage tail on the last bubble of a run. */
-function Bubble({ m, mine, tail, t, children }: { m: Message; mine: boolean; tail: boolean; t: Theme; children: ReactNode }) {
-  const bg = mine ? t.sent : t.recv
+/** A colored bubble with the iMessage tail on the last bubble of a run. */
+function Bubble({ mine, tail, t, color, textColor, pad = 'px-[13px] py-[7px]', children }: {
+  mine: boolean; tail: boolean; t: Theme; color?: string; textColor?: string; pad?: string; children: ReactNode
+}) {
+  const bg = color ?? (mine ? t.sent : t.recv)
   return (
     <div
-      className="relative rounded-[19px] px-[13px] py-[7px] text-left text-[17px] leading-[22px]"
-      style={{ background: bg, color: mine ? t.sentText : t.recvText }}
-      data-kind={m.kind}
+      className={`relative rounded-[19px] text-left text-[17px] leading-[22px] ${pad}`}
+      style={{ background: bg, color: textColor ?? (mine ? t.sentText : t.recvText) }}
     >
       {tail && <Tail mine={mine} color={bg} />}
-      <span className="relative">{children}</span>
+      <div className="relative">{children}</div>
     </div>
   )
 }
+
+const BUBBLE_KINDS = new Set<Message['kind']>(['text', 'photo', 'sticker', 'voice', 'link', 'typing', 'file', 'music', 'location'])
 
 /** Renders the whole conversation (no scrolling container). */
 export function MessageList({ messages, ctx }: { messages: Message[]; ctx: BubbleCtx }) {
   return <>{buildRows(messages, ctx).map(({ m, node }) => <div key={m.id}>{node}</div>)}</>
 }
 
+function content(m: Message, mine: boolean, tail: boolean, ctx: BubbleCtx): ReactNode {
+  const { t } = ctx
+  switch (m.kind) {
+    case 'photo': {
+      const ids = m.assetIds ?? []
+      return ids.length > 1 ? <PhotoStack assetIds={ids} mine={mine} /> : <SinglePhoto assetId={ids[0]} mine={mine} tail={tail} />
+    }
+    case 'voice':
+      return <Bubble mine={mine} tail={tail} t={t} pad="px-[10px] py-[4px] min-w-[250px]"><VoiceContent m={m} mine={mine} t={t} /></Bubble>
+    case 'file':
+      return <Bubble mine={mine} tail={tail} t={t} pad="px-[12px] py-[6px]"><FileContent m={m} mine={mine} t={t} /></Bubble>
+    case 'music':
+      return <Bubble mine={mine} tail={tail} t={t} color={t.card} textColor={t.cardText} pad="p-0"><MusicCard m={m} t={t} /></Bubble>
+    case 'location':
+      return <LocationCard m={m} sender={ctx.chars.get(m.senderId)} mine={mine} tail={tail} t={t} />
+    case 'typing':
+      return <Bubble mine={false} tail={tail} t={t} pad="px-[13px] py-[7px]"><TypingDots t={t} /></Bubble>
+    default: {
+      const emojiOnly = !!m.text && EMOJI_ONLY.test(m.text.trim())
+      if (emojiOnly) return <span className="px-1 text-[46px] leading-[54px]">{m.text}</span>
+      return (
+        <Bubble mine={mine} tail={tail} t={t}>
+          <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.text}</span>
+        </Bubble>
+      )
+    }
+  }
+}
+
 /** One rendered row per message, with grouping (tails, names, avatars) worked out. */
 export function buildRows(messages: Message[], ctx: BubbleCtx) {
   const { t, povId, isGroup, chars } = ctx
-  const isBubble = (m?: Message) => !!m && m.kind !== 'timestamp' && m.kind !== 'unsent'
+  const isBubble = (m?: Message) => !!m && BUBBLE_KINDS.has(m.kind)
   return messages.map((m, i) => {
-        const prev = messages[i - 1]
-        const next = messages[i + 1]
-        const mine = m.senderId === povId
-        const sameAsPrev = isBubble(prev) && isBubble(m) && prev!.senderId === m.senderId
-        const sameAsNext = isBubble(next) && isBubble(m) && next!.senderId === m.senderId
-        const sender = chars.get(m.senderId)
-        let row: ReactNode
+    const prev = messages[i - 1]
+    const next = messages[i + 1]
+    const mine = m.senderId === povId && m.kind !== 'typing'
+    const sameAsPrev = isBubble(prev) && isBubble(m) && prev!.senderId === m.senderId
+    const sameAsNext = isBubble(next) && isBubble(m) && next!.senderId === m.senderId
+    const sender = chars.get(m.senderId)
+    let row: ReactNode
 
-        if (m.kind === 'timestamp') {
-          row = <Divider text={m.text ?? ''} t={t} />
-        } else if (m.kind === 'unsent') {
-          row = (
-            <div className="py-1.5 text-center text-[12px]" style={{ color: t.sub }}>
-              {mine ? 'You' : sender?.name || contactName(sender)} unsent a message
+    if (m.kind === 'timestamp') {
+      row = <Divider text={m.text ?? ''} t={t} />
+    } else if (m.kind === 'system') {
+      row = <SystemLine m={m} t={t} />
+    } else if (m.kind === 'unsent') {
+      row = (
+        <div className="py-1.5 text-center text-[11.5px]" style={{ color: t.sub }}>
+          {mine ? 'You' : contactName(sender)} unsent a message
+        </div>
+      )
+    } else {
+      const isPhoto = m.kind === 'photo'
+      const stack = isPhoto && (m.assetIds?.length ?? 0) > 1
+      const showName = isGroup && !mine && !sameAsPrev
+      const showAvatar = isGroup && !mine && !sameAsNext
+      const gap = stack ? 'pt-[14px]' : sameAsPrev ? 'pt-[3px]' : 'pt-[9px]'
+      row = (
+        <div className={gap}>
+          {showName && (
+            <div className="mb-[2px] ml-[50px] text-[11.5px]" style={{ color: t.sub }}>
+              {contactName(sender)}
             </div>
-          )
-        } else {
-          const emojiOnly = m.kind === 'text' && !!m.text && EMOJI_ONLY.test(m.text.trim())
-          const showName = isGroup && !mine && !sameAsPrev
-          const showAvatar = isGroup && !mine && !sameAsNext
-          row = (
-            <div className={sameAsPrev ? 'pt-[2px]' : 'pt-[8px]'}>
-              {showName && (
-                <div className="mb-[2px] ml-[50px] text-[11.5px]" style={{ color: t.sub }}>
-                  {contactName(sender)}
-                </div>
-              )}
-              <div className={`flex items-end ${mine ? 'justify-end' : 'justify-start'}`}>
-                {isGroup && !mine && (
-                  <span className="mr-[8px] w-[28px] shrink-0">
-                    {showAvatar && <Avatar assetId={sender?.avatarAssetId} name={contactName(sender)} size={28} />}
-                  </span>
-                )}
-                <div
-                  role={ctx.onTap ? 'button' : undefined}
-                  tabIndex={ctx.onTap ? 0 : undefined}
-                  onClick={() => ctx.onTap?.(m)}
-                  className={`flex max-w-[75%] flex-col ${mine ? 'items-end' : 'items-start'} ${ctx.onTap ? 'cursor-pointer' : ''} ${
-                    ctx.selectedId === m.id ? 'scale-[1.03] transition-transform' : ''
-                  }`}
-                  style={{ WebkitTouchCallout: 'none' }}
-                >
-                  {emojiOnly ? (
-                    <span className="px-1 text-[46px] leading-[54px]">{m.text}</span>
-                  ) : (
-                    <Bubble m={m} mine={mine} tail={!sameAsNext} t={t}>
-                      {m.kind === 'typing' ? <TypingDots t={t} /> : <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.text}</span>}
-                    </Bubble>
-                  )}
-                </div>
-              </div>
-              {(m.edited || m.status) && (
-                <div className={`mt-[3px] text-[11.5px] ${mine ? 'pr-[4px] text-right' : 'pl-[40px] text-left'}`} style={{ color: t.sub }}>
-                  {m.edited && !m.status && <span className="text-[#0b84fe]">Edited</span>}
-                  {m.status === 'delivered' && 'Delivered'}
-                  {m.status === 'read' && (<><span className="font-semibold">Read</span>{m.statusTime ? ` ${m.statusTime}` : ''}</>)}
-                </div>
-              )}
+          )}
+          <div className={`flex items-end ${mine ? 'justify-end' : 'justify-start'}`}>
+            {isGroup && !mine && (
+              <span className="mr-[8px] w-[28px] shrink-0">
+                {showAvatar && <Avatar assetId={sender?.avatarAssetId} name={contactName(sender)} size={28} />}
+              </span>
+            )}
+            <div
+              role={ctx.onTap ? 'button' : undefined}
+              tabIndex={ctx.onTap ? 0 : undefined}
+              onClick={() => ctx.onTap?.(m)}
+              data-kind={m.kind}
+              className={`flex ${isPhoto || m.kind === 'location' ? '' : 'max-w-[75%]'} flex-col ${mine ? 'items-end' : 'items-start'} ${ctx.onTap ? 'cursor-pointer' : ''} ${
+                ctx.selectedId === m.id ? 'scale-[1.03] transition-transform' : ''
+              }`}
+              style={{ WebkitTouchCallout: 'none' }}
+            >
+              {content(m, mine, !sameAsNext, ctx)}
             </div>
-          )
-        }
-        return { m, node: row }
+            {isPhoto && !mine && (
+              <span className="ml-[12px] self-center"><SaveButton t={t} /></span>
+            )}
+          </div>
+          {m.kind === 'music' && (
+            <div className={`mt-[4px] text-[11.5px] ${mine ? 'pr-[4px] text-right' : isGroup ? 'pl-[40px]' : 'pl-[4px]'}`}>
+              <span style={{ color: '#0a84ff' }}>Subscribe to </span>
+              <span style={{ color: '#fa2d48' }}>Apple Music</span>
+            </div>
+          )}
+          {(m.edited || m.status) && (
+            <div className={`mt-[3px] text-[11.5px] ${mine ? 'pr-[4px] text-right' : isGroup ? 'pl-[40px] text-left' : 'pl-[4px] text-left'}`} style={{ color: t.sub }}>
+              {m.edited && !m.status && <span style={{ color: '#0a84ff' }}>Edited</span>}
+              {m.status === 'delivered' && 'Delivered'}
+              {m.status === 'read' && (<><span className="font-semibold">Read</span>{m.statusTime ? ` ${m.statusTime}` : ''}</>)}
+            </div>
+          )}
+        </div>
+      )
+    }
+    return { m, node: row }
   })
 }

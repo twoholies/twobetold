@@ -1,20 +1,12 @@
-import type { ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { Character, Chat } from '../../db/schema'
 import Avatar from '../../ui/Avatar'
 import { useAssetUrl } from '../../lib/useAssetUrl'
 import StatusBar from './StatusBar'
 import type { Theme } from './theme'
+import { glassStyle } from './glass'
 import { chatTitle } from './names'
 
-const glassStyle = (t: Theme) => ({
-  background: t.glass,
-  backdropFilter: 'blur(14px) saturate(180%)',
-  WebkitBackdropFilter: 'blur(14px) saturate(180%)',
-  border: `0.5px solid ${t.glassBorder}`,
-  boxShadow: t.dark
-    ? 'inset 0 1px 0 rgb(255 255 255 / 0.12), 0 4px 18px rgb(0 0 0 / 0.35)'
-    : 'inset 0 1px 0 rgb(255 255 255 / 0.9), 0 4px 18px rgb(0 0 0 / 0.08)',
-})
 export { glassStyle }
 
 export const Icons = {
@@ -29,6 +21,9 @@ export const Icons = {
   ),
   mic: (c: string) => (
     <svg width="14" height="20" viewBox="0 0 14 20" fill="none" stroke={c} strokeWidth="1.8" strokeLinecap="round"><rect x="4" y="1" width="6" height="11" rx="3" fill={c} stroke="none" /><path d="M1 9a6 6 0 0 0 12 0M7 15v4" /></svg>
+  ),
+  wave: (c: string) => (
+    <svg width="20" height="18" viewBox="0 0 20 18" fill="none" stroke={c} strokeWidth="2" strokeLinecap="round"><path d="M2 7v4M6 4v10M10 1v16M14 5v8M18 7.5v3" /></svg>
   ),
   send: (
     <svg width="14" height="16" viewBox="0 0 14 16"><path d="M7 14V2M1.5 7.5 7 2l5.5 5.5" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -63,7 +58,42 @@ export function ChatAvatar({ chat, chars, size }: { chat: Chat; chars: Map<strin
   return <Avatar assetId={other?.avatarAssetId} name={other?.contactName || other?.name || '?'} size={size} />
 }
 
-/** iOS 26 Messages header: glass back button, avatar + name pill, glass video button. */
+/** The back button: a glass pill with a chevron and the unread badge. */
+export function BackPill({ t, count }: { t: Theme; count?: number }) {
+  return (
+    <span className="flex h-[44px] items-center gap-[7px] rounded-full pl-[15px] pr-[8px]" style={{ ...glassStyle(t), minWidth: 44, paddingRight: count ? 8 : 15 }}>
+      {Icons.back(t.icon)}
+      {!!count && (
+        <span className="flex h-[24px] min-w-[24px] items-center justify-center rounded-full px-[7px] text-[13px] font-semibold tabular-nums" style={{ background: t.badgeBg, color: t.badgeText }}>
+          {count}
+        </span>
+      )}
+    </span>
+  )
+}
+
+export const CircleButton = ({ t, children }: { t: Theme; children: ReactNode }) => (
+  <span className="flex h-[44px] w-[44px] items-center justify-center rounded-full" style={glassStyle(t)}>{children}</span>
+)
+
+/** Progressive blur + fade behind floating glass bars (top or bottom). */
+export function EdgeFade({ t, side, height, solid }: { t: Theme; side: 'top' | 'bottom'; height: number | string; solid?: boolean }) {
+  const dir = side === 'top' ? 'to bottom' : 'to top'
+  return (
+    <div className={`pointer-events-none absolute inset-x-0 ${side === 'top' ? 'top-0' : 'bottom-0'}`} style={{ height }}>
+      <div
+        className="absolute inset-0"
+        style={{
+          backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)',
+          maskImage: `linear-gradient(${dir}, black 40%, transparent)`, WebkitMaskImage: `linear-gradient(${dir}, black 40%, transparent)`,
+        }}
+      />
+      <div className="absolute inset-0" style={{ background: solid ? `linear-gradient(${dir}, ${t.fade} 70%, ${t.fadeClear})` : `linear-gradient(${dir}, ${t.fade} 10%, ${t.dark ? 'rgb(0 0 0 / 0.7)' : 'rgb(255 255 255 / 0.75)'} 45%, ${t.fadeClear})` }} />
+    </div>
+  )
+}
+
+/** iOS 26 Messages header: glass back pill, avatar + name pill, glass video button. */
 export function ChatHeader({ chat, chars, t, topInset, left, right, onTitle }: {
   chat: Chat
   chars: Map<string, Character>
@@ -73,35 +103,27 @@ export function ChatHeader({ chat, chars, t, topInset, left, right, onTitle }: {
   right?: ReactNode
   onTitle?: () => void
 }) {
-  const g = glassStyle(t)
   return (
     <div className="pointer-events-none absolute inset-x-0 top-0 z-10">
-      {/* progressive fade behind the header */}
-      <div
-        className="absolute inset-x-0 top-0 h-full"
-        style={{ background: `linear-gradient(${t.fade} 35%, ${t.fadeClear})` }}
-      />
+      <EdgeFade t={t} side="top" height="100%" />
       <div className="relative">
         {topInset}
-        <div className="relative flex items-start justify-between px-[16px] pb-[10px]">
-          <div className="pointer-events-auto mt-[8px]">
-            {left ?? (
-              <span className="flex h-[44px] w-[44px] items-center justify-center rounded-full" style={g}>{Icons.back(t.icon)}</span>
-            )}
+        <div className="relative flex items-start justify-between px-[16px] pb-[18px]">
+          <div className="pointer-events-auto mt-[6px]">
+            {left ?? <BackPill t={t} count={chat.screen.unreadCount} />}
           </div>
-          <button type="button" onClick={onTitle} className="pointer-events-auto flex flex-col items-center" disabled={!onTitle}>
-            <ChatAvatar chat={chat} chars={chars} size={56} />
-            <span className="-mt-[6px] flex max-w-[200px] items-center gap-[3px] rounded-full px-[12px] py-[4px] text-[13px] font-semibold" style={{ ...g, color: t.text }}>
+          <button type="button" onClick={onTitle} className="pointer-events-auto absolute left-1/2 top-0 flex -translate-x-1/2 flex-col items-center" disabled={!onTitle}>
+            <ChatAvatar chat={chat} chars={chars} size={58} />
+            <span className="-mt-[7px] flex max-w-[200px] items-center gap-[4px] rounded-full px-[11px] py-[4px] text-[13px] font-semibold" style={{ ...glassStyle(t), color: t.text }}>
               <span className="truncate">{chatTitle(chat, chars)}</span>
-              <svg width="6" height="10" viewBox="0 0 6 10" className="shrink-0 opacity-50"><path d="m1 1 4 4-4 4" fill="none" stroke={t.text} strokeWidth="1.6" strokeLinecap="round" /></svg>
+              <svg width="6" height="10" viewBox="0 0 6 10" className="shrink-0 opacity-45"><path d="m1 1 4 4-4 4" fill="none" stroke={t.text} strokeWidth="1.6" strokeLinecap="round" /></svg>
             </span>
           </button>
-          <div className="pointer-events-auto mt-[8px]">
-            {right ?? (
-              <span className="flex h-[44px] w-[44px] items-center justify-center rounded-full" style={g}>{Icons.video(t.icon)}</span>
-            )}
+          <div className="pointer-events-auto mt-[6px]">
+            {right ?? <CircleButton t={t}>{Icons.video(t.icon)}</CircleButton>}
           </div>
         </div>
+        <div className="h-[30px]" />
       </div>
     </div>
   )
@@ -112,30 +134,41 @@ export function StaticComposer({ t, bottomInset = 34 }: { t: Theme; bottomInset?
   const g = glassStyle(t)
   return (
     <div className="absolute inset-x-0 bottom-0 z-10" style={{ paddingBottom: bottomInset }}>
-      <div className="flex items-center gap-[8px] px-[12px] pt-[8px]">
+      <EdgeFade t={t} side="bottom" height="100%" />
+      <div className="relative flex items-center gap-[8px] px-[14px] pt-[14px]">
         <span className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full" style={g}>{Icons.plus(t.icon)}</span>
-        <span className="flex h-[40px] flex-1 items-center justify-between rounded-full pl-[16px] pr-[14px] text-[17px]" style={{ ...g, color: t.sub }}>
-          iMessage {Icons.mic(t.sub)}
+        <span className="flex h-[40px] flex-1 items-center justify-between rounded-full pl-[16px] pr-[12px] text-[17px]" style={{ ...g, color: t.sub }}>
+          Message {Icons.wave(t.sub)}
         </span>
       </div>
     </div>
   )
 }
 
+const HEADER_SPACE = 150
+const COMPOSER_SPACE = 96
+
 /** A complete phone screen, 393×852, for preview / export. */
 export function PhoneFrame({ chat, chars, t, children }: { chat: Chat; chars: Map<string, Character>; t: Theme; children: ReactNode }) {
+  // A short chat starts under the header; a long one shows its newest messages and runs under the header.
+  const inner = useRef<HTMLDivElement>(null)
+  const [top, setTop] = useState(HEADER_SPACE)
+  useLayoutEffect(() => {
+    const el = inner.current
+    if (!el) return
+    const fit = () => setTop(Math.min(HEADER_SPACE, 852 - COMPOSER_SPACE - el.offsetHeight))
+    fit()
+    const ro = new ResizeObserver(fit)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
   return (
-    <div className="relative h-[852px] w-[393px] overflow-hidden" style={{ background: t.bg, fontFamily: 'var(--font-sans)' }}>
-      {/* bottom-anchored: when the chat is longer than the screen, the oldest messages are cut off at the top */}
-      <div className="absolute inset-0 flex flex-col justify-end overflow-hidden px-[16px] pb-[96px] pt-[150px]">
-        <div>{children}</div>
-      </div>
+    <div className="relative h-[852px] w-[393px] overflow-hidden" style={{ background: t.bg, fontFamily: 'var(--font-sans)', color: t.text }}>
+      <div ref={inner} className="absolute inset-x-0 px-[16px]" style={{ top }}>{children}</div>
       <ChatHeader chat={chat} chars={chars} t={t} topInset={<StatusBar s={chat.screen} color={t.text} />} />
       <StaticComposer t={t} />
       {/* home indicator */}
-      <div className="absolute bottom-[8px] left-1/2 z-20 h-[5px] w-[134px] -translate-x-1/2 rounded-full" style={{ background: t.text }} />
-      {/* dynamic island */}
-      <div className="absolute left-1/2 top-[11px] z-20 h-[37px] w-[125px] -translate-x-1/2 rounded-full bg-black" />
+      <div className="absolute bottom-[8px] left-1/2 z-20 h-[5px] w-[139px] -translate-x-1/2 rounded-full" style={{ background: t.text }} />
     </div>
   )
 }

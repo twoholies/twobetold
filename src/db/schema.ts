@@ -64,6 +64,8 @@ export interface ScreenSettings {
   signal: number // 0–4 bars
   wifi: boolean
   darkMode: boolean
+  statusIcon?: 'none' | 'moon' | 'location' // next to the clock (Focus / Location in use)
+  unreadCount?: number // badge on the back button
 }
 export interface Chat {
   id: string
@@ -78,7 +80,9 @@ export interface Chat {
   createdAt: number
   updatedAt: number
 }
-export type MessageKind = 'text' | 'photo' | 'sticker' | 'voice' | 'link' | 'typing' | 'timestamp' | 'unsent'
+export type MessageKind =
+  | 'text' | 'photo' | 'sticker' | 'voice' | 'link' | 'typing' | 'timestamp' | 'unsent'
+  | 'file' | 'music' | 'location' | 'system'
 export interface Message {
   id: string
   chatId: string
@@ -89,6 +93,11 @@ export interface Message {
   assetIds?: string[]
   voiceDuration?: number
   link?: { title: string; domain: string; imageAssetId?: string }
+  file?: { name: string; detail: string } // e.g. "Audio Message.caf", "Audio Recording · 17 KB"
+  music?: { title: string; artist: string; artAssetId?: string }
+  /** live = "sharing location" card with a timer pill; pin = someone's location with a directions button */
+  location?: { mode: 'live' | 'pin'; badge: string }
+  systemIcon?: 'location' | 'moon' | 'none' // for kind 'system'
   replyToId?: string
   edited: boolean
   reactions: { characterId: string; emoji: string }[]

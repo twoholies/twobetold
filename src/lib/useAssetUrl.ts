@@ -14,3 +14,10 @@ export function useAssetUrl(assetId: string | undefined) {
   }, [asset])
   return url
 }
+
+/** Object URL plus the stored pixel size of an asset. */
+export function useAsset(assetId: string | undefined) {
+  const asset = useLiveQuery(() => (assetId ? db.assets.get(assetId) : undefined), [assetId])
+  const url = useAssetUrl(assetId)
+  return asset && url ? { url, width: asset.width, height: asset.height } : undefined
+}
