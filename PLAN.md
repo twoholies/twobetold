@@ -231,7 +231,7 @@ public/
 - [x] Bubble bentuk iOS 26 (ekor "tetesan"), biru bergradasi, bubble terima berupa kaca di atas wallpaper
 - [x] Chat Backgrounds di Story Info: wallpaper per karakter, chat memakai wallpaper milik pemilik HP (POV)
 - [x] Status bar seluler (LTE/4G/5G), ukuran layar iPhone Pro / Pro Max, divider "iMessage · Encrypted"
-- [ ] Tapback, reply/thread
+- [x] Tapback (6 klasik + emoji bebas, per karakter) dan reply (kutipan + garis thread + "N Reply")
 - [ ] Sticker, link preview
 
 ### Fase 5 — Integrasi

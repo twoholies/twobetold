@@ -4,6 +4,7 @@ import type { Character, Message } from '../../db/schema'
 import Avatar from '../../ui/Avatar'
 import type { Theme } from './theme'
 import { contactName } from './names'
+import { ReplyQuote, TapbackBadges, Threaded } from './Reactions'
 import { FileContent, LocationCard, MusicCard, PhotoStack, SaveButton, SinglePhoto, SystemIcons, VoiceContent } from './Media'
 
 export type BubbleCtx = {
@@ -141,12 +142,17 @@ function content(m: Message, mine: boolean, tail: boolean, ctx: BubbleCtx): Reac
 export function buildRows(messages: Message[], ctx: BubbleCtx) {
   const { t, povId, isGroup, chars } = ctx
   const isBubble = (m?: Message) => !!m && BUBBLE_KINDS.has(m.kind)
+  const byId = new Map(messages.map((m) => [m.id, m]))
+  const replyCount = new Map<string, number>()
+  for (const m of messages) if (m.replyToId && byId.has(m.replyToId)) replyCount.set(m.replyToId, (replyCount.get(m.replyToId) ?? 0) + 1)
   return messages.map((m, i) => {
     const prev = messages[i - 1]
     const next = messages[i + 1]
     const mine = m.senderId === povId && m.kind !== 'typing'
-    const sameAsPrev = isBubble(prev) && isBubble(m) && prev!.senderId === m.senderId
-    const sameAsNext = isBubble(next) && isBubble(m) && next!.senderId === m.senderId
+    const orig = m.replyToId ? byId.get(m.replyToId) : undefined
+    // a reply starts its own run, so the bubbles around it keep their tails
+    const sameAsPrev = !orig && isBubble(prev) && isBubble(m) && prev!.senderId === m.senderId
+    const sameAsNext = !next?.replyToId && isBubble(next) && isBubble(m) && next!.senderId === m.senderId
     const sender = chars.get(m.senderId)
     let row: ReactNode
 
@@ -165,9 +171,9 @@ export function buildRows(messages: Message[], ctx: BubbleCtx) {
       const stack = isPhoto && (m.assetIds?.length ?? 0) > 1
       const showName = isGroup && !mine && !sameAsPrev
       const showAvatar = isGroup && !mine && !sameAsNext
-      const gap = stack ? 'pt-[14px]' : sameAsPrev ? 'pt-[3px]' : 'pt-[9px]'
-      row = (
-        <div className={gap}>
+      const gap = m.reactions.length ? 'pt-[28px]' : stack ? 'pt-[14px]' : sameAsPrev ? 'pt-[3px]' : 'pt-[9px]'
+      const replies = replyCount.get(m.id) ?? 0
+      const body = (bubbleRef?: React.Ref<HTMLDivElement>) => (<>
           {showName && (
             <div className="mb-[2px] ml-[50px] text-[11.5px]" style={{ color: t.sub }}>
               {contactName(sender)}
@@ -180,16 +186,18 @@ export function buildRows(messages: Message[], ctx: BubbleCtx) {
               </span>
             )}
             <div
+              ref={bubbleRef}
               role={ctx.onTap ? 'button' : undefined}
               tabIndex={ctx.onTap ? 0 : undefined}
               onClick={() => ctx.onTap?.(m)}
               data-kind={m.kind}
-              className={`flex ${isPhoto || m.kind === 'location' ? '' : 'max-w-[77%]'} flex-col ${mine ? 'items-end' : 'items-start'} ${ctx.onTap ? 'cursor-pointer' : ''} ${
+              className={`relative flex ${isPhoto || m.kind === 'location' ? '' : 'max-w-[77%]'} flex-col ${mine ? 'items-end' : 'items-start'} ${ctx.onTap ? 'cursor-pointer' : ''} ${
                 ctx.selectedId === m.id ? 'scale-[1.03] transition-transform' : ''
               }`}
               style={{ WebkitTouchCallout: 'none' }}
             >
               {content(m, mine, !sameAsNext, ctx)}
+              <TapbackBadges m={m} povId={povId} mine={mine} t={t} />
             </div>
             {isPhoto && !mine && (
               <span className="ml-[12px] self-center"><SaveButton t={t} /></span>
@@ -207,6 +215,27 @@ export function buildRows(messages: Message[], ctx: BubbleCtx) {
               {m.status === 'delivered' && 'Delivered'}
               {m.status === 'read' && (<><span className="font-semibold">Read</span>{m.statusTime ? ` ${m.statusTime}` : ''}</>)}
             </div>
+          )}
+          {replies > 0 && (
+            <div className={`mt-[3px] text-[11.5px] font-medium ${mine ? 'pr-[4px] text-right' : isGroup ? 'pl-[40px]' : 'pl-[4px]'}`} style={{ color: t.wallpaper ? t.sub : '#0a84ff' }}>
+              {replies} {replies === 1 ? 'Reply' : 'Replies'}
+            </div>
+          )}
+      </>)
+      row = (
+        <div className={gap}>
+          {orig ? (
+            <Threaded
+              t={t}
+              quote={<ReplyQuote orig={orig} t={t} />}
+              quoteRight={orig.senderId === povId}
+              replyRight={mine}
+              indent={isGroup ? 36 : 0}
+            >
+              {(ref) => body(ref)}
+            </Threaded>
+          ) : (
+            body()
           )}
         </div>
       )

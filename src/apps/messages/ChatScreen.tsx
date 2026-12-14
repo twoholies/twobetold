@@ -4,7 +4,8 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Character, type Chat, type Message } from '../../db/schema'
 import { addMessage, chatMessages, deleteMessage, reorderMessages, updateMessage, type NewMessage } from '../../db/messages'
 import { useKeyboardInset } from '../../ui/RichText'
-import { ActionSheet, type SheetAction } from '../../ui/sheets'
+import { ActionSheet, Sheet, type SheetAction } from '../../ui/sheets'
+import { describe, TAPBACKS, TapbackGlyph } from './Reactions'
 import { DeleteButton, DragHandle, SortableList } from '../../ui/Sortable'
 import Avatar from '../../ui/Avatar'
 import { Missing } from '../drafting/common'
@@ -50,6 +51,8 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
   const [editingId, setEditingId] = useState<string | null>(null)
   const [insertAfterId, setInsertAfterId] = useState<string | null>(null)
   const [menuFor, setMenuFor] = useState<Message | null>(null)
+  const [tapbackFor, setTapbackFor] = useState<Message | null>(null)
+  const [replyToId, setReplyToId] = useState<string | null>(null)
   const [senderMenuFor, setSenderMenuFor] = useState<Message | null>(null)
   const [statusMenuFor, setStatusMenuFor] = useState<Message | null>(null)
   const [plusSheet, setPlusSheet] = useState(false)
@@ -86,8 +89,9 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
 
   const add = (msg: NewMessage) =>
     history.commit(async () => {
-      const id = await addMessage(chat.id, msg, insertAfterId)
+      const id = await addMessage(chat.id, replyToId && !msg.replyToId ? { ...msg, replyToId } : msg, insertAfterId)
       if (insertAfterId) setInsertAfterId(id) // keep inserting in sequence
+      if (replyToId) setReplyToId(null)
       return id
     })
 
@@ -129,6 +133,14 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
 
   const messageActions = (m: Message): SheetAction[] => {
     const base: SheetAction[] = []
+    const reactable = !['timestamp', 'system', 'unsent', 'typing'].includes(m.kind)
+    if (reactable) {
+      base.push(
+        { label: `Tapback…${m.reactions.length ? ` (${m.reactions.length})` : ''}`, onClick: () => setTapbackFor(m) },
+        { label: 'Reply', onClick: () => { setReplyToId(m.id); setEditingId(null) } },
+      )
+    }
+    if (m.replyToId) base.push({ label: 'Remove Reply Link', onClick: () => history.commit(() => updateMessage(m.id, { replyToId: undefined })) })
     if (m.kind === 'text') base.push({ label: 'Edit Text', onClick: () => startEdit(m) })
     if (m.kind === 'system') {
       base.push(
@@ -211,6 +223,7 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
   }
   const rows = arrange ? buildRows(messages, { ...ctx, onTap: undefined }) : []
   const insertAfter = insertAfterId ? messages.find((m) => m.id === insertAfterId) : undefined
+  const replyTo = replyToId ? messages.find((m) => m.id === replyToId) : undefined
   const sender = chars.get(senderId)
 
   return (
@@ -279,8 +292,16 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
           }}
         >
           {!t.wallpaper && <EdgeFade t={t} side="bottom" height="100%" solid />}
+          {replyTo && !editingId && (
+            <div className="relative mx-3 mb-1.5 flex items-center gap-2 rounded-full px-3 py-1.5 text-[13px]" style={{ ...g, color: t.text }}>
+              <span className="min-w-0 flex-1 truncate">
+                Replying to {replyTo.senderId === chat.povCharacterId ? 'yourself' : contactName(chars.get(replyTo.senderId))}: <span style={{ color: t.sub }}>{describe(replyTo)}</span>
+              </span>
+              <button className="font-semibold text-[#0b84fe]" onClick={() => setReplyToId(null)}>Cancel</button>
+            </div>
+          )}
           {(insertAfter || editingId) && (
-            <div className="mx-3 mb-1.5 flex items-center gap-2 rounded-full px-3 py-1.5 text-[13px]" style={{ ...g, color: t.text }}>
+            <div className="relative mx-3 mb-1.5 flex items-center gap-2 rounded-full px-3 py-1.5 text-[13px]" style={{ ...g, color: t.text }}>
               <span className="min-w-0 flex-1 truncate">
                 {editingId ? 'Editing message' : <>Inserting after: <span style={{ color: t.sub }}>{insertAfter?.text || insertAfter?.kind}</span></>}
               </span>
@@ -369,6 +390,15 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
         title={menuFor?.kind === 'text' ? `“${(menuFor.text ?? '').slice(0, 60)}”` : menuFor?.kind === 'timestamp' ? 'Time divider' : menuFor?.kind}
         actions={menuFor ? messageActions(menuFor) : []}
       />
+      {tapbackFor && (
+        <TapbackSheet
+          m={messages.find((x) => x.id === tapbackFor.id) ?? tapbackFor}
+          chat={chat}
+          chars={chars}
+          onClose={() => setTapbackFor(null)}
+          onChange={(reactions) => history.commit(() => updateMessage(tapbackFor.id, { reactions }))}
+        />
+      )}
       <ActionSheet
         open={!!senderMenuFor}
         onClose={() => setSenderMenuFor(null)}
@@ -521,5 +551,77 @@ function Preview({ chat, messages, ctx, wallpaperUrl, onClose }: { chat: Chat; m
         </div>
       </div>
     </div>
+  )
+}
+
+/** Pick who reacts and with what; a character has at most one tapback per message, like iOS. */
+function TapbackSheet({ m, chat, chars, onClose, onChange }: {
+  m: Message; chat: Chat; chars: Map<string, Character>; onClose: () => void; onChange: (r: Message['reactions']) => void
+}) {
+  const cast = [chat.povCharacterId, ...chat.participantIds]
+  const [who, setWho] = useState(() => (m.senderId === chat.povCharacterId ? chat.participantIds[0] : chat.povCharacterId))
+  const current = m.reactions.find((r) => r.characterId === who)?.emoji
+  const name = (id: string) => (id === chat.povCharacterId ? 'Me' : contactName(chars.get(id)))
+  const set = (emoji: string) => {
+    const others = m.reactions.filter((r) => r.characterId !== who)
+    onChange(current === emoji ? others : [...others, { characterId: who, emoji }])
+  }
+  return (
+    <Sheet open onClose={onClose} title={`Tapback on “${describe(m).slice(0, 40)}”`}>
+      <div className="mb-2 flex gap-1.5 overflow-x-auto px-1 pb-1">
+        {cast.map((id) => (
+          <button
+            key={id}
+            onClick={() => setWho(id)}
+            aria-label={`React as ${name(id)}`}
+            aria-pressed={who === id}
+            className={`flex shrink-0 items-center gap-1.5 rounded-full py-1 pl-1 pr-3 text-[14px] font-medium ${who === id ? 'bg-[#0a84ff] text-white' : 'bg-white text-black'}`}
+          >
+            <Avatar assetId={chars.get(id)?.avatarAssetId} name={contactName(chars.get(id))} size={26} />
+            {name(id)}
+          </button>
+        ))}
+      </div>
+      <div className="flex items-center justify-between rounded-full bg-white px-2 py-2">
+        {TAPBACKS.map((k) => (
+          <button
+            key={k}
+            aria-label={k}
+            aria-pressed={current === k}
+            onClick={() => set(k)}
+            className={`flex h-[44px] w-[44px] items-center justify-center rounded-full ${current === k ? 'bg-[#0a84ff]' : ''}`}
+          >
+            <TapbackGlyph kind={k} color={current === k ? '#fff' : k === 'love' ? '#ff2d55' : '#8e8e93'} size={22} />
+          </button>
+        ))}
+        <button
+          aria-label="Emoji"
+          onClick={() => {
+            const v = prompt('React with an emoji', current && !TAPBACKS.includes(current as never) ? current : '🥹')?.trim()
+            if (v) set(v)
+          }}
+          className={`flex h-[44px] w-[44px] items-center justify-center rounded-full text-[22px] ${current && !TAPBACKS.includes(current as never) ? 'bg-[#0a84ff]' : ''}`}
+        >
+          {current && !TAPBACKS.includes(current as never) ? current : '☺︎'}
+        </button>
+      </div>
+      {m.reactions.length > 0 && (
+        <div className="mt-3 overflow-hidden rounded-[18px] bg-white">
+          {m.reactions.map((r, i) => (
+            <div key={i} className="flex min-h-[48px] items-center gap-3 border-t border-black/[0.08] px-4 first:border-0">
+              <Avatar assetId={chars.get(r.characterId)?.avatarAssetId} name={contactName(chars.get(r.characterId))} size={28} />
+              <span className="flex-1 text-[16px]">{name(r.characterId)}</span>
+              <span className="flex h-[30px] w-[30px] items-center justify-center rounded-full" style={{ background: r.characterId === chat.povCharacterId ? '#0a84ff' : '#e9e9eb' }}>
+                <TapbackGlyph kind={r.emoji} color={r.characterId === chat.povCharacterId ? '#fff' : r.emoji === 'love' ? '#ff2d55' : '#8e8e93'} />
+              </span>
+              <button aria-label={`Remove ${name(r.characterId)}'s tapback`} onClick={() => onChange(m.reactions.filter((_, j) => j !== i))} className="text-[15px] text-[#ff3b30]">
+                Remove
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+      <button onClick={onClose} className="mt-3 h-[54px] w-full rounded-[18px] bg-white text-[17px] font-semibold text-[#0a84ff]">Done</button>
+    </Sheet>
   )
 }
