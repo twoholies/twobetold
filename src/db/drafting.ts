@@ -35,7 +35,7 @@ export async function deleteStory(id: string) {
     await db.beats.where('chapterId').anyOf(chapterIds).delete()
     await db.dialogue.where('chapterId').anyOf(chapterIds).delete()
     await db.chapters.bulkDelete(chapterIds)
-    const assetIds = [project?.coverAssetId, ...chars.map((c) => c.avatarAssetId)].filter(Boolean) as string[]
+    const assetIds = [project?.coverAssetId, ...chars.flatMap((c) => [c.avatarAssetId, c.chatWallpaperAssetId])].filter(Boolean) as string[]
     await db.assets.bulkDelete(assetIds)
     await db.characters.bulkDelete(chars.map((c) => c.id))
     await db.projects.delete(id)
@@ -65,7 +65,7 @@ export async function deleteCharacter(id: string) {
   await db.transaction('rw', [db.characters, db.chapters, db.dialogue, db.assets], async () => {
     const c = await db.characters.get(id)
     if (!c) return
-    if (c.avatarAssetId) await db.assets.delete(c.avatarAssetId)
+    await db.assets.bulkDelete([c.avatarAssetId, c.chatWallpaperAssetId].filter(Boolean) as string[])
     await db.dialogue.where({ characterId: id }).modify({ characterId: '' })
     await db.chapters.where({ projectId: c.projectId }).modify((ch) => {
       ch.blueprint.characterIds = ch.blueprint.characterIds.filter((x) => x !== id)

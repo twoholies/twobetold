@@ -9,7 +9,8 @@ import { DeleteButton, DragHandle, SortableList } from '../../ui/Sortable'
 import Avatar from '../../ui/Avatar'
 import { Missing } from '../drafting/common'
 import { buildRows, MessageList, type BubbleCtx } from './Bubbles'
-import { BackPill, ChatHeader, CircleButton, EdgeFade, glassStyle, Icons, PhoneFrame } from './PhoneScreen'
+import { BackPill, ChatHeader, CircleButton, DEVICES, EdgeFade, glassStyle, Icons, PhoneFrame, Wallpaper, WaveButton } from './PhoneScreen'
+import { useAssetUrl } from '../../lib/useAssetUrl'
 import { saveImage } from '../../db/drafting'
 import { pickFile, pickFiles, saveFile } from '../../lib/files'
 import { formatDuration } from './Media'
@@ -36,9 +37,11 @@ const UndoIcon = ({ flip }: { flip?: boolean }) => (
 
 function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Message[]; characters: Character[] }) {
   const navigate = useNavigate()
-  const t = theme(chat.screen.darkMode)
-  const g = glassStyle(t)
   const chars = useMemo(() => new Map(characters.map((c) => [c.id, c])), [characters])
+  // the background follows whose phone this is
+  const wallpaperUrl = useAssetUrl(chars.get(chat.povCharacterId)?.chatWallpaperAssetId)
+  const t = theme(chat.screen.darkMode, !!wallpaperUrl)
+  const g = glassStyle(t)
   const cast = [chat.povCharacterId, ...chat.participantIds]
   const history = useHistory(chat.id)
 
@@ -212,10 +215,11 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
 
   return (
     <div className="relative h-full overflow-hidden" style={{ background: t.bg, color: t.text }}>
+      <Wallpaper url={wallpaperUrl} />
       {/* conversation */}
       <div
         ref={scroller}
-        className="absolute inset-0 overflow-y-auto px-[16px]"
+        className="absolute inset-0 overflow-y-auto px-[18px]"
         style={{ paddingTop: 'calc(env(safe-area-inset-top) + 112px)', paddingBottom: bottomH + inset + 12 }}
       >
         {messages.length === 0 && (
@@ -274,7 +278,7 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
             paddingBottom: inset ? 6 : 'calc(env(safe-area-inset-bottom) + 6px)',
           }}
         >
-          <EdgeFade t={t} side="bottom" height="100%" solid />
+          {!t.wallpaper && <EdgeFade t={t} side="bottom" height="100%" solid />}
           {(insertAfter || editingId) && (
             <div className="mx-3 mb-1.5 flex items-center gap-2 rounded-full px-3 py-1.5 text-[13px]" style={{ ...g, color: t.text }}>
               <span className="min-w-0 flex-1 truncate">
@@ -342,7 +346,7 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
                     send()
                   }
                 }}
-                placeholder={sender && senderId !== chat.povCharacterId ? `Message as ${contactName(sender)}` : 'Message'}
+                placeholder={sender && senderId !== chat.povCharacterId ? `iMessage as ${contactName(sender)}` : 'iMessage'}
                 className="max-h-[120px] min-w-0 flex-1 resize-none bg-transparent py-[7px] text-[17px] leading-[22px] outline-none [field-sizing:content]"
                 style={{ color: t.text }}
               />
@@ -351,7 +355,7 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
                   {editingId ? <svg width="14" height="12" viewBox="0 0 14 12"><path d="M1 6.5 5 10.5 13 1.5" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg> : Icons.send}
                 </button>
               ) : (
-                <span className="mb-[10px] mr-[9px]">{Icons.wave(t.sub)}</span>
+                <span className="mb-[0px]"><WaveButton /></span>
               )}
             </div>
           </div>
@@ -433,6 +437,7 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
             label: 'Notice: Notifications Silenced',
             onClick: () => add({ kind: 'system', senderId, systemIcon: 'moon', text: `${contactName(sender ?? other)} has notifications silenced` }),
           },
+          { label: 'Chat Start (iMessage · Encrypted)', onClick: () => add({ kind: 'timestamp', senderId: '', text: 'iMessage | Encrypted' }) },
           {
             label: 'Time Divider',
             onClick: () => {
@@ -454,13 +459,14 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
         ]}
       />
 
-      {preview && <Preview chat={chat} messages={messages} ctx={{ ...ctx, onTap: undefined, selectedId: null }} onClose={() => setPreview(false)} />}
+      {preview && <Preview chat={chat} messages={messages} wallpaperUrl={wallpaperUrl} ctx={{ ...ctx, onTap: undefined, selectedId: null }} onClose={() => setPreview(false)} />}
     </div>
   )
 }
 
 /** Full phone screen, scaled to fit, with the configured status bar. */
-function Preview({ chat, messages, ctx, onClose }: { chat: Chat; messages: Message[]; ctx: BubbleCtx; onClose: () => void }) {
+function Preview({ chat, messages, ctx, wallpaperUrl, onClose }: { chat: Chat; messages: Message[]; ctx: BubbleCtx; wallpaperUrl?: string; onClose: () => void }) {
+  const { w: W, h: H } = DEVICES[chat.screen.device ?? 'pro']
   const box = useRef<HTMLDivElement>(null)
   const phone = useRef<HTMLDivElement>(null)
   const [saving, setSaving] = useState(false)
@@ -470,7 +476,7 @@ function Preview({ chat, messages, ctx, onClose }: { chat: Chat; messages: Messa
     setSaving(true)
     try {
       // 3× = the real iPhone resolution (1179 × 2556)
-      const opts = { pixelRatio: 3, width: 393, height: 852, style: { transform: 'none' }, cacheBust: false }
+      const opts = { pixelRatio: 3, width: W, height: H, style: { transform: 'none' }, cacheBust: false }
       await toBlob(el, opts) // first pass warms up fonts and images (Safari)
       const blob = await toBlob(el, opts)
       if (blob) await saveFile(blob, `${chatTitle(chat, ctx.chars).replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'chat'} ${chat.screen.time.replace(/\W/g, '.')}.png`)
@@ -484,7 +490,7 @@ function Preview({ chat, messages, ctx, onClose }: { chat: Chat; messages: Messa
   useLayoutEffect(() => {
     const el = box.current
     if (!el) return
-    const fit = () => setScale(Math.min((el.clientWidth - 24) / 393, (el.clientHeight - 24) / 852))
+    const fit = () => setScale(Math.min((el.clientWidth - 24) / W, (el.clientHeight - 24) / H))
     fit()
     const ro = new ResizeObserver(fit)
     ro.observe(el)
@@ -505,10 +511,10 @@ function Preview({ chat, messages, ctx, onClose }: { chat: Chat; messages: Messa
       <div ref={box} className="relative flex-1 pb-[env(safe-area-inset-bottom)]">
         <div
           className="absolute left-1/2 top-1/2 overflow-hidden rounded-[52px] shadow-[0_20px_60px_rgb(0_0_0/0.6)] ring-[6px] ring-black"
-          style={{ width: 393, height: 852, transform: `translate(-50%, -50%) scale(${scale})` }}
+          style={{ width: W, height: H, transform: `translate(-50%, -50%) scale(${scale})` }}
         >
           <div ref={phone} onClick={(e) => e.stopPropagation()}>
-          <PhoneFrame chat={chat} chars={ctx.chars} t={ctx.t}>
+          <PhoneFrame chat={chat} chars={ctx.chars} t={ctx.t} wallpaperUrl={wallpaperUrl}>
             <MessageList messages={messages} ctx={ctx} />
           </PhoneFrame>
           </div>

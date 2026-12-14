@@ -5,6 +5,7 @@ import Avatar from '../../ui/Avatar'
 import { useAsset, useAssetUrl } from '../../lib/useAssetUrl'
 import type { Theme } from './theme'
 import { glassStyle } from './glass'
+import { bubblePath, TAIL_DROP } from './shape'
 
 /* ---------- helpers ---------- */
 
@@ -18,18 +19,6 @@ export function seeded(key: string) {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
-}
-
-export const TAIL_PATH = 'M6 0C6 10 9 17 20 22C13 22 8 21 2 18L0 0Z'
-const TAIL_PATH_LEFT = 'M14 0C14 10 11 17 0 22C7 22 12 21 18 18L20 0Z'
-
-/** The iMessage tail, drawn as a shape so it works on any background. */
-export function Tail({ mine, color }: { mine: boolean; color: string }) {
-  return (
-    <svg width="20" height="22" viewBox="0 0 20 22" aria-hidden className="absolute bottom-0" style={mine ? { right: -6 } : { left: -6 }}>
-      <path d={mine ? TAIL_PATH : TAIL_PATH_LEFT} fill={color} />
-    </svg>
-  )
 }
 
 export function formatDuration(sec = 0) {
@@ -57,31 +46,16 @@ const ExpandIcon = (
   </svg>
 )
 
-/** One photo; the bubble tail is cut from the photo itself. */
+/** One photo, cut to the bubble shape (tail included). */
 export function SinglePhoto({ assetId, mine, tail }: { assetId: string; mine: boolean; tail: boolean }) {
   const a = useAsset(assetId)
   const { w, h } = fitPhoto(a ? a.width / a.height : 0.8, 236, 300)
+  const d = bubblePath(w, h, { tail, mine })
   return (
-    <div className="relative" style={{ width: w, height: h }}>
-      {a ? (
-        <img src={a.url} alt="" draggable={false} className="h-full w-full rounded-[18px] object-cover" />
-      ) : (
-        <div className="h-full w-full rounded-[18px] bg-black/10" />
-      )}
-      {tail && a && (
-        <span
-          aria-hidden
-          className="absolute bottom-0 h-[22px] w-[20px]"
-          style={{
-            ...(mine ? { right: -6 } : { left: -6 }),
-            backgroundImage: `url(${a.url})`,
-            backgroundRepeat: 'no-repeat',
-            backgroundSize: `${w + 12}px ${h}px`,
-            backgroundPosition: mine ? `${-(w - 14)}px ${-(h - 22)}px` : `0px ${-(h - 22)}px`,
-            clipPath: `path('${mine ? TAIL_PATH : TAIL_PATH_LEFT}')`,
-          }}
-        />
-      )}
+    <div className="relative" style={{ width: w, height: h, marginBottom: tail ? TAIL_DROP - 2 : 0 }}>
+      <div className="absolute left-0 top-0 bg-black/10" style={{ width: w, height: h + TAIL_DROP, clipPath: `path('${d}')` }}>
+        {a && <img src={a.url} alt="" draggable={false} className="h-full w-full object-cover" />}
+      </div>
       <span
         className="absolute bottom-[9px] flex h-[26px] w-[26px] -translate-x-1/2 items-center justify-center rounded-full"
         style={{ left: '62%', background: 'rgb(60 60 60 / 0.45)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)' }}
@@ -263,10 +237,9 @@ export function LocationCard({ m, sender, mine, tail, t }: { m: Message; sender?
   const W = 240
   const H = live ? 196 : 228
   return (
-    <div className="relative" style={{ width: W, height: H }}>
-      {tail && <Tail mine={mine} color={t.map.bg} />}
-      <div className="relative h-full w-full overflow-hidden rounded-[18px]">
-        <FakeMap seed={m.id} w={W} h={H} t={t} />
+    <div className="relative" style={{ width: W, height: H, marginBottom: tail ? TAIL_DROP - 2 : 0 }}>
+      <div className="absolute left-0 top-0" style={{ width: W, height: H + TAIL_DROP, clipPath: `path('${bubblePath(W, H, { tail, mine })}')` }}>
+        <FakeMap seed={m.id} w={W} h={H + TAIL_DROP} t={t} />
         {live ? (
           <>
             <span className="absolute left-[10px] top-[10px] flex items-center gap-[4px] rounded-full bg-[#ff9f0a] px-[8px] py-[3px] text-[12.5px] font-semibold text-white">

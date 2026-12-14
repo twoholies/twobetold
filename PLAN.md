@@ -227,7 +227,10 @@ public/
 - [x] Tampilan iOS 26 sesuai mockup (light & dark): header back+badge, avatar+nama, video; composer "Message"; daftar chat (Edit, filter story, Search, compose)
 - [x] Status bar: ikon Focus/Location di samping jam, baterai bergaya iOS 26
 - [x] Foto (tunggal dengan ekor, stack zig-zag), voice note, file audio, kartu musik, lokasi (live + pin/arah), notifikasi sistem, divider 2 baris
-- [x] Export PNG 3x (1179×2556) dari Preview → share sheet / download
+- [x] Export PNG 3x (1179×2556, atau 1290×2796 untuk Pro Max) dari Preview → share sheet / download
+- [x] Bubble bentuk iOS 26 (ekor "tetesan"), biru bergradasi, bubble terima berupa kaca di atas wallpaper
+- [x] Chat Backgrounds di Story Info: wallpaper per karakter, chat memakai wallpaper milik pemilik HP (POV)
+- [x] Status bar seluler (LTE/4G/5G), ukuran layar iPhone Pro / Pro Max, divider "iMessage · Encrypted"
 - [ ] Tapback, reply/thread
 - [ ] Sticker, link preview
 

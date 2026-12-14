@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db, type Project, type ProjectStatus } from '../../db/schema'
-import { createCharacter, deleteStory, saveImage, updateStory } from '../../db/drafting'
+import { db, type Character, type Project, type ProjectStatus } from '../../db/schema'
+import { createCharacter, deleteStory, saveImage, updateCharacter, updateStory } from '../../db/drafting'
+import { useAssetUrl } from '../../lib/useAssetUrl'
 import { pickFile } from '../../lib/files'
 import { useDraft } from '../../lib/useDraft'
 import { Field, Page, Row, Section, TextArea } from '../../ui/ios'
@@ -30,6 +31,11 @@ function StoryInfoForm({ story }: { story: Project }) {
   )
   const [synopsis, setSynopsis] = useDraft(story.synopsis, (v) => save({ synopsis: v }))
   const [coverSheet, setCoverSheet] = useState(false)
+  const [wallFor, setWallFor] = useState<Character | null>(null)
+  const chooseWallpaper = async (c: Character) => {
+    const file = await pickFile('image/*')
+    if (file) updateCharacter(c.id, { chatWallpaperAssetId: await saveImage(file, c.chatWallpaperAssetId, 1600) })
+  }
   const charsRef = useRef<HTMLDivElement>(null)
   const characters = useLiveQuery(() => db.characters.where({ projectId: story.id }).sortBy('createdAt'), [story.id])
 
@@ -102,10 +108,41 @@ function StoryInfoForm({ story }: { story: Project }) {
         </Section>
       </div>
 
+      {!!characters?.length && (
+        <Section header="Chat Backgrounds" footer="The wallpaper behind Messages chats. Each chat uses the background of the character whose phone it is.">
+          {characters.map((c) => (
+            <Row
+              key={c.id}
+              icon={<Avatar assetId={c.avatarAssetId} name={displayName(c)} size={36} />}
+              label={`${displayName(c)}'s phone`}
+              right={<WallpaperThumb assetId={c.chatWallpaperAssetId} />}
+              onClick={() => (c.chatWallpaperAssetId ? setWallFor(c) : chooseWallpaper(c))}
+            />
+          ))}
+        </Section>
+      )}
+
       <Section>
         <Row label="Delete Story" tone="danger" onClick={remove} />
       </Section>
 
+      <ActionSheet
+        open={!!wallFor}
+        onClose={() => setWallFor(null)}
+        title={wallFor ? `${displayName(wallFor)}'s chat background` : undefined}
+        actions={[
+          { label: 'Choose New Background', onClick: () => wallFor && chooseWallpaper(wallFor) },
+          {
+            label: 'Remove Background', tone: 'danger',
+            onClick: async () => {
+              const c = wallFor
+              if (!c?.chatWallpaperAssetId) return
+              await db.assets.delete(c.chatWallpaperAssetId)
+              updateCharacter(c.id, { chatWallpaperAssetId: undefined })
+            },
+          },
+        ]}
+      />
       <ActionSheet
         open={coverSheet}
         onClose={() => setCoverSheet(false)}
@@ -116,4 +153,10 @@ function StoryInfoForm({ story }: { story: Project }) {
       />
     </Page>
   )
+}
+
+function WallpaperThumb({ assetId }: { assetId?: string }) {
+  const url = useAssetUrl(assetId)
+  if (!url) return <span className="text-[15px] text-[#007aff]">Add</span>
+  return <img src={url} alt="" className="h-[52px] w-[30px] rounded-[6px] object-cover ring-1 ring-black/10" />
 }

@@ -8,7 +8,7 @@ export default function StatusBar({ s, color }: { s: ScreenSettings; color: stri
   const light = color === '#ffffff'
   const fill = s.charging ? '#34c759' : low ? '#ff3b30' : color
   return (
-    <div className="flex h-[54px] items-center justify-between pl-[34px] pr-[30px] pt-[4px]" style={{ color }}>
+    <div className="flex h-[50px] items-center justify-between pl-[30px] pr-[28px] pt-[2px]" style={{ color }}>
       <span className="flex min-w-[72px] items-center justify-center gap-[4px] text-[17px] font-semibold tracking-tight">
         {s.time}
         {s.statusIcon === 'moon' && <span className="scale-[1.35]">{SystemIcons.moon(color)}</span>}
@@ -21,6 +21,7 @@ export default function StatusBar({ s, color }: { s: ScreenSettings; color: stri
             <rect key={i} x={i * 5} y={9 - i * 3} width="3" height={3 + i * 3} rx="1" fill="currentColor" opacity={i < s.signal ? 1 : 0.3} />
           ))}
         </svg>
+        {!s.wifi && s.cellular && <span className="text-[15px] font-semibold tracking-tight">{s.cellular}</span>}
         {s.wifi && (
           <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor">
             <path d="M8 2.3c2.4 0 4.6.9 6.3 2.5l1.2-1.2A10.6 10.6 0 0 0 8 .6 10.6 10.6 0 0 0 .5 3.6l1.2 1.2A8.9 8.9 0 0 1 8 2.3z" />

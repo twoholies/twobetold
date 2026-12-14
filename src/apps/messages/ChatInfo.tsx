@@ -110,6 +110,18 @@ function InfoForm({ chat }: { chat: Chat }) {
           </div>
         </div>
         <Row label="Wi-Fi" right={<Toggle checked={s.wifi} onChange={(v) => updateScreen(chat.id, { wifi: v })} />} />
+        {!s.wifi && (
+          <div className="flex min-h-[50px] items-center gap-3 px-4">
+            <span className="w-[104px] shrink-0 text-[17px]">Cellular</span>
+            <div className="flex flex-1 gap-1">
+              {['', 'LTE', '4G', '5G'].map((v) => (
+                <button key={v} onClick={() => updateScreen(chat.id, { cellular: v || undefined })} className={`h-8 flex-1 rounded-full text-[14px] ${(s.cellular ?? '') === v ? 'bg-[#007aff] text-white' : 'bg-black/[0.06]'}`}>
+                  {v || 'None'}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="flex min-h-[50px] items-center gap-3 px-4">
           <span className="w-[104px] shrink-0 text-[17px]">Next to Time</span>
           <div className="flex flex-1 gap-1">
@@ -130,6 +142,16 @@ function InfoForm({ chat }: { chat: Chat }) {
           />
         </div>
         <Row label="Dark Mode" right={<Toggle checked={s.darkMode} onChange={(v) => updateScreen(chat.id, { darkMode: v })} />} />
+        <div className="flex min-h-[50px] items-center gap-3 px-4">
+          <span className="w-[104px] shrink-0 text-[17px]">Screen Size</span>
+          <div className="flex flex-1 gap-1">
+            {([['pro', 'iPhone Pro'], ['max', 'Pro Max']] as const).map(([v, label]) => (
+              <button key={v} onClick={() => updateScreen(chat.id, { device: v })} className={`h-8 flex-1 rounded-full text-[14px] ${(s.device ?? 'pro') === v ? 'bg-[#007aff] text-white' : 'bg-black/[0.06]'}`}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
       </Section>
 
       <Section>

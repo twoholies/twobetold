@@ -19,6 +19,7 @@ export interface Character {
   name: string
   contactName: string
   avatarAssetId?: string
+  chatWallpaperAssetId?: string // background of chats on this character's phone
   age?: string
   description: string
   relations: { characterId: string; label: string }[]
@@ -66,6 +67,8 @@ export interface ScreenSettings {
   darkMode: boolean
   statusIcon?: 'none' | 'moon' | 'location' // next to the clock (Focus / Location in use)
   unreadCount?: number // badge on the back button
+  cellular?: string // e.g. "4G", "5G", "LTE": shown when Wi-Fi is off
+  device?: 'pro' | 'max' // screen size of the preview / export (393×852 or 430×932)
 }
 export interface Chat {
   id: string

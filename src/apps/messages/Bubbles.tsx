@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
+import { bubblePath, TAIL_DROP, useSize } from './shape'
 import type { Character, Message } from '../../db/schema'
 import Avatar from '../../ui/Avatar'
 import type { Theme } from './theme'
 import { contactName } from './names'
-import { FileContent, LocationCard, MusicCard, PhotoStack, SaveButton, SinglePhoto, SystemIcons, Tail, VoiceContent } from './Media'
+import { FileContent, LocationCard, MusicCard, PhotoStack, SaveButton, SinglePhoto, SystemIcons, VoiceContent } from './Media'
 
 export type BubbleCtx = {
   t: Theme
@@ -19,8 +20,16 @@ const EMOJI_ONLY = /^(?:\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictograp
 /** "Today 23.47" → "<b>Today</b> 23.47" (iOS bolds the day part). Each line of the text is one line. */
 function Divider({ text, t }: { text: string; t: Theme }) {
   return (
-    <div className="py-[8px] text-center text-[11.5px] leading-[15px]" style={{ color: t.sub }}>
+    <div className="py-[8px] text-center text-[12px] leading-[15px]" style={{ color: t.sub }}>
       {text.split(/\s*(?:\n|\|)\s*/).map((line, i) => {
+        if (/^encrypted$/i.test(line)) {
+          return (
+            <div key={i} className="flex items-center justify-center gap-[3px]">
+              <svg width="8" height="10" viewBox="0 0 8 10" fill="currentColor"><path d="M1.6 4V2.9a2.4 2.4 0 0 1 4.8 0V4h.3c.5 0 .8.4.8.8v4.1c0 .5-.3.8-.8.8H1.3C.8 9.7.5 9.4.5 8.9V4.8c0-.4.3-.8.8-.8zm1 0h2.8V2.9a1.4 1.4 0 0 0-2.8 0z" /></svg>
+              {line}
+            </div>
+          )
+        }
         const m = line.match(/^(.*?)\s*(\d{1,2}[.:]\d{2}(?:\s?[AP]M)?)$/i)
         return (
           <div key={i}>{m && m[1] ? (<><b className="font-semibold">{m[1]}</b> {m[2]}</>) : line}</div>
@@ -50,17 +59,43 @@ function TypingDots({ t }: { t: Theme }) {
   )
 }
 
-/** A colored bubble with the iMessage tail on the last bubble of a run. */
-function Bubble({ mine, tail, t, color, textColor, pad = 'px-[13px] py-[7px]', children }: {
+/** A bubble in the iOS 26 shape, with the drop-shaped tail on the last bubble of a run. */
+function Bubble({ mine, tail, t, color, textColor, pad = 'px-[14px] py-[8px]', children }: {
   mine: boolean; tail: boolean; t: Theme; color?: string; textColor?: string; pad?: string; children: ReactNode
 }) {
-  const bg = color ?? (mine ? t.sent : t.recv)
+  const [ref, { w, h }] = useSize<HTMLDivElement>()
+  const gid = 'g' + useId().replace(/[^a-zA-Z0-9_-]/g, '')
+  const sent = mine && !color
+  const glass = !mine && !color ? t.recvGlass : null
+  const d = w ? bubblePath(w, h, { tail, mine }) : ''
+  const fill = color ?? (sent ? `url(#${gid})` : glass ?? t.recv)
   return (
     <div
-      className={`relative rounded-[19px] text-left text-[17px] leading-[22px] ${pad}`}
-      style={{ background: bg, color: textColor ?? (mine ? t.sentText : t.recvText) }}
+      ref={ref}
+      className={`relative text-left text-[17px] leading-[21px] ${pad}`}
+      style={{ color: textColor ?? (mine ? t.sentText : t.recvText), marginBottom: tail ? TAIL_DROP - 2 : 0 }}
     >
-      {tail && <Tail mine={mine} color={bg} />}
+      {d && glass && (
+        <div
+          aria-hidden
+          className="absolute left-0 top-0"
+          style={{ width: w, height: h + TAIL_DROP, clipPath: `path('${d}')`, backdropFilter: 'blur(22px) saturate(160%)', WebkitBackdropFilter: 'blur(22px) saturate(160%)' }}
+        />
+      )}
+      {d && (
+        <svg aria-hidden width={w} height={h} className="absolute left-0 top-0 overflow-visible">
+          {sent && (
+            <defs>
+              <linearGradient id={gid} x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stopColor={t.sentFill[0]} />
+                <stop offset="0.5" stopColor={t.sentFill[1]} />
+                <stop offset="1" stopColor={t.sentFill[2]} />
+              </linearGradient>
+            </defs>
+          )}
+          <path d={d} fill={fill} stroke={glass && t.recvRim ? t.recvRim : 'none'} strokeWidth={0.8} />
+        </svg>
+      )}
       <div className="relative">{children}</div>
     </div>
   )
@@ -149,7 +184,7 @@ export function buildRows(messages: Message[], ctx: BubbleCtx) {
               tabIndex={ctx.onTap ? 0 : undefined}
               onClick={() => ctx.onTap?.(m)}
               data-kind={m.kind}
-              className={`flex ${isPhoto || m.kind === 'location' ? '' : 'max-w-[75%]'} flex-col ${mine ? 'items-end' : 'items-start'} ${ctx.onTap ? 'cursor-pointer' : ''} ${
+              className={`flex ${isPhoto || m.kind === 'location' ? '' : 'max-w-[77%]'} flex-col ${mine ? 'items-end' : 'items-start'} ${ctx.onTap ? 'cursor-pointer' : ''} ${
                 ctx.selectedId === m.id ? 'scale-[1.03] transition-transform' : ''
               }`}
               style={{ WebkitTouchCallout: 'none' }}
