@@ -1,0 +1,244 @@
+# PLAN — two be told'
+
+Web app pribadi untuk menulis **socmed fiction** (AU / chat-story): kumpulan **simulator aplikasi**
+(dimulai dari chat bergaya **iMessage iOS — Liquid Glass**) dan **Drafting Kit** untuk menulis
+narasi, dialog, karakter, dan alur cerita.
+
+| Hal | Keputusan |
+|---|---|
+| Nama app | **two be told'** (dengan tanda kutip satu di akhir) |
+| Repo | `twobetold` (GitHub) |
+| Ikon app | Ikon milik sendiri (`public/icons`), splash di `src/assets/splash.webp` |
+| Warna brand | Cream `#F6F3E4` · Maroon `#4D0C12` · Dark `#1E100F` |
+| Backend | **Tidak ada** — semua data di browser (IndexedDB) |
+| Hosting | **GitHub Pages**, deploy otomatis lewat GitHub Actions |
+| Perangkat utama | **iPhone** — mobile-first, bisa di-install ke Home Screen (PWA) |
+| Bahasa UI | **English** (isi cerita/chat bebas bahasa apa pun) |
+| Pemakai | Single user, tanpa login |
+
+---
+
+## 1. Alur Tampilan
+
+```
+Loading page  →  tombol Start  →  Home (grid ikon app)  →  buka fitur
+```
+
+1. **Loading page** — ikon/logo two be told', tulisan nama app, progress bar/animasi singkat
+   (sekaligus memuat data dari IndexedDB). Setelah selesai muncul tombol **Start**.
+2. **Home** — ikon-ikon app tersusun dalam **grid kotak** seperti home screen iPhone
+   (gaya Liquid Glass). Tiap ikon bisa ditekan → masuk ke fiturnya. Isi awal:
+   - **Messages** (simulator chat gaya iMessage)
+   - **Drafting Kit**
+   - **Settings** (backup/restore, tema, ganti ikon)
+   - Slot ikon untuk simulator berikutnya (tampil "coming soon" atau disembunyikan).
+3. **Ikon dapat diganti**: setiap ikon di Home bisa diganti dengan gambar upload sendiri
+   (app tidak menyertakan file ikon/logo resmi Apple; tampilan bawaannya ikon yang mirip).
+4. Navigasi kembali ke Home dengan gestur/tombol home ala iOS.
+
+---
+
+## 2. Simulator: Messages (gaya iMessage iOS, Liquid Glass)
+
+### 2.1 Tampilan
+- Meniru iMessage iOS versi terbaru: header kontak transparan/blur (Liquid Glass), avatar & nama
+  di tengah atas, tombol back, kolom ketik kapsul kaca di bawah, bubble biru (kirim) & abu (terima).
+- **Status bar** bisa diatur: jam, baterai (% & ikon), sinyal, Wi-Fi, mode terang/gelap.
+- Font: memakai font sistem (di iPhone otomatis tampil seperti aslinya) — font Apple tidak di-bundel.
+- Tanpa logo/aset resmi Apple.
+
+### 2.2 Cara menulis (seperti app asli)
+- Menulis lewat **kolom ketik** di bawah, persis seperti mengetik di iMessage.
+- **Pemilih pengirim** (tombol/strip avatar di atas keyboard) untuk menentukan siapa yang mengirim
+  pesan berikutnya — POV (bubble kanan/biru) atau karakter lain (kiri/abu).
+- Tekan lama sebuah bubble → menu: **Edit, Delete, Change sender, Change time, Add reaction, Reply,
+  Duplicate**.
+- **Mode Arrange**: drag bubble untuk memindah urutan.
+- Undo / Redo.
+
+### 2.3 Fitur versi pertama
+**Dasar & status**
+- Chat 1-on-1 dan **grup** (nama + avatar pengirim di grup, nama grup & foto grup).
+- Pemisah tanggal/jam ("Today 23.47", "Yesterday", dll.), bisa diatur manual.
+- **Delivered / Read (jam)** di bawah pesan terakhir.
+- **Typing indicator** (bubble "...").
+
+**Reaksi & reply**
+- **Tapback**: ❤️ 👍 👎 😂 ‼️ ❓ + emoji bebas, bisa banyak reaksi dari beberapa orang.
+- **Reply / thread** (garis penghubung & kutipan pesan).
+- Pesan **Edited** (label "Edited").
+- **Unsend** ("X unsent a message").
+
+**Media**
+- **Foto** (satu atau beberapa), **sticker**, **voice note** (visual: durasi + gelombang),
+  **link preview** (judul, domain, gambar — diisi manual).
+
+### 2.4 Output
+- **Export PNG** layar iPhone (tampilan chat saat ini), resolusi tinggi (2x / 3x).
+- Pilihan: dengan/tanpa status bar, dengan/tanpa kolom ketik.
+- Di iPhone, hasil export bisa langsung **Save to Photos** lewat menu share.
+
+### 2.5 Ditunda (setelah versi pertama)
+- Bubble hijau (SMS), "Not Delivered".
+- Auto-split chat panjang jadi beberapa PNG.
+- Rekaman/animasi pesan muncul.
+
+---
+
+## 3. Drafting Kit
+
+Semua bagian berikut masuk versi pertama:
+
+1. **Proyek / Cerita** — judul, sinopsis, genre, tag, status (Draft / Ongoing / Completed).
+2. **Naskah per Part** — proyek → part → daftar blok yang bisa di-drag urutannya:
+   - **Narration** (teks bebas),
+   - **Dialogue** (format `Name: line`),
+   - **Screenshot** (tautan ke chat di Messages → tampil thumbnail, bisa buka langsung untuk diedit).
+   - Hitung kata per part & total.
+3. **Character Bank** — nama, nama kontak (seperti tersimpan di HP POV), foto profil, deskripsi,
+   umur, relasi. **Dipakai langsung** sebagai kontak/pengirim di Messages.
+4. **Notes & Plot** — papan catatan bebas + checklist alur (plot points yang bisa dicentang).
+5. **Story Timeline** — daftar kejadian dengan tanggal/jam di dalam cerita; bisa ditautkan ke part
+   atau chat, agar jam di chat konsisten.
+
+---
+
+## 4. Data, Backup & Settings
+
+- Simpan otomatis ke **IndexedDB**; minta `navigator.storage.persist()` agar tidak mudah terhapus.
+- **Backup**: export semua data (termasuk gambar) ke satu file `.zip`; **Restore** dari file tersebut.
+- **Pengingat backup** berkala (data hanya ada di browser/HP itu, tidak tersinkron).
+- Gambar dikompres saat upload (maks ~1080px) agar hemat ruang.
+- Settings: tema app (light/dark), ganti ikon Home, kelola penyimpanan, backup/restore.
+
+> ⚠️ Di iPhone, app sebaiknya dipakai dari **Add to Home Screen** (PWA). Safari dapat menghapus data
+> situs yang lama tidak dibuka, jadi backup rutin tetap penting.
+
+---
+
+## 5. Teknologi
+
+| Bagian | Pilihan |
+|---|---|
+| Build | **Vite** |
+| UI | **React + TypeScript** |
+| Styling | **Tailwind CSS** + CSS khusus untuk efek Liquid Glass (backdrop-filter, highlight, gradient) |
+| State | **Zustand** |
+| Database lokal | **Dexie.js** (IndexedDB) |
+| Routing | **React Router** (hash router — aman untuk GitHub Pages) |
+| Export PNG | **html-to-image** |
+| Drag & drop | **dnd-kit** (mendukung sentuhan di iPhone) |
+| Backup zip | **JSZip** |
+| PWA | **vite-plugin-pwa** (offline + installable, ikon & splash dari ikon milikmu) |
+| Deploy | **GitHub Actions → GitHub Pages** |
+
+---
+
+## 6. Model Data (ringkas)
+
+```ts
+Project    { id, title, synopsis, genre, tags[], status, createdAt, updatedAt }
+Character  { id, projectId, name, contactName, avatarAssetId, age, description, relations[] }
+Part       { id, projectId, order, title }
+Block      { id, partId, order, type: 'narration'|'dialogue'|'screenshot', text?, chatId? }
+Note       { id, projectId, text, pinned }
+PlotPoint  { id, projectId, order, text, done }
+TimelineEv { id, projectId, storyDateTime, title, note, partId?, chatId? }
+
+Chat       { id, projectId, title, isGroup, groupName?, groupAvatarAssetId?,
+             povCharacterId, participantIds[],
+             screen: { time, battery, signal, wifi, darkMode } }
+Message    { id, chatId, order, senderId, kind: 'text'|'photo'|'sticker'|'voice'|'link'
+                                         |'typing'|'timestamp'|'unsent',
+             text?, assetIds?, voiceDuration?, link?: { title, domain, imageAssetId },
+             replyToId?, edited, reactions: [{ characterId, emoji }],
+             status?: 'delivered'|'read', statusTime? }
+
+Asset      { id, blob, mime, width, height }     // avatar, foto, sticker
+AppIcon    { appKey, assetId }                    // ikon Home kustom
+```
+
+---
+
+## 7. Struktur Folder
+
+```
+src/
+  app/              # router, layout, transisi
+  screens/
+    Loading/        # loading page + tombol Start
+    Home/           # grid ikon app
+  apps/
+    messages/       # simulator iMessage-style
+      components/   # Bubble, Tapback, ReplyThread, Composer, SenderPicker, StatusBar, ...
+    drafting/       # projects, parts & blocks, characters, notes, timeline
+    settings/
+  ui/               # komponen Liquid Glass bersama (GlassPanel, GlassButton, Sheet, ContextMenu)
+  db/               # skema Dexie, backup/restore
+  store/
+  lib/              # export png, kompres gambar, format waktu
+public/
+  icons/            # ikon app two be told' (PWA, favicon)
+```
+
+---
+
+## 8. Tahapan Pengerjaan
+
+### Fase 0 — Setup
+- [ ] Repo `twobetold`, Vite + React + TS + Tailwind
+- [ ] GitHub Actions → GitHub Pages
+- [ ] PWA dasar dengan ikon two be told'
+
+### Fase 1 — Kerangka & Home
+- [ ] Loading page (logo + nama + progress) → tombol Start
+- [ ] Home: grid ikon Liquid Glass, navigasi ke tiap app, ganti ikon
+- [ ] Komponen UI Liquid Glass bersama
+- [ ] Skema database + Settings (backup/restore .zip)
+
+### Fase 2 — Drafting Kit: Proyek & Karakter
+- [ ] CRUD Proyek
+- [ ] Character Bank (upload & kompres foto profil)
+
+### Fase 3 — Messages (inti)
+- [ ] Layar chat iMessage-style + status bar yang bisa diatur
+- [ ] Composer + pemilih pengirim, chat grup
+- [ ] Edit / delete / ubah pengirim / ubah jam, drag untuk urutkan, undo/redo
+- [ ] Pemisah waktu, Delivered/Read, typing indicator
+
+### Fase 4 — Messages (lanjutan)
+- [ ] Tapback, reply/thread, Edited, Unsend
+- [ ] Foto, sticker, voice note, link preview
+- [ ] Export PNG (2x/3x) + share/save di iPhone
+
+### Fase 5 — Drafting Kit: Penulisan
+- [ ] Part & blok (narration / dialogue / screenshot), drag urutan, hitung kata
+- [ ] Notes & Plot checklist
+- [ ] Story Timeline (tertaut ke part/chat)
+
+### Fase 6 — Polish
+- [ ] Uji menyeluruh di iPhone (Safari & mode Home Screen), safe area, keyboard
+- [ ] Light/dark, animasi transisi ala iOS, pengingat backup
+
+**→ Rilis versi pertama**
+
+### Berikutnya (setelah rilis)
+- Bubble hijau/SMS, auto-split chat panjang, animasi/rekaman chat
+- Simulator lain: lock screen & notifikasi, timeline gaya X, story/feed, panggilan, dll.
+
+---
+
+## 9. Risiko & Catatan
+
+- **Data hilang** jika data Safari terhapus → PWA + persist storage + pengingat backup.
+- **Efek Liquid Glass** (blur/refraksi) tidak selalu ikut ter-render sempurna saat export PNG →
+  sediakan versi "flat" yang mirip untuk export bila perlu; uji di iPhone.
+- **Font & emoji** di hasil export bergantung perangkat → export paling akurat dilakukan di iPhone.
+- **Etika & merek**: dipakai untuk karya fiksi; tidak menyertakan logo/ikon resmi Apple.
+
+---
+
+## 10. Yang Dibutuhkan dari Kamu
+
+1. File **ikon two be told'** (PNG persegi, idealnya ≥ 1024×1024).
+2. Nama/username akun GitHub untuk membuat repo `twobetold` (atau buat repo kosong lalu beri akses).
