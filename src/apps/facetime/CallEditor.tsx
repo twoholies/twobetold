@@ -182,11 +182,11 @@ function Form({ call, chars }: { call: Call; chars: Character[] }) {
         footer={
           video
             ? 'Small subtitles at the bottom left: one person in white, the other in yellow. The latest lines show. Drag ≡ to reorder, tap a line to edit.'
-            : "Bright lines are white and right-aligned; the other person's are dimmed and left-aligned. When there are more lines than fit, the latest ones show. Drag ≡ to reorder, tap a line to edit."
+            : "One person's lines are white and right-aligned; the other's are yellow and left-aligned. When there are more lines than fit, the latest ones show. Drag ≡ to reorder, tap a line to edit."
         }
       >
         <Choice
-          label={video ? 'White' : 'Bright'}
+          label="White"
           value={call.bright}
           options={[['them', displayName(other)], ['me', displayName(owner)]] as const}
           onChange={(v) => set({ bright: v })}

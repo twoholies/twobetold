@@ -70,7 +70,7 @@ function Captions({ call, style, subtle }: { call: Call; style: React.CSSPropert
               className={`whitespace-pre-wrap break-words ${
                 subtle
                   ? `text-[14.5px] font-semibold leading-[19px] ${bright ? 'text-white' : 'text-[#ffd84d]'}`
-                  : `text-[17px] font-bold ${bright ? 'pl-[15px] text-right leading-[23px] text-white' : 'leading-[39px] text-white/[0.74]'}`
+                  : `text-[17px] font-bold ${bright ? 'pl-[15px] text-right leading-[23px] text-white' : 'leading-[39px] text-[#ffd84d]'}`
               }`}
               style={{ marginTop: mt }}
             >

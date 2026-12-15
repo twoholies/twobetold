@@ -248,7 +248,7 @@ public/
 - [x] App FaceTime (ikon orisinal) dengan pemilih story: panggilan suara dan video, "di HP siapa" dan "bicara dengan siapa"
 - [x] Suara: latar abu gradasi, avatar + timer + nama, tombol Speaker/FaceTime/Mute/Add/Keypad/End, Dynamic Island dengan titik oranye
 - [x] Video: kamera lawan bicara penuh layar, jendela kecil kamera sendiri, tombol Speaker/Camera/Mute/Share/End, tombol potret, titik hijau
-- [x] Subtitle dialog dua karakter (satu putih rata kanan, satu redup rata kiri), urut ulang dengan drag, impor dari dialog chapter
+- [x] Subtitle dialog dua karakter (putih rata kanan dan kuning rata kiri; di video kecil di kiri bawah), urut ulang dengan drag, impor dari dialog chapter
 - [x] Export PNG 3x
 
 ### Fase 5 — Integrasi (dilewati untuk sekarang)
