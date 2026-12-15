@@ -1,0 +1,341 @@
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import type { Character, LockNotif, LockScreen } from '../../db/schema'
+import { useAssetUrl } from '../../lib/useAssetUrl'
+import Avatar from '../../ui/Avatar'
+import StatusBar from '../messages/StatusBar'
+import { DEVICES } from '../messages/PhoneScreen'
+import { displayName } from '../drafting/common'
+import {
+  AppTile, CameraIcon, DeleteKeyIcon, EmojiIcon, FlashlightIcon, MicIcon, PhoneOutline, ReturnIcon, ShiftIcon, SunsetIcon, lockAppName,
+} from './icons'
+
+export const lockSize = (l: LockScreen) => DEVICES[l.screen.device ?? 'pro']
+
+const FALLBACK = 'linear-gradient(165deg, #9aa7b4 0%, #56606c 55%, #2c333b 100%)'
+
+/* ---------- frosted glass ----------
+ * backdrop-filter does not survive the PNG export, so each glass shape draws its own
+ * pre-blurred copy of the wallpaper, shifted to where the shape sits on the screen. */
+
+type Wall = { w: number; h: number; blur?: string; bright: boolean }
+const WallCtx = createContext<Wall>({ w: 393, h: 852, bright: false })
+
+function boxBlur(d: Uint8ClampedArray, w: number, h: number) {
+  const src = new Uint8ClampedArray(d)
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++)
+      for (let c = 0; c < 3; c++) {
+        let sum = 0
+        let n = 0
+        for (let dy = -1; dy <= 1; dy++)
+          for (let dx = -1; dx <= 1; dx++) {
+            const xx = x + dx
+            const yy = y + dy
+            if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue
+            sum += src[(yy * w + xx) * 4 + c]
+            n++
+          }
+        d[(y * w + x) * 4 + c] = sum / n
+      }
+}
+
+/** A blurred copy of the wallpaper (as a data URL) and whether it is a bright picture. */
+function useBlurred(url: string | undefined, w: number, h: number) {
+  const [out, setOut] = useState<{ src: string; bright: boolean }>()
+  useEffect(() => {
+    if (!url) return setOut(undefined)
+    let live = true
+    const img = new Image()
+    img.onload = () => {
+      // shrink in steps (cover-fit), soften with a few box blurs, then scale back up smoothly
+      const step = (cw: number, ch: number, from: CanvasImageSource, fw: number, fh: number) => {
+        const c = document.createElement('canvas')
+        c.width = cw
+        c.height = ch
+        const x = c.getContext('2d')!
+        x.imageSmoothingQuality = 'high'
+        const s = Math.max(cw / fw, ch / fh)
+        x.drawImage(from, (cw - fw * s) / 2, (ch - fh * s) / 2, fw * s, fh * s)
+        return c
+      }
+      const mid = step(Math.round(w / 3), Math.round(h / 3), img, img.width, img.height)
+      const sw = Math.round(w / 12)
+      const sh = Math.round(h / 12)
+      const small = step(sw, sh, mid, mid.width, mid.height)
+      const sx = small.getContext('2d')!
+      const data = sx.getImageData(0, 0, sw, sh)
+      for (let i = 0; i < 3; i++) boxBlur(data.data, sw, sh)
+      sx.putImageData(data, 0, 0)
+      let lum = 0
+      for (let i = 0; i < data.data.length; i += 4) lum += 0.2126 * data.data[i] + 0.7152 * data.data[i + 1] + 0.0722 * data.data[i + 2]
+      const big = step(Math.round(w / 2), Math.round(h / 2), small, sw, sh)
+      if (live) setOut({ src: big.toDataURL('image/jpeg', 0.85), bright: lum / (sw * sh) > 140 })
+    }
+    img.src = url
+    return () => { live = false }
+  }, [url, w, h])
+  return out
+}
+
+function Glass({ tint, className = '', style, inFlow, children }: { tint: string; className?: string; style?: CSSProperties; inFlow?: boolean; children?: ReactNode }) {
+  const wall = useContext(WallCtx)
+  const ref = useRef<HTMLDivElement>(null)
+  const [o, setO] = useState({ x: 0, y: 0 })
+  useLayoutEffect(() => {
+    let el = ref.current as HTMLElement | null
+    let x = 0
+    let y = 0
+    while (el && el.dataset.lockRoot === undefined) {
+      x += el.offsetLeft
+      y += el.offsetTop
+      el = el.offsetParent as HTMLElement | null
+    }
+    if (x !== o.x || y !== o.y) setO({ x, y })
+  })
+  return (
+    <div ref={ref} className={`overflow-hidden ${className}`} style={{ position: inFlow ? 'relative' : 'absolute', ...style }}>
+      {wall.blur ? (
+        <img src={wall.blur} alt="" draggable={false} className="absolute max-w-none" style={{ left: -o.x, top: -o.y, width: wall.w, height: wall.h }} />
+      ) : (
+        <div className="absolute" style={{ left: -o.x, top: -o.y, width: wall.w, height: wall.h, background: FALLBACK, filter: 'brightness(1.05)' }} />
+      )}
+      <div className="absolute inset-0" style={{ background: tint, borderRadius: 'inherit' }} />
+      <div className="relative h-full">{children}</div>
+    </div>
+  )
+}
+
+/* ---------- the tall clock (original stroke digits) ---------- */
+
+const GLYPHS: Record<string, { w: number; d?: string }> = {
+  '0': { w: 78, d: 'M12,39 A27,27 0 0 1 66,39 V261 A27,27 0 0 1 12,261 Z' },
+  '1': { w: 44, d: 'M11,44 L32,13 V300' },
+  '2': { w: 72, d: 'M12,84 V36 A24,24 0 0 1 60,36 V214 L12,280 V288 H72' },
+  '3': { w: 72, d: 'M12,84 V36 A24,24 0 0 1 60,36 V146 Q60,174 34,174 H26 M34,174 Q60,174 60,202 V264 A24,24 0 0 1 12,264 V226' },
+  '4': { w: 72, d: 'M50,300 V14 L12,196 H72' },
+  '5': { w: 72, d: 'M68,12 H12 V150 H36 A24,24 0 0 1 60,174 V264 A24,24 0 0 1 12,264 V226' },
+  '6': { w: 72, d: 'M60,84 V36 A24,24 0 0 0 12,36 V264 A24,24 0 0 0 60,264 V180 A24,24 0 0 0 12,180' },
+  '7': { w: 72, d: 'M6,12 H64 L28,300' },
+  '8': { w: 72, d: 'M12,36 A24,24 0 0 1 60,36 V118 A24,24 0 0 1 12,118 Z M12,182 A24,24 0 0 1 60,182 V264 A24,24 0 0 1 12,264 Z' },
+  '9': { w: 72, d: 'M12,216 V264 A24,24 0 0 0 60,264 V36 A24,24 0 0 0 12,36 V120 A24,24 0 0 0 60,120' },
+  ':': { w: 22 },
+}
+const GAP = 8
+
+function Clock({ text, glass, width, top }: { text: string; glass: boolean; width: number; top: number }) {
+  const chars = [...text].filter((c) => GLYPHS[c])
+  const total = chars.reduce((a, c, i) => a + GLYPHS[c].w + (i ? GAP : 0), 0)
+  const k = (342 / 300) * (width / 393)
+  const paint = glass ? 'url(#lk-clock)' : 'rgb(255 255 255 / 0.95)'
+  let x = 0
+  return (
+    <svg className="absolute left-1/2 -translate-x-1/2" style={{ top }} width={total * k} height={300 * k} viewBox={`0 0 ${total} 300`}>
+      <defs>
+        <linearGradient id="lk-clock" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={total} y2="300">
+          <stop offset="0" stopColor="#fbfbfb" stopOpacity="0.86" />
+          <stop offset="0.38" stopColor="#c4c4c4" stopOpacity="0.78" />
+          <stop offset="0.58" stopColor="#8e8e8e" stopOpacity="0.72" />
+          <stop offset="0.82" stopColor="#dcdcdc" stopOpacity="0.8" />
+          <stop offset="1" stopColor="#f4f4f4" stopOpacity="0.86" />
+        </linearGradient>
+      </defs>
+      {chars.map((c, i) => {
+        const g = GLYPHS[c]
+        const at = x + (i ? GAP : 0)
+        x = at + g.w
+        return (
+          <g key={i} transform={`translate(${at} 0)`}>
+            {g.d ? (
+              <path d={g.d} fill="none" stroke={paint} strokeWidth="23.5" strokeLinejoin="round" />
+            ) : (
+              <>
+                <circle cx="11" cy="84" r="11" fill={paint} />
+                <circle cx="11" cy="205" r="11" fill={paint} />
+              </>
+            )}
+          </g>
+        )
+      })}
+    </svg>
+  )
+}
+
+/* ---------- notifications ---------- */
+
+export const notifTitle = (n: LockNotif, chars: Character[]) => n.title.trim() || (n.senderId ? displayName(chars.find((c) => c.id === n.senderId)) : lockAppName(n.app))
+
+function NotifIcon({ n, chars }: { n: LockNotif; chars: Character[] }) {
+  const sender = chars.find((c) => c.id === n.senderId)
+  const custom = useAssetUrl(n.avatarAssetId)
+  if (!sender && !n.avatarAssetId) return <AppTile app={n.app} size={37} radius={9} />
+  return (
+    <span className="relative block h-[37px] w-[37px] shrink-0">
+      {custom ? <img src={custom} alt="" className="h-full w-full rounded-full object-cover" draggable={false} /> : <Avatar assetId={sender?.avatarAssetId} name={displayName(sender)} size={37} />}
+      <span className="absolute left-[25px] top-[25px]"><AppTile app={n.app} size={17} radius={4.5} /></span>
+    </span>
+  )
+}
+
+function NotifBody({ n, chars, solid, dim }: { n: LockNotif; chars: Character[]; solid?: boolean; dim: string }) {
+  return (
+    <div className="flex items-center px-[13px] pb-[14px] pt-[13px]">
+      <NotifIcon n={n} chars={chars} />
+      <div className="ml-[19px] min-w-0 flex-1 text-[15.5px] leading-[18.5px]" style={{ color: solid ? '#000' : '#fff' }}>
+        <div className="flex items-baseline gap-2">
+          <span className="min-w-0 flex-1 truncate font-semibold">{notifTitle(n, chars)}</span>
+          <span className="shrink-0 pr-[4px] text-[14px]" style={{ color: dim }}>{n.time}</span>
+        </div>
+        {n.text && <div className="line-clamp-4 whitespace-pre-wrap break-words">{n.text}</div>}
+      </div>
+    </div>
+  )
+}
+
+/* ---------- widgets ---------- */
+
+function Gauge({ l }: { l: LockScreen }) {
+  const lo = parseFloat(l.low)
+  const hi = parseFloat(l.high)
+  const v = parseFloat(l.temp)
+  const f = Number.isFinite(lo) && Number.isFinite(hi) && Number.isFinite(v) && hi > lo ? Math.max(0, Math.min(1, (v - lo) / (hi - lo))) : 0.5
+  const r = 25.5
+  const pt = (deg: number) => [29 + r * Math.cos((deg * Math.PI) / 180), 29 + r * Math.sin((deg * Math.PI) / 180)]
+  const [sx, sy] = pt(135)
+  const [ex, ey] = pt(45)
+  const [dx, dy] = pt(135 + 270 * f)
+  return (
+    <div className="absolute h-[58px] w-[58px] text-white" style={{ right: 121, bottom: 119 }}>
+      <svg width="58" height="58" className="absolute inset-0">
+        <path d={`M${sx},${sy} A${r},${r} 0 1 1 ${ex},${ey}`} fill="none" stroke="rgb(255 255 255 / 0.5)" strokeWidth="5" strokeLinecap="round" />
+        <circle cx={dx} cy={dy} r="4.2" fill="#fff" stroke="rgb(0 0 0 / 0.35)" strokeWidth="1.6" />
+      </svg>
+      <span className="absolute inset-x-0 top-[13px] text-center text-[23px] font-medium leading-[28px]">{l.temp}</span>
+      <span className="absolute left-[11px] top-[42px] w-[14px] text-center text-[11.5px] font-medium leading-[13px]">{l.low}</span>
+      <span className="absolute right-[10px] top-[42px] w-[14px] text-center text-[11.5px] font-medium leading-[13px]">{l.high}</span>
+    </div>
+  )
+}
+
+function Widgets({ l, w }: { l: LockScreen; w: number }) {
+  const level = Math.max(0, Math.min(100, l.screen.battery))
+  return (
+    <>
+      <div className="absolute left-[38px] text-white" style={{ bottom: 129, width: Math.min(148, w - 245) }}>
+        <div className="flex h-[18px] items-center gap-[10px] pl-[6px] text-[18px] font-medium opacity-95">{PhoneOutline}<span>{level}%</span></div>
+        <div className="mt-[1px] truncate text-[17.5px] leading-[19px] opacity-95">{l.deviceName}</div>
+        <div className="mt-[3px] h-[7.5px] overflow-hidden rounded-full" style={{ background: 'rgb(255 255 255 / 0.4)' }}>
+          <div className="h-full rounded-full bg-white" style={{ width: `${level}%` }} />
+        </div>
+      </div>
+      <Gauge l={l} />
+      <Glass tint="rgb(255 255 255 / 0.24)" className="rounded-full border border-white/25" style={{ right: 36, bottom: 119, width: 57, height: 57 }}>
+        <div className="flex h-full flex-col items-center justify-center text-white">
+          <span className="-mt-[2px] scale-90">{SunsetIcon}</span>
+          <span className="text-[19px] font-semibold leading-[20px]">{l.sunset}</span>
+          <span className="text-[10.5px] font-semibold leading-[12px]">PM</span>
+        </div>
+      </Glass>
+    </>
+  )
+}
+
+/* ---------- keyboard ---------- */
+
+const ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm']
+
+function Keyboard({ w }: { w: number }) {
+  const k = w / 393
+  const key = (x: number, y: number, kw: number, content: ReactNode, bg = '#fff', key?: string) => (
+    <div
+      key={key ?? `${x}-${y}`}
+      className="absolute flex items-center justify-center rounded-[8.5px] text-[25px] leading-none text-black"
+      style={{ left: x * k - 1.5, top: y, width: kw * k, height: 43.5, background: bg, boxShadow: '0 1px 0 rgb(0 0 0 / 0.22)' }}
+    >
+      {content}
+    </div>
+  )
+  return (
+    <Glass tint="rgb(226 227 231 / 0.8)" className="rounded-b-[54px] rounded-t-[36px]" style={{ left: 1.5, right: 1.5, bottom: 0, height: 332 }}>
+      <div className="absolute inset-x-0 top-[12px] flex h-[26px] items-center text-[17px] text-[#1c1c1e]">
+        {['“This”', 'thus', 'these'].map((s, i) => (
+          <span key={s} className="flex-1 text-center" style={{ borderLeft: i ? '1px solid rgb(0 0 0 / 0.13)' : undefined }}>{s}</span>
+        ))}
+      </div>
+      {[...ROWS[0]].map((c, i) => key(9.4 + i * 38.2, 48, 32, <span className="-mt-[3px]">{c}</span>))}
+      {[...ROWS[1]].map((c, i) => key(29 + i * 38.2, 103, 32, <span className="-mt-[3px]">{c}</span>))}
+      {key(9.4, 157, 43.6, ShiftIcon, '#fff', 'shift')}
+      {[...ROWS[2]].map((c, i) => key(67 + i * 38.2, 157, 32, <span className="-mt-[3px]">{c}</span>))}
+      {key(342, 157, 43.4, DeleteKeyIcon, '#fff', 'del')}
+      {key(9.4, 212, 89.3, <span className="text-[18px]">123</span>, '#f1f1f3', '123')}
+      {key(105, 212, 184, null, '#fff', 'space')}
+      {key(296, 212, 89.4, ReturnIcon, '#0a7cff', 'ret')}
+      <span className="absolute left-[34px] top-[281px]">{EmojiIcon}</span>
+      <span className="absolute top-[281px]" style={{ right: 34 }}>{MicIcon}</span>
+    </Glass>
+  )
+}
+
+/* ---------- the screen ---------- */
+
+export function LockView({ l, chars }: { l: LockScreen; chars: Character[] }) {
+  const { w, h } = lockSize(l)
+  const url = useAssetUrl(l.bgAssetId)
+  const blurred = useBlurred(url, w, h)
+  const wall: Wall = { w, h, blur: url ? blurred?.src : undefined, bright: blurred?.bright ?? false }
+  const reply = l.mode === 'reply'
+  const replyTo = l.notifs.find((n) => n.id === l.replyId) ?? l.notifs[0]
+  const dim = wall.bright ? 'rgb(70 70 70 / 0.72)' : 'rgb(255 255 255 / 0.6)'
+  const k = w / 393
+
+  return (
+    <WallCtx.Provider value={wall}>
+      <div data-lock-root="" className="relative overflow-hidden bg-black" style={{ width: w, height: h, fontFamily: '-apple-system, "SF Pro Text", Inter, system-ui, sans-serif' }}>
+        {url ? <img src={url} alt="" draggable={false} className="absolute inset-0 h-full w-full object-cover" /> : <div className="absolute inset-0" style={{ background: FALLBACK }} />}
+        <div className="absolute inset-x-0 top-0 z-10"><StatusBar s={{ ...l.screen, time: l.carrier, statusIcon: 'none' }} color="#ffffff" /></div>
+        <div className="absolute inset-x-0 top-[80px] text-center text-[22px] font-semibold leading-[28px]" style={{ color: 'rgb(238 238 238 / 0.8)' }}>{l.date}</div>
+        <Clock text={l.clock} glass={l.clockStyle === 'glass'} width={w} top={117 * k} />
+
+        {!reply && (
+          <>
+            <div className="absolute left-[14px] right-[15px] flex flex-col gap-[8px]" style={{ bottom: l.widgets ? 210 : 117 }}>
+              {l.notifs.map((n) => (
+                <Glass key={n.id} tint="rgb(255 255 255 / 0.2)" inFlow className="rounded-[30px] border border-white/35">
+                  <NotifBody n={n} chars={chars} dim={dim} />
+                </Glass>
+              ))}
+            </div>
+            {l.widgets && <Widgets l={l} w={w} />}
+            <Glass tint="rgb(255 255 255 / 0.16)" className="rounded-full border border-white/30" style={{ left: 45, bottom: 45, width: 57, height: 57 }}>
+              <div className="flex h-full items-center justify-center"><span className="block scale-[0.85]">{FlashlightIcon}</span></div>
+            </Glass>
+            <Glass tint="rgb(255 255 255 / 0.16)" className="rounded-full border border-white/30" style={{ right: 46, bottom: 45, width: 57, height: 57 }}>
+              <div className="flex h-full items-center justify-center">{CameraIcon}</div>
+            </Glass>
+          </>
+        )}
+
+        {reply && (
+          <>
+            {replyTo && (
+              <div className="absolute left-[16px] right-[15px] rounded-[30px]" style={{ bottom: 403, background: 'rgb(255 255 255 / 0.97)' }}>
+                <NotifBody n={replyTo} chars={chars} solid dim="#6e6e73" />
+              </div>
+            )}
+            <Glass tint="rgb(255 255 255 / 0.32)" className="rounded-full border border-white/60" style={{ left: 17, right: 15, bottom: 342, height: 37 }}>
+              <div className="flex h-full items-center pl-[15px] pr-[17px] text-[17px]">
+                {!l.draft && <span className="h-[22px] w-[2.5px] rounded-full bg-[#3478f6]" />}
+                <span className="min-w-0 flex-1 truncate" style={{ color: l.draft ? '#000' : 'rgb(70 70 74 / 0.75)' }}>
+                  {l.draft || 'Message'}
+                  {l.draft && <span className="ml-[1px] inline-block h-[21px] w-[2.5px] translate-y-[4px] rounded-full bg-[#3478f6]" />}
+                </span>
+                <span className="ml-3 font-semibold" style={{ color: l.draft ? '#007aff' : 'rgb(60 60 64 / 0.85)' }}>Send</span>
+              </div>
+            </Glass>
+            <Keyboard w={w} />
+          </>
+        )}
+        <div className="absolute bottom-[5px] left-1/2 z-10 h-[5px] w-[139px] -translate-x-1/2 rounded-full" style={{ background: reply ? '#000' : '#fff' }} />
+      </div>
+    </WallCtx.Provider>
+  )
+}

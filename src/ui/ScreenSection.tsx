@@ -20,13 +20,13 @@ function Choice<T extends string | number>({ label, value, options, onChange }: 
 }
 
 /** Status bar, appearance and screen size of a phone screenshot. */
-export function ScreenSection({ s, onChange, unread, footer, noDark }: {
-  s: ScreenSettings; onChange: (c: Partial<ScreenSettings>) => void; unread?: boolean; footer?: string; noDark?: boolean
+export function ScreenSection({ s, onChange, unread, footer, noDark, noTime }: {
+  s: ScreenSettings; onChange: (c: Partial<ScreenSettings>) => void; unread?: boolean; footer?: string; noDark?: boolean; noTime?: boolean
 }) {
   const [time, setTime] = useDraft(s.time, (v) => onChange({ time: v }))
   return (
     <Section header="Screen" footer={footer ?? 'Used for the status bar in the preview and in exported screenshots.'}>
-      <Field label="Time" value={time} onChange={setTime} placeholder="9:41" />
+      {!noTime && <Field label="Time" value={time} onChange={setTime} placeholder="9:41" />}
       <div className="flex min-h-[50px] items-center gap-3 px-4">
         <span className="w-[104px] shrink-0 text-[17px]">Battery</span>
         <input type="range" min={1} max={100} value={s.battery} onChange={(e) => onChange({ battery: Number(e.target.value) })} className="flex-1 accent-[#34c759]" />
@@ -39,7 +39,7 @@ export function ScreenSection({ s, onChange, unread, footer, noDark }: {
       {!s.wifi && (
         <Choice label="Cellular" value={s.cellular ?? ''} options={[['', 'None'], ['LTE', 'LTE'], ['4G', '4G'], ['5G', '5G']] as const} onChange={(v) => onChange({ cellular: v || undefined })} />
       )}
-      <Choice label="Next to Time" value={s.statusIcon ?? 'none'} options={[['none', 'None'], ['moon', 'Focus'], ['location', 'Location']] as const} onChange={(v) => onChange({ statusIcon: v })} />
+      {!noTime && <Choice label="Next to Time" value={s.statusIcon ?? 'none'} options={[['none', 'None'], ['moon', 'Focus'], ['location', 'Location']] as const} onChange={(v) => onChange({ statusIcon: v })} />}
       {unread && (
         <div className="flex min-h-[50px] items-center gap-3 px-4">
           <span className="w-[104px] shrink-0 text-[17px]">Unread Badge</span>

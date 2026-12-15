@@ -51,7 +51,7 @@ export default function Home() {
             style={{ animationDelay: `${i * 50}ms` }}
           >
             <AppIconFor app={app} />
-            <span className="w-full truncate text-center text-[11.5px] font-medium text-cream drop-shadow">{app.name}</span>
+            <span className={`w-full truncate text-center font-medium text-cream drop-shadow ${app.name.length > 12 ? "text-[10.5px] tracking-[-0.3px]" : "text-[11.5px]"}`}>{app.name}</span>
           </Link>
         ))}
       </div>

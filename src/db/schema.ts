@@ -58,6 +58,41 @@ export interface DialogueLine {
 }
 
 /* ---------- Messages simulator ---------- */
+/* ---------- Lockscreen UI ---------- */
+export type LockApp = 'imessage' | 'whatsapp' | 'instagram' | 'x' | 'tiktok' | 'bereal'
+export interface LockNotif {
+  id: string
+  app: LockApp
+  senderId?: string // character: avatar + default title
+  avatarAssetId?: string // custom photo instead of the character's
+  title: string // '' = sender's name (or the app name)
+  text: string
+  time: string // "now", "2m ago"
+}
+export interface LockScreen {
+  id: string
+  projectId: string
+  ownerId: string // whose phone
+  mode: 'lock' | 'reply' // reply = notification + Message field + keyboard
+  bgAssetId?: string
+  carrier: string
+  date: string
+  clock: string
+  clockStyle: 'glass' | 'white'
+  notifs: LockNotif[]
+  replyId?: string // notification shown in reply mode ('' = the first)
+  draft: string // typed text in the Message field
+  widgets: boolean
+  deviceName: string
+  temp: string
+  low: string
+  high: string
+  sunset: string
+  screen: ScreenSettings
+  createdAt: number
+  updatedAt: number
+}
+
 /* ---------- BeReal ---------- */
 export interface BrPost {
   id: string
@@ -441,6 +476,7 @@ export class TwoBeToldDB extends Dexie {
   ttLives!: EntityTable<TtLive, 'id'>
   ttInboxes!: EntityTable<TtInbox, 'id'>
   brPosts!: EntityTable<BrPost, 'id'>
+  lockScreens!: EntityTable<LockScreen, 'id'>
   assets!: EntityTable<Asset, 'id'>
   appIcons!: EntityTable<AppIconOverride, 'appKey'>
   meta!: EntityTable<MetaEntry, 'key'>
@@ -501,6 +537,9 @@ export class TwoBeToldDB extends Dexie {
     this.version(8).stores({
       brPosts: 'id, projectId, updatedAt',
     })
+    this.version(9).stores({
+      lockScreens: 'id, projectId, updatedAt',
+    })
   }
 }
 
@@ -509,7 +548,7 @@ export const db = new TwoBeToldDB()
 /** Tables in backup order. Assets are handled separately (binary). */
 export const DATA_TABLES = [
   'projects', 'characters', 'chapters', 'beats', 'dialogue',
-  'chats', 'messages', 'igProfiles', 'igPosts', 'igStories', 'igScreens', 'igLives', 'calls', 'ttProfiles', 'ttVideos', 'ttLives', 'ttInboxes', 'brPosts', 'appIcons', 'meta',
+  'chats', 'messages', 'igProfiles', 'igPosts', 'igStories', 'igScreens', 'igLives', 'calls', 'ttProfiles', 'ttVideos', 'ttLives', 'ttInboxes', 'brPosts', 'lockScreens', 'appIcons', 'meta',
 ] as const
 
 export const newId = () => crypto.randomUUID()

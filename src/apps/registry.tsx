@@ -85,6 +85,28 @@ const BeRealIcon = (
   </svg>
 )
 
+// Original art: a blue-violet wallpaper with a tall clock and a notification pill.
+const LockscreenIcon = (
+  <svg viewBox="0 0 60 60" className="h-full w-full">
+    <defs>
+      <linearGradient id="lk-bg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#5b7cfa" />
+        <stop offset="1" stopColor="#2b1b5e" />
+      </linearGradient>
+    </defs>
+    <rect width="60" height="60" fill="url(#lk-bg)" />
+    <g fill="none" stroke="#fff" strokeWidth="3.4" opacity=".92">
+      <path d="M17 15.5 21.5 11V33" />
+      <path d="M27 17.5a4.5 4.5 0 0 1 9 0v11a4.5 4.5 0 0 1-9 0z" />
+      <path d="M40 17.5a4.5 4.5 0 0 1 9 0v3.5L40 33h9.5" />
+    </g>
+    <rect x="9" y="39" width="42" height="11" rx="5.5" fill="#fff" opacity=".88" />
+    <rect x="11.5" y="41.5" width="6" height="6" rx="1.8" fill="#34c759" />
+    <rect x="20.5" y="42.3" width="18" height="1.8" rx=".9" fill="#2b1b5e" opacity=".75" />
+    <rect x="20.5" y="45.3" width="24" height="1.6" rx=".8" fill="#2b1b5e" opacity=".4" />
+  </svg>
+)
+
 const SettingsIcon = (
   <svg viewBox="0 0 60 60" className="h-full w-full">
     <defs>
@@ -110,6 +132,7 @@ export const APPS: AppDef[] = [
   { key: 'instagram', name: 'Instagram', description: 'Profiles, posts, stories & DMs', icon: InstagramIcon },
   { key: 'tiktok', name: 'TikTok', description: 'For You, profiles, LIVE & DMs', icon: TikTokIcon },
   { key: 'bereal', name: 'BeReal', description: 'Dual-camera photos', icon: BeRealIcon },
+  { key: 'lockscreen', name: 'Lockscreen UI', description: 'Lock screen notifications', icon: LockscreenIcon },
   { key: 'facetime', name: 'FaceTime', description: 'Voice & video calls with subtitles', icon: FaceTimeIcon },
   { key: 'drafting', name: 'Drafting Kit', description: 'Write your story', icon: DraftingIcon },
   { key: 'settings', name: 'Settings', description: 'Backup & preferences', icon: SettingsIcon },

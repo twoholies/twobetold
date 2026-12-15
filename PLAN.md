@@ -268,6 +268,13 @@ public/
 - [x] Foto 4:5 dengan teks logo putih, dan foto 3:4 dengan logo samar (teks bisa diubah)
 - [x] Foto utama + selfie bisa ditukar
 
+### Fase 4f — Lockscreen UI
+- [x] App Lockscreen UI (ikon orisinal) dengan pemilih story dan pemilik HP
+- [x] Lock screen: carrier, tanggal, jam tinggi bergaya glass (angka digambar sendiri), wallpaper bisa diganti
+- [x] Notifikasi sebanyak apa pun (urut dengan drag): app iMessage/WhatsApp/Instagram/X/TikTok/BeReal, pengirim atau foto sendiri, judul, pesan, waktu
+- [x] Widget baterai, suhu, sunset; tombol senter dan kamera; efek kaca buram yang ikut ter-export
+- [x] Tampilan Reply + Keyboard: notifikasi putih, kolom Message (bisa diisi teks), keyboard iOS
+
 ### Fase 5 — Integrasi (dilewati untuk sekarang)
 - [ ] Hitung kata per chapter & story
 - [ ] Hubungkan chat Messages ke chapter

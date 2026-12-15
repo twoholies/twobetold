@@ -1,0 +1,130 @@
+import { useState } from 'react'
+import { useNavigate, useParams } from 'react-router'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db, type Character, type LockScreen } from '../../db/schema'
+import { addNotif, deleteLock, removeNotif, updateLock, updateLockScreen } from '../../db/lockscreen'
+import { saveImage } from '../../db/drafting'
+import { pickFile } from '../../lib/files'
+import { useDraft } from '../../lib/useDraft'
+import { Field, Page, Row, Section, Toggle } from '../../ui/ios'
+import { ScreenSection } from '../../ui/ScreenSection'
+import { MiniPhone, PhonePreview } from '../../ui/PhonePreview'
+import { DeleteButton, DragHandle, SortableList } from '../../ui/Sortable'
+import { Missing, displayName } from '../drafting/common'
+import { Photo } from '../instagram/common'
+import { Choice } from '../instagram/editor'
+import { LockView, lockSize, notifTitle } from './LockView'
+import { AppTile } from './icons'
+
+export default function LockEditor() {
+  const { id = '' } = useParams()
+  const l = useLiveQuery(() => db.lockScreens.get(id).then((x) => x ?? null), [id])
+  const chars = useLiveQuery(async () => (l ? await db.characters.where({ projectId: l.projectId }).sortBy('createdAt') : undefined), [l?.projectId])
+  if (l === null) return <Missing what="Lock Screen" />
+  if (!l || !chars) return null
+  return <Form l={l} chars={chars} />
+}
+
+function Form({ l, chars }: { l: LockScreen; chars: Character[] }) {
+  const navigate = useNavigate()
+  const set = (c: Partial<LockScreen>) => updateLock(l.id, c)
+  const draft = (key: 'carrier' | 'date' | 'clock' | 'draft' | 'deviceName' | 'temp' | 'low' | 'high' | 'sunset') =>
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    useDraft(l[key], (v) => set({ [key]: v }))
+  const [carrier, setCarrier] = draft('carrier')
+  const [date, setDate] = draft('date')
+  const [clock, setClock] = draft('clock')
+  const [typed, setTyped] = draft('draft')
+  const [deviceName, setDeviceName] = draft('deviceName')
+  const [temp, setTemp] = draft('temp')
+  const [low, setLow] = draft('low')
+  const [high, setHigh] = draft('high')
+  const [sunset, setSunset] = draft('sunset')
+  const [open, setOpen] = useState(false)
+  const { w, h } = lockSize(l)
+  const owner = chars.find((c) => c.id === l.ownerId)
+  const screen = <LockView l={l} chars={chars} />
+  const replyTo = l.notifs.find((n) => n.id === l.replyId) ?? l.notifs[0]
+  const base = `/lockscreen/screen/${l.id}`
+
+  return (
+    <Page title="Lock Screen" subtitle={displayName(owner)} back="/lockscreen" backLabel="Lockscreen UI">
+      <div className="mb-7">
+        <MiniPhone w={w} h={h} onOpen={() => setOpen(true)}>{screen}</MiniPhone>
+        {open && <PhonePreview w={w} h={h} filename={`${displayName(owner)} lock screen.png`} onClose={() => setOpen(false)}>{screen}</PhonePreview>}
+      </div>
+
+      <Section footer="Reply shows one notification with the Message field and the keyboard.">
+        <Choice label="View" value={l.mode} options={[['lock', 'Lock Screen'], ['reply', 'Reply + Keyboard']] as const} onChange={(v) => set({ mode: v })} />
+      </Section>
+
+      <Section header="Wallpaper">
+        <Row
+          icon={<Photo assetId={l.bgAssetId} className="h-[44px] w-[22px] rounded-[5px]" />}
+          label={l.bgAssetId ? 'Change Wallpaper' : 'Choose Wallpaper'}
+          tone="action"
+          onClick={async () => { const f = await pickFile('image/*'); if (f) set({ bgAssetId: await saveImage(f, l.bgAssetId, 1800) }) }}
+        />
+        {l.bgAssetId && <Row label="Remove Wallpaper" tone="danger" onClick={async () => { await db.assets.delete(l.bgAssetId!); set({ bgAssetId: undefined }) }} />}
+      </Section>
+
+      <Section header="Clock" footer="The clock draws digits 0–9 and “:”.">
+        <Field label="Carrier" value={carrier} onChange={setCarrier} placeholder="TSEL" />
+        <Field label="Date" value={date} onChange={setDate} placeholder="Tue Jan 6" />
+        <Field label="Time" value={clock} onChange={setClock} placeholder="10:32" inputMode="numeric" />
+        <Choice label="Style" value={l.clockStyle} options={[['glass', 'Glass'], ['white', 'White']] as const} onChange={(v) => set({ clockStyle: v })} />
+      </Section>
+
+      <Section header="Notifications" footer="Top to bottom, as on the screen. Drag to reorder.">
+        <SortableList
+          items={l.notifs}
+          onReorder={(ids) => set({ notifs: ids.map((i) => l.notifs.find((n) => n.id === i)!) })}
+          render={(n, handle) => (
+            <div className="flex items-center gap-3 border-t border-black/[0.08] bg-white py-2 pl-4 pr-2">
+              <DeleteButton onClick={() => removeNotif(l.id, n.id)} />
+              <AppTile app={n.app} size={28} />
+              <button type="button" onClick={() => navigate(`${base}/n/${n.id}`)} className="min-w-0 flex-1 py-1 text-left leading-snug">
+                <span className="block truncate text-[16px] font-semibold">{notifTitle(n, chars)}</span>
+                <span className="block truncate text-[15px] text-black/50">{n.text || 'No message'}</span>
+              </button>
+              <DragHandle {...handle} />
+            </div>
+          )}
+        />
+        <div className="border-t border-black/[0.08]">
+          <Row label="Add Notification" tone="action" onClick={async () => navigate(`${base}/n/${await addNotif(l.id)}`)} />
+        </div>
+      </Section>
+
+      {l.mode === 'reply' && (
+        <Section header="Reply" footer="Leave empty for the gray “Message”.">
+          {l.notifs.map((n) => (
+            <Row key={n.id} icon={<AppTile app={n.app} size={28} />} label={<span className="block truncate">{notifTitle(n, chars)}: {n.text}</span>} right={replyTo?.id === n.id ? <span className="text-[#007aff]">✓</span> : undefined} onClick={() => set({ replyId: n.id })} />
+          ))}
+          <Field label="Typed Text" value={typed} onChange={setTyped} placeholder="Message" />
+        </Section>
+      )}
+
+      {l.mode === 'lock' && (
+        <Section header="Widgets">
+          <Row label="Show Widgets" right={<Toggle checked={l.widgets} onChange={(v) => set({ widgets: v })} />} />
+          {l.widgets && (
+            <>
+              <Field label="Device Name" value={deviceName} onChange={setDeviceName} placeholder="Name's iPhone" />
+              <Field label="Temperature" value={temp} onChange={setTemp} placeholder="67" inputMode="numeric" />
+              <Field label="Low" value={low} onChange={setLow} placeholder="50" inputMode="numeric" />
+              <Field label="High" value={high} onChange={setHigh} placeholder="78" inputMode="numeric" />
+              <Field label="Sunset" value={sunset} onChange={setSunset} placeholder="8:29" />
+            </>
+          )}
+        </Section>
+      )}
+
+      <ScreenSection s={l.screen} onChange={(c) => updateLockScreen(l.id, c)} noDark noTime footer="Battery is also used by the battery widget." />
+
+      <Section>
+        <Row label="Delete Lock Screen" tone="danger" onClick={async () => { if (!confirm('Delete this lock screen?')) return; await deleteLock(l.id); navigate('/lockscreen', { replace: true }) }} />
+      </Section>
+    </Page>
+  )
+}

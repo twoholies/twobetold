@@ -10,6 +10,7 @@ import InstagramApp from './apps/instagram'
 import FaceTimeApp from './apps/facetime'
 import TikTokApp from './apps/tiktok'
 import BeRealApp from './apps/bereal'
+import LockscreenApp from './apps/lockscreen'
 
 export default function App() {
   return (
@@ -24,7 +25,8 @@ export default function App() {
         <Route path="/facetime/*" element={<FaceTimeApp />} />
         <Route path="/tiktok/*" element={<TikTokApp />} />
         <Route path="/bereal/*" element={<BeRealApp />} />
-        {APPS.filter((a) => !['settings', 'drafting', 'messages', 'instagram', 'facetime', 'tiktok', 'bereal'].includes(a.key)).map((app) => (
+        <Route path="/lockscreen/*" element={<LockscreenApp />} />
+        {APPS.filter((a) => !['settings', 'drafting', 'messages', 'instagram', 'facetime', 'tiktok', 'bereal', 'lockscreen'].includes(a.key)).map((app) => (
           <Route key={app.key} path={`/${app.key}/*`} element={<Placeholder app={app} />} />
         ))}
         <Route path="*" element={<Navigate to="/" replace />} />
