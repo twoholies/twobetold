@@ -4,7 +4,7 @@ import { AppIconFor } from '../ui/AppIcon'
 
 export default function Placeholder({ app }: { app: AppDef }) {
   return (
-    <div className="flex h-full flex-col bg-[#f2f2f7]">
+    <div className="flex h-full flex-col bg-[var(--ui-bg)]">
       <header className="flex items-center px-4 pb-2 pt-[calc(env(safe-area-inset-top)+12px)]">
         <Link to="/home" className="glass rounded-full bg-white/60 px-4 py-1.5 text-[15px] text-[#007aff]">
           ‹ Home

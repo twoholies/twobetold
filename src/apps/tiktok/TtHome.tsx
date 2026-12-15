@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { AppModeButton } from '../../ui/AppMode'
 import { Link, useNavigate } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../db/schema'
@@ -44,7 +45,7 @@ export default function TtHome() {
 
   if (stories?.length === 0) {
     return (
-      <Page title="TikTok" back="/home" backLabel="Home">
+      <Page title="TikTok" back="/home" backLabel="Home" right={<AppModeButton app="tiktok" />}>
         <div className="mx-4 rounded-[22px] bg-white px-6 py-8 text-center">
           <p className="text-[16px] text-black/60">TikTok uses the characters from a story. Create a story and add characters first.</p>
           <Link to="/drafting" className="mt-4 inline-block rounded-full bg-maroon px-5 py-2.5 font-semibold text-cream">Open Drafting Kit</Link>
@@ -54,7 +55,7 @@ export default function TtHome() {
   }
 
   return (
-    <Page title="TikTok" back="/home" backLabel="Home">
+    <Page title="TikTok" back="/home" backLabel="Home" right={<AppModeButton app="tiktok" />}>
       <Section header="Story">
         <Row label={story?.title || 'Untitled Story'} detail={stories && stories.length > 1 ? 'Change' : undefined} onClick={stories && stories.length > 1 ? () => setPickStory(true) : undefined} />
       </Section>

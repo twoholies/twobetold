@@ -186,7 +186,7 @@ export function FormatBar() {
           type="button"
           aria-label="Text format"
           onClick={() => setOpen((v) => !v)}
-          className={`h-10 min-w-12 rounded-full px-3 text-[19px] ${open ? 'bg-black text-white' : 'active:bg-black/10'}`}
+          className={`h-10 min-w-12 rounded-full px-3 text-[19px] ${open ? 'bg-black text-[var(--color-white)]' : 'active:bg-black/10'}`}
         >
           Aa
         </button>

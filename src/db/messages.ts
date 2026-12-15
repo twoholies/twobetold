@@ -1,7 +1,10 @@
 import { db, newId, type Chat, type Message, type ScreenSettings } from './schema'
+import { appOfPath, modeFor } from '../lib/appearance'
 
 export const DEFAULT_SCREEN: ScreenSettings = {
-  time: '9:41', battery: 80, showBatteryPercent: false, charging: false, signal: 4, wifi: true, darkMode: false,
+  time: '9:41', battery: 80, showBatteryPercent: false, charging: false, signal: 4, wifi: true,
+  // a new screen starts in the light / dark mode of the app it is made in
+  get darkMode() { return modeFor(appOfPath(location.hash.replace(/^#/, ''))) === 'dark' },
 }
 
 export async function createChat(input: {

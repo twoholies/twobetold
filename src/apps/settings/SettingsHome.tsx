@@ -7,6 +7,8 @@ import { storageInfo } from '../../lib/storage'
 import { describeLastBackup, REMIND_AFTER_DAYS, useBackupReminder } from '../../lib/backupReminder'
 import { Glyph, Page, Row, Section, Toast, Toggle } from '../../ui/ios'
 import { useBackupActions } from './useBackupActions'
+import { setGlobalMode, useMode } from '../../lib/appearance'
+import { Segmented } from '../../ui/sheets'
 
 const I = {
   backup: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 15V3M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" /></svg>,
@@ -18,6 +20,7 @@ const I = {
 export default function SettingsHome() {
   const { busy, toast, flash, backUp, restore } = useBackupActions()
   const reminder = useBackupReminder()
+  const mode = useMode()
   const counts = useLiveQuery(async () => ({
     projects: await db.projects.count(),
     characters: await db.characters.count(),
@@ -62,7 +65,10 @@ export default function SettingsHome() {
         />
       </Section>
 
-      <Section header="Appearance">
+      <Section header="Appearance" footer="Applies to every app: its pages and all of its phone screens (chats, posts, profiles…). Each app still has its own switch (the moon / sun button on its first page), and each screen keeps its own Dark Mode.">
+        <div className="px-4 py-2.5">
+          <Segmented options={[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} value={mode} onChange={(v) => setGlobalMode(v)} />
+        </div>
         <Row icon={<Glyph bg="#4d0c12">{I.grid}</Glyph>} label="Home Screen Icons" to="/settings/icons" />
       </Section>
 

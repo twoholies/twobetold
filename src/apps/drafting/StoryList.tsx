@@ -1,4 +1,5 @@
 import { useNavigate, Link } from 'react-router'
+import { AppModeButton } from '../../ui/AppMode'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../db/schema'
 import { createStory } from '../../db/drafting'
@@ -42,7 +43,7 @@ export default function StoryList() {
       subtitle="All-in-one workspace for dialogue, narration, blueprint, and notes."
       back="/home"
       backLabel="Home"
-      right={<NavButton onClick={add} label="New story">{PlusIcon}</NavButton>}
+      right={<div className="flex gap-2"><AppModeButton app="drafting" /><NavButton onClick={add} label="New story">{PlusIcon}</NavButton></div>}
     >
       {stories?.length === 0 && (
         <div className="mx-4 flex flex-col items-center rounded-[22px] bg-white px-6 py-10 text-center">

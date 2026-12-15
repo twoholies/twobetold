@@ -46,7 +46,7 @@ export function PhonePreview({ w, h, filename, onClose, children }: { w: number;
   return (
     <div className="fixed inset-0 z-50 mx-auto flex max-w-[440px] flex-col bg-[#1c1c1e]" onClick={onClose}>
       <div className="flex items-center justify-between px-4 pb-2 pt-[calc(env(safe-area-inset-top)+10px)] text-white">
-        <button className="rounded-full bg-white/15 px-4 py-1.5 text-[15px] font-semibold">Done</button>
+        <button className="rounded-full bg-[rgb(255_255_255/0.15)] px-4 py-1.5 text-[15px] font-semibold">Done</button>
         <button
           onClick={(e) => { e.stopPropagation(); save() }}
           disabled={saving}
@@ -60,7 +60,7 @@ export function PhonePreview({ w, h, filename, onClose, children }: { w: number;
           className="absolute left-1/2 top-1/2 overflow-hidden rounded-[52px] shadow-[0_20px_60px_rgb(0_0_0/0.6)] ring-[6px] ring-black"
           style={{ width: w, height: h, transform: `translate(-50%, -50%) scale(${scale})` }}
         >
-          <div ref={phone} onClick={(e) => e.stopPropagation()}>{children}</div>
+          <div ref={phone} className="ui-light" onClick={(e) => e.stopPropagation()}>{children}</div>
         </div>
       </div>
     </div>
@@ -73,7 +73,7 @@ export function MiniPhone({ w, h, height = 440, onOpen, children }: { w: number;
   return (
     <button type="button" onClick={onOpen} className="mx-auto block" aria-label="Open preview">
       <div className="relative overflow-hidden rounded-[26px] shadow-[0_8px_30px_rgb(0_0_0/0.18)] ring-[3px] ring-black" style={{ width: w * scale, height }}>
-        <div className="pointer-events-none absolute left-0 top-0 origin-top-left" style={{ width: w, height: h, transform: `scale(${scale})` }}>
+        <div className="ui-light pointer-events-none absolute left-0 top-0 origin-top-left" style={{ width: w, height: h, transform: `scale(${scale})` }}>
           {children}
         </div>
       </div>

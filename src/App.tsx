@@ -1,4 +1,5 @@
-import { Navigate, Route, Routes } from 'react-router'
+import { Navigate, Route, Routes, useLocation } from 'react-router'
+import { appOfPath, useMode } from './lib/appearance'
 import Loading from './screens/Loading'
 import Home from './screens/Home'
 import { APPS } from './apps/registry'
@@ -13,8 +14,11 @@ import BeRealApp from './apps/bereal'
 import LockscreenApp from './apps/lockscreen'
 
 export default function App() {
+  const app = appOfPath(useLocation().pathname)
+  const mode = useMode(['', 'home'].includes(app) ? undefined : app)
+  const themed = !['', 'home'].includes(app)
   return (
-    <div className="stage">
+    <div className={`stage ${themed && mode === 'dark' ? 'ui-dark' : ''}`}>
       <Routes>
         <Route path="/" element={<Loading />} />
         <Route path="/home" element={<Home />} />

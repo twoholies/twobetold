@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { setAppMode, useMode } from '../../lib/appearance'
+import { MoonIcon, SunIcon } from '../../ui/AppMode'
 import { Link, useNavigate } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Character, type Message } from '../../db/schema'
@@ -7,18 +9,6 @@ import { ActionSheet } from '../../ui/sheets'
 import { BackPill, ChatAvatar, EdgeFade, glassStyle } from './PhoneScreen'
 import { chatTitle, contactName } from './names'
 import { theme } from './theme'
-
-function usePrefersDark() {
-  const q = '(prefers-color-scheme: dark)'
-  const [dark, setDark] = useState(() => matchMedia(q).matches)
-  useEffect(() => {
-    const mq = matchMedia(q)
-    const on = () => setDark(mq.matches)
-    mq.addEventListener('change', on)
-    return () => mq.removeEventListener('change', on)
-  }, [])
-  return dark
-}
 
 function preview(m: Message | undefined, chars: Map<string, Character>, povId: string, isGroup: boolean) {
   if (!m) return 'No messages yet'
@@ -51,7 +41,8 @@ const FilterIcon = (c: string) => (
 
 export default function ChatList() {
   const navigate = useNavigate()
-  const t = theme(usePrefersDark())
+  const mode = useMode('messages')
+  const t = theme(mode === 'dark')
   const g = glassStyle(t)
   const [editing, setEditing] = useState(false)
   const [filterOpen, setFilterOpen] = useState(false)
@@ -149,9 +140,14 @@ export default function ChatList() {
               </button>
             )}
           </div>
-          <button aria-label="Filter by story" onClick={() => setFilterOpen(true)} className="flex h-[44px] w-[44px] items-center justify-center rounded-full" style={g}>
-            {FilterIcon(storyId ? '#0a84ff' : t.icon)}
-          </button>
+          <div className="flex gap-[8px]">
+            <button aria-label={mode === 'dark' ? 'Light Mode' : 'Dark Mode'} onClick={() => setAppMode('messages', mode === 'dark' ? 'light' : 'dark')} className="flex h-[44px] w-[44px] items-center justify-center rounded-full" style={g}>
+              {mode === 'dark' ? SunIcon(t.text) : MoonIcon(t.text)}
+            </button>
+            <button aria-label="Filter by story" onClick={() => setFilterOpen(true)} className="flex h-[44px] w-[44px] items-center justify-center rounded-full" style={g}>
+              {FilterIcon(storyId ? '#0a84ff' : t.icon)}
+            </button>
+          </div>
         </div>
       </div>
 

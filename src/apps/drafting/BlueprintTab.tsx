@@ -10,7 +10,7 @@ import Avatar from '../../ui/Avatar'
 import { displayName } from './common'
 
 const Check = ({ on }: { on: boolean }) => (
-  <span className={`flex h-[22px] w-[22px] items-center justify-center rounded-[6px] border-2 ${on ? 'border-black bg-black text-white' : 'border-black/30'}`}>
+  <span className={`flex h-[22px] w-[22px] items-center justify-center rounded-[6px] border-2 ${on ? 'border-black bg-black text-[var(--color-white)]' : 'border-black/30'}`}>
     {on && <svg width="12" height="10" viewBox="0 0 12 10"><path d="M1 5l3.5 3.5L11 1" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>}
   </span>
 )

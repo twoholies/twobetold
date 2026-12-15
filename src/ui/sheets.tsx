@@ -1,4 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
+import { useLocation } from 'react-router'
+import { appOfPath, useMode } from '../lib/appearance'
 
 export type SheetAction = { label: ReactNode; onClick: () => void; tone?: 'default' | 'danger'; selected?: boolean; icon?: ReactNode }
 
@@ -10,11 +12,13 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
     addEventListener('keydown', onKey)
     return () => removeEventListener('keydown', onKey)
   }, [open, onClose])
+  // sheets follow the page's mode, even when opened over a phone screen (e.g. the chat editor)
+  const mode = useMode(appOfPath(useLocation().pathname))
   if (!open) return null
   return (
-    <div className="absolute inset-0 z-40 flex flex-col justify-end">
-      <button aria-label="Close" className="absolute inset-0 bg-black/30" onClick={onClose} />
-      <div className="sheet-up relative max-h-[80%] overflow-y-auto rounded-t-[28px] bg-[#f2f2f7] px-3 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-2 text-black">
+    <div className={`absolute inset-0 z-40 flex flex-col justify-end ${mode === 'dark' ? 'ui-dark' : 'ui-light'}`}>
+      <button aria-label="Close" className="absolute inset-0 bg-[rgb(0_0_0/0.3)]" onClick={onClose} />
+      <div className="sheet-up relative max-h-[80%] overflow-y-auto rounded-t-[28px] bg-[var(--ui-bg)] px-3 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-2 text-black">
         <div className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-black/15" />
         {title && <div className="px-3 pb-2 text-center text-[13px] font-medium text-black/50">{title}</div>}
         {children}

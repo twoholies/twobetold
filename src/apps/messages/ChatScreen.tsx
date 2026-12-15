@@ -257,7 +257,7 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
   const sender = chars.get(senderId)
 
   return (
-    <div className="relative h-full overflow-hidden" style={{ background: ig ? it.bg : t.bg, color: t.text }}>
+    <div className="ui-light relative h-full overflow-hidden" style={{ background: ig ? it.bg : t.bg, color: t.text }}>
       <Wallpaper url={wallpaperUrl} />
       {/* conversation */}
       <div

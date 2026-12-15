@@ -64,7 +64,7 @@ function ChapterView({ chapter }: { chapter: Chapter }) {
           )
         }
       >
-        <div className="sticky top-[calc(env(safe-area-inset-top)+52px)] z-10 -mt-1 mb-3 bg-[#f2f2f7] px-4 pb-2 pt-1">
+        <div className="sticky top-[calc(env(safe-area-inset-top)+52px)] z-10 -mt-1 mb-3 bg-[var(--ui-bg)] px-4 pb-2 pt-1">
           <Segmented options={TABS} value={tab} onChange={setTab} />
         </div>
 

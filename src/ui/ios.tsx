@@ -12,8 +12,8 @@ export function Page({ title, subtitle, back, backLabel = 'Back', right, childre
   bottomPad?: number
 }) {
   return (
-    <div className="h-full overflow-y-auto bg-[#f2f2f7] text-black">
-      <div className="sticky top-0 z-10 flex h-[calc(env(safe-area-inset-top)+52px)] items-end justify-between gap-2 bg-gradient-to-b from-[#f2f2f7] from-70% to-[#f2f2f7]/0 px-3 pb-2">
+    <div className="h-full overflow-y-auto bg-[var(--ui-bg)] text-black">
+      <div className="sticky top-0 z-10 flex h-[calc(env(safe-area-inset-top)+52px)] items-end justify-between gap-2 bg-gradient-to-b from-[var(--ui-bg)] from-70% to-transparent px-3 pb-2">
         {back && (
           <Link
             to={back}
@@ -90,7 +90,7 @@ export function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: 
       className={`relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors ${checked ? 'bg-[#34c759]' : 'bg-black/15'}`}
     >
       <span
-        className={`absolute left-0 top-[2px] h-[27px] w-[27px] rounded-full bg-white shadow-[0_2px_6px_rgb(0_0_0/0.25)] transition-transform ${
+        className={`absolute left-0 top-[2px] h-[27px] w-[27px] rounded-full bg-[#fff] shadow-[0_2px_6px_rgb(0_0_0/0.25)] transition-transform ${
           checked ? 'translate-x-[22px]' : 'translate-x-[2px]'
         }`}
       />
@@ -103,7 +103,7 @@ export function Toast({ message }: { message: string | null }) {
   if (!message) return null
   return (
     <div className="pointer-events-none absolute inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+24px)] z-50 flex justify-center px-6">
-      <div className="fade-up glass rounded-full bg-black/60 px-5 py-2.5 text-center text-[15px] text-white">{message}</div>
+      <div className="fade-up glass rounded-full bg-[rgb(0_0_0/0.6)] px-5 py-2.5 text-center text-[15px] text-white">{message}</div>
     </div>
   )
 }
