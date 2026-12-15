@@ -19,6 +19,9 @@ export default function App() {
   const themed = !['', 'home'].includes(app)
   return (
     <div className={`stage ${themed && mode === 'dark' ? 'ui-dark' : ''}`}>
+      {/* iOS draws the status bar in white over the app (black-translucent), so keep a dark band under it
+          on every app page; the launcher keeps its wallpaper showing through */}
+      {themed && <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-[70] h-[env(safe-area-inset-top)] bg-black" />}
       <Routes>
         <Route path="/" element={<Loading />} />
         <Route path="/home" element={<Home />} />
