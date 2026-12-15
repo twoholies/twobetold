@@ -86,6 +86,9 @@ function Captions({ call, style, subtle }: { call: Call; style: React.CSSPropert
 
 function VoiceCall({ call, other, w, h }: { call: Call; other?: Character; w: number; h: number }) {
   const name = callName(call, other)
+  const compact = h < 700
+  const bs = compact ? 54 : 74
+  const lc = compact ? 'mt-[5px] text-[12.5px] leading-[16px]' : 'mt-[7px] text-[16px] leading-[20px]'
   return (
     <>
       <div className="absolute right-[18px] top-[57px]"><FtIcons.info c="rgb(255 255 255 / 0.55)" s={23} /></div>
@@ -96,8 +99,9 @@ function VoiceCall({ call, other, w, h }: { call: Call; other?: Character; w: nu
           <div className="truncate text-[27px] font-bold leading-[33px] tracking-[-0.3px]">{name}</div>
         </div>
       </div>
-      <Captions call={call} style={{ left: 34, right: 38, top: 160, height: h - 160 - 262 }} />
-      <div className="absolute inset-x-0 grid justify-center gap-x-[36px] gap-y-[14px]" style={{ bottom: 42, gridTemplateColumns: 'repeat(3, 74px)' }}>
+      <Captions call={call} style={{ left: 34, right: 38, top: 160, height: h - 160 - (compact ? 118 : 262) }} />
+      {/* short shapes (4:5, 1:1): the six buttons sit in one row of smaller circles */}
+      <div className={`absolute inset-x-0 grid justify-center ${compact ? 'gap-x-[10px]' : 'gap-x-[36px] gap-y-[14px]'}`} style={{ bottom: compact ? 30 : 42, gridTemplateColumns: compact ? 'repeat(6, 54px)' : 'repeat(3, 74px)' }}>
         {(
           [
             ['Speaker', call.speaker, <FtIcons.speaker c={call.speaker ? '#000' : '#fff'} s={34} />],
@@ -107,9 +111,9 @@ function VoiceCall({ call, other, w, h }: { call: Call; other?: Character; w: nu
             ['Keypad', false, <FtIcons.keypad c="#fff" s={28} />],
           ] as const
         ).map(([label, on, icon]) => (
-          <CallButton key={label} size={74} on={on} label={label} labelClass="mt-[7px] text-[16px] leading-[20px]" offBg={VOICE_BTN}>{icon}</CallButton>
+          <CallButton key={label} size={bs} on={on} label={label} labelClass={lc} offBg={VOICE_BTN}><span style={{ transform: `scale(${bs / 74})` }} className="flex">{icon}</span></CallButton>
         ))}
-        <CallButton size={74} red label="End" labelClass="mt-[7px] text-[16px] leading-[20px]" offBg={VOICE_BTN}><FtIcons.endCall s={36} /></CallButton>
+        <CallButton size={bs} red label="End" labelClass={lc} offBg={VOICE_BTN}><span style={{ transform: `scale(${bs / 74})` }} className="flex"><FtIcons.endCall s={36} /></span></CallButton>
       </div>
     </>
   )
@@ -119,7 +123,7 @@ function VideoCall({ call, other, h }: { call: Call; other?: Character; h: numbe
   const remote = useAssetUrl(call.remoteAssetId)
   const self = useAssetUrl(call.selfAssetId)
   const name = callName(call, other)
-  const pipH = 251
+  const pipH = Math.min(251, h - 41 - 215)
   return (
     <>
       {remote ? <img src={remote} alt="" className="absolute inset-0 h-full w-full object-cover" /> : <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg,#3a3634,#1d1b1a)' }} />}
@@ -149,7 +153,7 @@ function VideoCall({ call, other, h }: { call: Call; other?: Character; h: numbe
         <CallButton size={51.5} red label="End" labelClass="mt-[5px] text-[13px] leading-[16px]" offBg={VIDEO_BTN}><FtIcons.close s={24} /></CallButton>
       </div>
       {/* beside the small window, above the shutter button */}
-      <Captions call={call} subtle style={{ left: 18, right: 12 + 147 + 14, bottom: 33 + 50 + 14, height: 150 }} />
+      <Captions call={call} subtle style={{ left: 18, right: 12 + 147 + 14, bottom: 33 + 50 + 14, height: Math.min(150, h - 97 - 212) }} />
       <div className="absolute right-[12px] overflow-hidden rounded-[17px]" style={{ bottom: 41, width: 147, height: pipH, background: '#2a2a2c' }}>
         {self && <img src={self} alt="" className="h-full w-full object-cover" />}
         <span className="absolute bottom-[6px] left-[9px] flex h-[30px] w-[30px] items-center justify-center rounded-full bg-black/30"><FtIcons.effects s={18} /></span>

@@ -299,7 +299,7 @@ function ClassicClock({ text, w }: { text: string; w: number }) {
   )
 }
 
-function ClassicTop({ l, w }: { l: LockScreen; w: number }) {
+function ClassicTop({ l, w, noWidgets }: { l: LockScreen; w: number; noWidgets?: boolean }) {
   const k = w / 402
   const dt = useDateTime()
   const wx = l.weather ?? { temp: '72', condition: 'Partly Cloudy', high: '88', low: '64' }
@@ -310,7 +310,7 @@ function ClassicTop({ l, w }: { l: LockScreen; w: number }) {
         {l.worldClock?.trim() && <><span className="opacity-90">{GlobeIcon}</span><span>{l.worldClock}</span></>}
       </div>
       <ClassicClock text={dt.time(l.clock)} w={w} />
-      {l.widgets && (
+      {l.widgets && !noWidgets && (
         <>
           <div className="absolute text-[15.5px] font-medium leading-[18px] text-white/90" style={{ left: 38 * k, top: 220 }}>
             <div className="flex items-end gap-[4px]">{PartlyCloudyIcon}<span>{wx.temp}°</span></div>
@@ -402,6 +402,9 @@ function BannerView({ l, chars }: { l: LockScreen; chars: Character[] }) {
   )
 }
 
+/** Height the reply card + text field + keyboard need, measured from the bottom. */
+const REPLY_H = 490
+
 function LockScreenView({ l, chars }: { l: LockScreen; chars: Character[] }) {
   const { w, h } = useShaped(lockSize(l))
   const url = useAssetUrl(l.bgAssetId)
@@ -413,6 +416,11 @@ function LockScreenView({ l, chars }: { l: LockScreen; chars: Character[] }) {
   const k = w / 393
   const classic = l.clockStyle === 'classic'
   const dt = useDateTime()
+  const compact = h < 700
+  const tallK = h < 480 ? 0.5 : 0.62
+  const contentBottom = classic ? (l.widgets && h >= 480 ? 292 : 222) : 92 + 300 * ((w * tallK) / 393) + 10
+  const kbS = Math.min(1, (h - 56) / REPLY_H)
+  const kbW = w / kbS
 
   return (
     <WallCtx.Provider value={wall}>
@@ -420,36 +428,43 @@ function LockScreenView({ l, chars }: { l: LockScreen; chars: Character[] }) {
         {url ? <img src={url} alt="" draggable={false} className="absolute inset-0 h-full w-full object-cover" /> : <div className="absolute inset-0" style={{ background: FALLBACK }} />}
         <div className="absolute inset-x-0 top-0 z-10"><StatusBar s={{ ...l.screen, time: l.carrier, statusIcon: 'none' }} color="#ffffff" fixedText /></div>
         <div className="absolute z-10 h-[1.6px] w-[45px] rounded-full bg-white/45" style={{ right: 47 * k, top: 47 }} />
-        {classic ? (
-          <ClassicTop l={l} w={w} />
+        {/* Short shapes (4:5, 1:1): the clock moves up and shrinks, the widgets and the flashlight / camera
+            buttons step aside, and the notifications list from under the clock. */}
+        {!(reply && compact) && (classic ? (
+          <ClassicTop l={l} w={w} noWidgets={compact && h < 480} />
         ) : (
           <>
-            <div className="absolute inset-x-0 top-[80px] text-center text-[22px] font-semibold leading-[28px]" style={{ color: 'rgb(238 238 238 / 0.8)' }}>{dt.date(l.date)}</div>
-            <Clock text={dt.time(l.clock)} glass={l.clockStyle === 'glass'} width={w} top={117 * k} />
+            <div className="absolute inset-x-0 text-center text-[22px] font-semibold leading-[28px]" style={{ top: compact ? 58 : 80, color: 'rgb(238 238 238 / 0.8)' }}>{dt.date(l.date)}</div>
+            <Clock text={dt.time(l.clock)} glass={l.clockStyle === 'glass'} width={compact ? w * tallK : w} top={compact ? 92 : 117 * k} />
           </>
-        )}
+        ))}
 
         {!reply && (
           <>
-            <div className="absolute left-[14px] right-[15px] flex flex-col gap-[8px]" style={{ bottom: l.widgets && !classic ? 210 : 117 }}>
+            <div className="absolute left-[14px] right-[15px] flex flex-col gap-[8px]" style={compact ? { top: contentBottom } : { bottom: l.widgets && !classic ? 210 : 117 }}>
               {l.notifs.map((n) => (
                 <Glass key={n.id} tint="rgb(255 255 255 / 0.2)" inFlow className="rounded-[30px] border border-white/35">
                   <NotifBody n={n} chars={chars} dim={dim} />
                 </Glass>
               ))}
             </div>
-            {l.widgets && !classic && <Widgets l={l} w={w} />}
-            <Glass tint="rgb(255 255 255 / 0.16)" className="rounded-full border border-white/30" style={{ left: 45, bottom: 45, width: 57, height: 57 }}>
-              <div className="flex h-full items-center justify-center"><span className="block scale-[0.85]">{FlashlightIcon}</span></div>
-            </Glass>
-            <Glass tint="rgb(255 255 255 / 0.16)" className="rounded-full border border-white/30" style={{ right: 46, bottom: 45, width: 57, height: 57 }}>
-              <div className="flex h-full items-center justify-center">{CameraIcon}</div>
-            </Glass>
+            {l.widgets && !classic && !compact && <Widgets l={l} w={w} />}
+            {!compact && (
+              <>
+                <Glass tint="rgb(255 255 255 / 0.16)" className="rounded-full border border-white/30" style={{ left: 45, bottom: 45, width: 57, height: 57 }}>
+                  <div className="flex h-full items-center justify-center"><span className="block scale-[0.85]">{FlashlightIcon}</span></div>
+                </Glass>
+                <Glass tint="rgb(255 255 255 / 0.16)" className="rounded-full border border-white/30" style={{ right: 46, bottom: 45, width: 57, height: 57 }}>
+                  <div className="flex h-full items-center justify-center">{CameraIcon}</div>
+                </Glass>
+              </>
+            )}
           </>
         )}
 
         {reply && (
-          <>
+          // On a short shape the reply card, field and keyboard are drawn a little smaller so they fit under the status bar.
+          <div className="absolute bottom-0" style={{ left: (w - kbW) / 2, width: kbW, height: REPLY_H, transform: kbS < 1 ? `scale(${kbS})` : undefined, transformOrigin: 'bottom center' }}>
             {replyTo && (
               <div className="absolute left-[16px] right-[15px] rounded-[30px]" style={{ bottom: 403, background: 'rgb(255 255 255 / 0.97)' }}>
                 <NotifBody n={replyTo} chars={chars} solid dim="#6e6e73" />
@@ -465,8 +480,8 @@ function LockScreenView({ l, chars }: { l: LockScreen; chars: Character[] }) {
                 <span className="ml-3 font-semibold" style={{ color: l.draft ? '#007aff' : 'rgb(60 60 64 / 0.85)' }}>Send</span>
               </div>
             </Glass>
-            <Keyboard w={w} />
-          </>
+            <Keyboard w={kbW} />
+          </div>
         )}
         <div className="absolute bottom-[5px] left-1/2 z-10 h-[5px] w-[139px] -translate-x-1/2 rounded-full" style={{ background: reply ? '#000' : '#fff' }} />
       </div>
