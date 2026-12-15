@@ -177,9 +177,16 @@ function Form({ call, chars }: { call: Call; chars: Character[] }) {
         <Row label="Mute" right={<Toggle checked={call.mute} onChange={(v) => set({ mute: v })} />} />
       </Section>
 
-      <Section header="Subtitles" footer="Bright lines are white and right-aligned; the other person's are dimmed and left-aligned. When there are more lines than fit, the latest ones show. Drag ≡ to reorder, tap a line to edit.">
+      <Section
+        header="Subtitles"
+        footer={
+          video
+            ? 'Small subtitles at the bottom left: one person in white, the other in yellow. The latest lines show. Drag ≡ to reorder, tap a line to edit.'
+            : "Bright lines are white and right-aligned; the other person's are dimmed and left-aligned. When there are more lines than fit, the latest ones show. Drag ≡ to reorder, tap a line to edit."
+        }
+      >
         <Choice
-          label="Bright"
+          label={video ? 'White' : 'Bright'}
           value={call.bright}
           options={[['them', displayName(other)], ['me', displayName(owner)]] as const}
           onChange={(v) => set({ bright: v })}

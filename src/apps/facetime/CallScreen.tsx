@@ -37,7 +37,7 @@ function CallButton({ size, iconOn, on, red, label, labelClass, offBg, children 
 }
 
 /** Subtitles: one side in bright white (right-aligned), the other dimmed (left-aligned). Keeps the latest lines in view. */
-/** `subtle`: small, left-aligned and anchored to the bottom (video calls, so the picture stays visible). */
+/** `subtle`: small, left-aligned and anchored to the bottom (video calls, so the picture stays visible); one side white, the other yellow. */
 function Captions({ call, style, subtle }: { call: Call; style: React.CSSProperties; subtle?: boolean }) {
   const box = useRef<HTMLDivElement>(null)
   const inner = useRef<HTMLDivElement>(null)
@@ -69,7 +69,7 @@ function Captions({ call, style, subtle }: { call: Call; style: React.CSSPropert
               key={l.id}
               className={`whitespace-pre-wrap break-words ${
                 subtle
-                  ? `text-[14.5px] font-semibold leading-[19px] ${bright ? 'text-white' : 'text-white/[0.78]'}`
+                  ? `text-[14.5px] font-semibold leading-[19px] ${bright ? 'text-white' : 'text-[#ffd84d]'}`
                   : `text-[17px] font-bold ${bright ? 'pl-[15px] text-right leading-[23px] text-white' : 'leading-[39px] text-white/[0.74]'}`
               }`}
               style={{ marginTop: mt }}
