@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Chat } from '../../db/schema'
 import { deleteChat, updateChat, updateScreen } from '../../db/messages'
-import { saveImage } from '../../db/drafting'
+import { linkChat, saveImage } from '../../db/drafting'
 import { pickFile } from '../../lib/files'
 import { useDraft } from '../../lib/useDraft'
 import { Field, Page, Row, Section, Toggle } from '../../ui/ios'
@@ -38,6 +38,9 @@ function InfoForm({ chat }: { chat: Chat }) {
   const [ttStatus, setTtStatus] = useDraft(tt.active ?? '', (v) => setTt({ active: v.trim() || undefined }))
   const [ttNote, setTtNote] = useDraft(tt.note ?? 'You are friends on TikTok', (v) => setTt({ note: v.trim() }))
   const s = chat.screen
+  const chapters = useLiveQuery(() => db.chapters.where('[projectId+order]').between([chat.projectId, -Infinity], [chat.projectId, Infinity]).toArray(), [chat.projectId]) ?? []
+  const [chapterSheet, setChapterSheet] = useState(false)
+  const chapter = chapters.find((c) => c.id === chat.chapterId)
   const home = chat.app === 'instagram' ? '/instagram' : chat.app === 'tiktok' ? '/tiktok' : '/messages'
   const base = chat.app === 'instagram' || chat.app === 'tiktok' ? `${home}/dm` : '/messages'
 
@@ -118,6 +121,20 @@ function InfoForm({ chat }: { chat: Chat }) {
           <Choice label="Your Bubbles" value={tt.sent ?? 'blue'} options={[['blue', 'Blue'], ['gray', 'Gray']] as const} onChange={(v) => setTt({ sent: v })} />
         </Section>
       )}
+
+      <Section header="Story" footer="The chapter this chat happens in. It shows in that chapter's Blueprint (Drafting Kit).">
+        <Row label="Chapter" detail={chapter?.title ?? 'None'} onClick={() => setChapterSheet(true)} chevron />
+        {chapter && <Row label="Open Chapter" tone="action" to={`/drafting/${chat.projectId}/chapters/${chapter.id}?tab=blueprint`} />}
+      </Section>
+      <ActionSheet
+        open={chapterSheet}
+        onClose={() => setChapterSheet(false)}
+        title={chapters.length ? 'Chapter' : 'This story has no chapters yet. Add them in Drafting Kit.'}
+        actions={[
+          { label: 'None', selected: !chat.chapterId, onClick: () => linkChat(chat.id, undefined) },
+          ...chapters.map((c) => ({ label: c.title, selected: c.id === chat.chapterId, onClick: () => linkChat(chat.id, c.id) })),
+        ]}
+      />
 
       <ScreenSection s={s} onChange={(c) => updateScreen(chat.id, c)} unread footer="Used for the status bar and the back-button badge in the preview and in exported screenshots." />
 

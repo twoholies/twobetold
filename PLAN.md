@@ -288,9 +288,9 @@ public/
 - [x] Batch Export: tombol + Add to Batch di setiap preview semua app; Save All (share sheet → Photos) atau Download ZIP
 - [x] Settings → Fonts: unggah font sendiri (SF Pro untuk layar iOS, Instagram Sans, TikTok Sans); ikut terekspor di device apa pun dan ikut backup
 
-### Fase 5 — Integrasi (dilewati untuk sekarang)
-- [ ] Hitung kata per chapter & story
-- [ ] Hubungkan chat Messages ke chapter
+### Fase 5 — Integrasi
+- [x] Hitung kata per chapter & story (dialog + narasi)
+- [x] Hubungkan chat (Messages, Instagram DM, TikTok DM) ke chapter: dari Blueprint chapter atau Chat Settings
 
 ### Fase 6 — Polish
 - [ ] Uji menyeluruh di iPhone (Safari & mode Home Screen), safe area, keyboard

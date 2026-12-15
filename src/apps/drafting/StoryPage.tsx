@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../db/schema'
-import { createChapter, deleteChapter, reorder } from '../../db/drafting'
+import { chapterWords, createChapter, deleteChapter, reorder } from '../../db/drafting'
+import { formatWords } from '../../lib/wordcount'
 import { NavButton, Page, Section } from '../../ui/ios'
 import Avatar from '../../ui/Avatar'
 import { DeleteButton, DragHandle, SortableList } from '../../ui/Sortable'
@@ -24,6 +25,14 @@ export default function StoryPage() {
     const lines = await db.dialogue.where('chapterId').anyOf(ids).toArray()
     return lines.reduce<Record<string, number>>((m, l) => ((m[l.chapterId] = (m[l.chapterId] ?? 0) + 1), m), {})
   }, [chapters])
+  const words = useLiveQuery(async () => {
+    return chapterWords((chapters ?? []).map((c) => c.id))
+  }, [chapters])
+  const chatCounts = useLiveQuery(async () => {
+    const chats = await db.chats.where({ projectId: storyId }).toArray()
+    return chats.reduce<Record<string, number>>((m, c) => (c.chapterId ? ((m[c.chapterId] = (m[c.chapterId] ?? 0) + 1), m) : m), {})
+  }, [storyId])
+  const total = Object.values(words ?? {}).reduce((a, b) => a + b, 0)
 
   if (story === null) return <Missing what="Story" />
   if (!story) return null
@@ -46,6 +55,7 @@ export default function StoryPage() {
           <div className="flex flex-wrap items-center gap-2">
             <StatusPill status={story.status} />
             {story.genre && <span className="text-[13px] text-black/45">{story.genre}</span>}
+            {!!chapters?.length && <span className="text-[13px] text-black/45">{chapters.length} {chapters.length === 1 ? 'chapter' : 'chapters'} · {formatWords(total)}</span>}
           </div>
           <p className="mt-1.5 line-clamp-3 text-[14px] leading-snug text-black/60">
             {story.synopsis || <span className="text-black/30">Add a synopsis, tags and characters in Story Info.</span>}
@@ -101,7 +111,8 @@ export default function StoryPage() {
                   <Link to={`/drafting/${storyId}/chapters/${ch.id}`} className="min-w-0 flex-1 py-2.5">
                     <div className="truncate text-[17px]">{ch.title}</div>
                     <div className="truncate text-[13px] text-black/45">
-                      {ch.blueprint.title || 'No blueprint title'} · {lineCounts?.[ch.id] ?? 0} {lineCounts?.[ch.id] === 1 ? 'line' : 'lines'}
+                      {ch.blueprint.title || 'No blueprint title'} · {lineCounts?.[ch.id] ?? 0} {lineCounts?.[ch.id] === 1 ? 'line' : 'lines'} · {formatWords(words?.[ch.id] ?? 0)}
+                      {!!chatCounts?.[ch.id] && ` · ${chatCounts[ch.id]} ${chatCounts[ch.id] === 1 ? 'chat' : 'chats'}`}
                     </div>
                   </Link>
                 )}

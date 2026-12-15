@@ -289,6 +289,7 @@ export interface Chat {
   povCharacterId: string
   participantIds: string[] // everyone except the POV
   app?: 'imessage' | 'instagram' | 'tiktok' // which app the chat lives in (default iMessage)
+  chapterId?: string // Drafting Kit chapter this chat belongs to
   /** Instagram DM header / intro: "Active 4m ago", avatar ring, the line under the follower count, bubble color */
   ig?: { active?: string; ring?: 'none' | 'story' | 'active'; note?: string; recv?: 'dark' | 'gray' }
   tt?: { active?: string; online?: boolean; note?: string; sent?: 'blue' | 'gray' }

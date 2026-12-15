@@ -1,8 +1,9 @@
+import { formatWords } from '../../lib/wordcount'
 import { useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Chapter } from '../../db/schema'
-import { deleteChapter, updateChapter } from '../../db/drafting'
+import { deleteChapter, updateChapter, chapterWords } from '../../db/drafting'
 import { MoreIcon, NavButton, Page } from '../../ui/ios'
 import { ActionSheet, Segmented } from '../../ui/sheets'
 import { FormatBar, RichText } from '../../ui/RichText'
@@ -37,6 +38,7 @@ function ChapterView({ chapter }: { chapter: Chapter }) {
   const [menu, setMenu] = useState(false)
   const [editing, setEditing] = useState(false)
   const storyHref = `/drafting/${chapter.projectId}`
+  const words = useLiveQuery(() => chapterWords([chapter.id]), [chapter.id])?.[chapter.id]
 
   const rename = () => {
     const t = prompt('Chapter name', chapter.title)
@@ -53,6 +55,7 @@ function ChapterView({ chapter }: { chapter: Chapter }) {
     <div className="relative h-full">
       <Page
         title={chapter.title}
+        subtitle={words !== undefined ? formatWords(words) : undefined}
         back={storyHref}
         backLabel="Chapters"
         bottomPad={tab === 'blueprint' ? 32 : 110}

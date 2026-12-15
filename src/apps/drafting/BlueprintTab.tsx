@@ -8,6 +8,7 @@ import { Sheet } from '../../ui/sheets'
 import { DeleteButton, DragHandle, SortableList } from '../../ui/Sortable'
 import Avatar from '../../ui/Avatar'
 import { displayName } from './common'
+import LinkedChats from './LinkedChats'
 
 const Check = ({ on }: { on: boolean }) => (
   <span className={`flex h-[22px] w-[22px] items-center justify-center rounded-[6px] border-2 ${on ? 'border-black bg-black text-[var(--color-white)]' : 'border-black/30'}`}>
@@ -163,6 +164,8 @@ export default function BlueprintTab({ chapter, editing }: { chapter: Chapter; e
           <span className="px-1 text-[16px] text-black/30">Who appears in this chapter?</span>
         )}
       </button>
+
+      <LinkedChats chapter={chapter} />
 
       <Sheet open={castSheet} onClose={() => setCastSheet(false)} title="Characters in this chapter">
         <div className="overflow-hidden rounded-[18px] bg-white [&>*+*]:border-t [&>*+*]:border-black/[0.08]">

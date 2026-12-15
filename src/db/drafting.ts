@@ -1,3 +1,4 @@
+import { countWords } from '../lib/wordcount'
 import { callAssets } from './facetime'
 import { lockAssets } from './lockscreen'
 import { deleteTiktokOfStory } from './tiktok'
@@ -130,7 +131,8 @@ export async function updateChapter(id: string, changes: Partial<Chapter>) {
 }
 
 export async function deleteChapter(id: string) {
-  await db.transaction('rw', [db.chapters, db.beats, db.dialogue], async () => {
+  await db.transaction('rw', [db.chapters, db.beats, db.dialogue, db.chats], async () => {
+    await db.chats.filter((c) => c.chapterId === id).modify((c) => { delete c.chapterId })
     await db.beats.where({ chapterId: id }).delete()
     await db.dialogue.where({ chapterId: id }).delete()
     await db.chapters.delete(id)
@@ -181,3 +183,19 @@ async function insertOrdered(
 export async function addDialogue(chapterId: string, characterId: string, afterOrder?: number) {
   return insertOrdered('dialogue', chapterId, afterOrder, (id, order) => ({ id, chapterId, order, characterId, html: '' }))
 }
+
+/* ---------- word counts ---------- */
+
+/** Words per chapter: dialogue lines + narration (notes and the blueprint are not story text). */
+export async function chapterWords(chapterIds: string[]) {
+  const out: Record<string, number> = {}
+  const chapters = await db.chapters.bulkGet(chapterIds)
+  for (const ch of chapters) if (ch) out[ch.id] = countWords(ch.narration)
+  const lines = await db.dialogue.where('chapterId').anyOf(chapterIds).toArray()
+  for (const l of lines) out[l.chapterId] = (out[l.chapterId] ?? 0) + countWords(l.html)
+  return out
+}
+
+/** Link a chat to a chapter (or unlink it with undefined). */
+export const linkChat = (chatId: string, chapterId: string | undefined) =>
+  db.chats.update(chatId, chapterId ? { chapterId } : { chapterId: undefined })
