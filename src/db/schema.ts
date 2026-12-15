@@ -72,7 +72,7 @@ export interface LockNotif {
 /** A font file the user added (Settings → Fonts). */
 export interface UserFont {
   id: string
-  slot: 'ios' | 'instagram'
+  slot: 'ios' | 'instagram' | 'tiktok'
   name: string // file name
   weight: number // 100–900
   italic: boolean

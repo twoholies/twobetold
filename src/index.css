@@ -10,6 +10,7 @@
 
 :root {
   --font-ig: "User Instagram", "User iOS", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+  --font-tt: "User TikTok", "User iOS", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
   --font-display: "User iOS Display", "User iOS", -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
 }
 

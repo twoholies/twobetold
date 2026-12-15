@@ -13,13 +13,18 @@ const WEIGHT_NAMES: [number, string][] = [
 const SLOTS: { slot: FontSlot; title: string; hint: string; sample: string }[] = [
   {
     slot: 'ios', title: 'iOS (SF Pro)',
-    hint: 'Used for the whole app and every iPhone screen: status bars, iMessage, lock screen, FaceTime, BeReal, TikTok. Add each weight you have (Regular, Medium, Semibold, Bold…). SF Pro Display files are used for big text such as the lock screen clock.',
+    hint: 'Used for the whole app and every iPhone screen: status bars, iMessage, lock screen, FaceTime, BeReal. Add each weight you have (Regular, Medium, Semibold, Bold…). SF Pro Display files are used for big text such as the lock screen clock.',
     sample: 'Hey! Are you coming tonight? 9:41',
   },
   {
     slot: 'instagram', title: 'Instagram (Instagram Sans)',
     hint: 'Used on every Instagram screen: profiles, posts, stories, Live and DMs. Without it Instagram uses the iOS font.',
     sample: 'liked your story · 2h',
+  },
+  {
+    slot: 'tiktok', title: 'TikTok (TikTok Sans)',
+    hint: 'Used on every TikTok screen: For You videos, comments, profiles, LIVE, inbox and DMs. Without it TikTok uses the iOS font.',
+    sample: 'dance practice at 2am · 12.4K',
   },
 ]
 
@@ -63,7 +68,7 @@ export default function FontSettings() {
     <Page title="Fonts" back="/settings" backLabel="Settings">
       {SLOTS.map(({ slot, title, hint, sample }) => {
         const list = (fonts ?? []).filter((f) => f.slot === slot).sort((a, b) => Number(!!a.display) - Number(!!b.display) || a.weight - b.weight)
-        const family = slot === 'ios' ? `"${FAMILY.ios}", "${DISPLAY_FAMILY}"` : `"${FAMILY.instagram}"`
+        const family = slot === 'ios' ? `"${FAMILY.ios}", "${DISPLAY_FAMILY}"` : `"${FAMILY[slot]}"`
         return (
           <Section key={slot} header={title} footer={hint}>
             {list.length > 0 && (

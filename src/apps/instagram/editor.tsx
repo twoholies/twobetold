@@ -35,12 +35,12 @@ export function CharChips({ people, value, onChange, none }: { people: People; v
 }
 
 /** Live mini preview at the top of an editor, with a full-screen preview + Save Image. */
-export function ScreenPreview({ s, t, filename, statusColor, homeColor, children }: {
-  s: ScreenSettings; t: IgTheme; filename: string; statusColor?: string; homeColor?: string; children: (size: { w: number; h: number }) => ReactNode
+export function ScreenPreview({ s, t, filename, statusColor, homeColor, font, children }: {
+  s: ScreenSettings; t: IgTheme; filename: string; statusColor?: string; homeColor?: string; font?: string; children: (size: { w: number; h: number }) => ReactNode
 }) {
   const [open, setOpen] = useState(false)
   const size = deviceSize(s)
-  const screen = <IgPhone s={s} t={t} statusColor={statusColor} homeColor={homeColor}>{children(size)}</IgPhone>
+  const screen = <IgPhone s={s} t={t} statusColor={statusColor} homeColor={homeColor} font={font}>{children(size)}</IgPhone>
   return (
     <div className="mb-7">
       <MiniPhone w={size.w} h={size.h} onOpen={() => setOpen(true)}>{screen}</MiniPhone>

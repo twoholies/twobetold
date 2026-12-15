@@ -1,12 +1,12 @@
 import { db, newId, type UserFont } from '../db/schema'
 
 /**
- * The user's own fonts (e.g. SF Pro, Instagram Sans). They are written into a <style>
+ * The user's own fonts (e.g. SF Pro, Instagram Sans, TikTok Sans). They are written into a <style>
  * as data URLs, so the app draws them on any device and html-to-image embeds them
  * in exported PNGs.
  */
 export type FontSlot = UserFont['slot']
-export const FAMILY: Record<FontSlot, string> = { ios: 'User iOS', instagram: 'User Instagram' }
+export const FAMILY: Record<FontSlot, string> = { ios: 'User iOS', instagram: 'User Instagram', tiktok: 'User TikTok' }
 export const DISPLAY_FAMILY = 'User iOS Display'
 
 const WEIGHTS: [RegExp, number][] = [

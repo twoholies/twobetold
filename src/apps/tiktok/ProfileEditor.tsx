@@ -44,7 +44,7 @@ function Form({ p, people }: { p: TtProfile; people: TtPeople }) {
 
   return (
     <Page title={`@${p.username}`} back="/tiktok" backLabel="TikTok">
-      <ScreenPreview s={p.screen} t={t} filename={`${p.username} tiktok profile.png`}>
+      <ScreenPreview font="var(--font-tt)" s={p.screen} t={t} filename={`${p.username} tiktok profile.png`}>
         {() => <ProfileView p={p} people={people} t={t} />}
       </ScreenPreview>
 

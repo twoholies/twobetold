@@ -10,7 +10,8 @@ export default function StatusBar({ s, color, fixedText }: { s: ScreenSettings; 
   const light = color === '#ffffff'
   const fill = s.charging ? '#34c759' : low ? '#ff3b30' : color
   return (
-    <div className="flex h-[50px] items-center justify-between pl-[30px] pr-[28px] pt-[2px]" style={{ color }}>
+    // the status bar is drawn by iOS, so it keeps the iOS font inside Instagram / TikTok screens too
+    <div className="flex h-[50px] items-center justify-between pl-[30px] pr-[28px] pt-[2px]" style={{ color, fontFamily: 'var(--font-sans)' }}>
       <span className="flex min-w-[72px] items-center justify-center gap-[4px] text-[17px] font-semibold tracking-tight">
         {fixedText ? s.time : dt.time(s.time)}
         {s.statusIcon === 'moon' && <span className="scale-[1.35]">{SystemIcons.moon(color)}</span>}

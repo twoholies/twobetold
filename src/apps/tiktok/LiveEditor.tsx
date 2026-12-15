@@ -54,7 +54,7 @@ function Form({ l, people }: { l: TtLive; people: TtPeople }) {
 
   return (
     <Page title="LIVE" back="/tiktok" backLabel="TikTok">
-      <ScreenPreview s={l.screen} t={t} filename={`${people.user(l.authorId).username} tiktok live.png`} statusColor="#ffffff" homeColor="#ffffff">
+      <ScreenPreview font="var(--font-tt)" s={l.screen} t={t} filename={`${people.user(l.authorId).username} tiktok live.png`} statusColor="#ffffff" homeColor="#ffffff">
         {() => <LiveView l={l} people={people} />}
       </ScreenPreview>
 

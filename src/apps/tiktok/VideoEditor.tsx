@@ -63,7 +63,7 @@ function Form({ v, people }: { v: TtVideo; people: TtPeople }) {
 
   return (
     <Page title="Video" back="/tiktok" backLabel="TikTok">
-      <ScreenPreview s={v.screen} t={t} filename={`${people.user(v.authorId).username} tiktok.png`} statusColor="#ffffff" homeColor={v.showComments ? '#000000' : '#ffffff'}>
+      <ScreenPreview font="var(--font-tt)" s={v.screen} t={t} filename={`${people.user(v.authorId).username} tiktok.png`} statusColor="#ffffff" homeColor={v.showComments ? '#000000' : '#ffffff'}>
         {({ h }) => <VideoView v={v} people={people} h={h} />}
       </ScreenPreview>
 

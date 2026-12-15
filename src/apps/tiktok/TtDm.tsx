@@ -150,7 +150,7 @@ export function TtDmFrame({ ctx, children }: { ctx: DmCtx; children: ReactNode }
   const { w, h } = useShaped(DEVICES[chat.screen.device ?? 'pro'])
   const { inner, top, handlers, dragStyle } = useChatColumn(chat, HEADER, h - COMPOSER - 12)
   return (
-    <div className="relative overflow-hidden" {...handlers} style={{ width: w, height: h, background: t.bg, color: t.text, fontFamily: 'var(--font-sans)', ...dragStyle }}>
+    <div className="relative overflow-hidden" {...handlers} style={{ width: w, height: h, background: t.bg, color: t.text, fontFamily: 'var(--font-tt)', ...dragStyle }}>
       <div ref={inner} className="absolute inset-x-0 px-[12px]" style={{ top }}>{children}</div>
       <div className="absolute inset-x-0 top-0 z-10" style={{ background: t.bg }}>
         <StatusBar s={chat.screen} color={t.dark ? '#ffffff' : '#000000'} />

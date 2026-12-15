@@ -70,7 +70,7 @@ function Form({ sc, people }: { sc: TtInbox; people: TtPeople }) {
   }
   return (
     <Page title="Inbox" back="/tiktok" backLabel="TikTok">
-      <ScreenPreview s={sc.screen} t={t} filename={`${people.user(sc.viewerId).username} tiktok inbox.png`}>
+      <ScreenPreview font="var(--font-tt)" s={sc.screen} t={t} filename={`${people.user(sc.viewerId).username} tiktok inbox.png`}>
         {() => <InboxView sc={sc} people={people} t={t} />}
       </ScreenPreview>
 
