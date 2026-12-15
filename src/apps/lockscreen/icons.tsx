@@ -2,21 +2,11 @@ import type { ReactNode } from 'react'
 import type { LockApp } from '../../db/schema'
 import { APPS } from '../registry'
 
-// Original badge art for apps that have no tile in this project (not the official logos).
-const WhatsAppTile = (
-  <svg viewBox="0 0 60 60" className="h-full w-full">
-    <rect width="60" height="60" fill="#25d366" />
-    <path d="M30 12.5a17.5 17.5 0 0 0-15.1 26.3L12.5 47.5l8.9-2.3A17.5 17.5 0 1 0 30 12.5z" fill="none" stroke="#fff" strokeWidth="3.6" strokeLinejoin="round" />
-    <path d="M23.6 22.4c.5-.5 1.3-.5 1.7.1l1.8 2.7c.3.5.3 1.1-.1 1.5l-1.1 1.1c.9 1.9 2.4 3.4 4.3 4.3l1.1-1.1c.4-.4 1-.5 1.5-.1l2.7 1.8c.6.4.6 1.2.1 1.7l-1.1 1.1c-.9.9-2.2 1.2-3.4.8-4-1.4-7.1-4.5-8.5-8.5-.4-1.2-.1-2.5.8-3.4z" fill="#fff" />
-  </svg>
-)
-const XTile = (
-  <svg viewBox="0 0 60 60" className="h-full w-full">
-    <rect width="60" height="60" fill="#000" />
-    <path d="M17 16h8.5L43 44h-8.5z" fill="#fff" />
-    <path d="M41.5 16 19 44" stroke="#fff" strokeWidth="3.2" strokeLinecap="round" />
-  </svg>
-)
+import whatsappSrc from '../../assets/icons/whatsapp.webp'
+import xSrc from '../../assets/icons/x.webp'
+
+const WhatsAppTile = <img src={whatsappSrc} alt="" draggable={false} className="h-full w-full object-cover" />
+const XTile = <img src={xSrc} alt="" draggable={false} className="h-full w-full object-cover" />
 
 export const LOCK_APPS: { key: LockApp; name: string }[] = [
   { key: 'imessage', name: 'iMessage' },
