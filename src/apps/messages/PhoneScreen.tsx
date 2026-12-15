@@ -44,7 +44,7 @@ function GroupAvatar({ chat, chars, size }: { chat: Chat; chars: Map<string, Cha
         const s = size * 0.58
         const pos = [{ left: 0, top: size * 0.08 }, { right: 0, top: 0 }, { left: size * 0.22, bottom: 0 }][i]
         return (
-          <span key={i} className="absolute rounded-full" style={{ ...pos, boxShadow: '0 0 0 2px white', borderRadius: '50%' }}>
+          <span key={i} className="absolute flex rounded-full" style={{ ...pos, width: s, height: s, boxShadow: '0 0 0 2px white', borderRadius: '50%' }}>
             <Avatar assetId={c?.avatarAssetId} name={c?.name || '?'} size={s} />
           </span>
         )
@@ -107,6 +107,7 @@ export function ChatHeader({ chat, chars, t, topInset, left, right, onTitle }: {
   right?: ReactNode
   onTitle?: () => void
 }) {
+  const title = chatTitle(chat, chars)
   return (
     <div className="pointer-events-none absolute inset-x-0 top-0 z-10">
       {!t.wallpaper && <EdgeFade t={t} side="top" height="100%" />}
@@ -118,8 +119,9 @@ export function ChatHeader({ chat, chars, t, topInset, left, right, onTitle }: {
           </div>
           <button type="button" onClick={onTitle} className="pointer-events-auto absolute left-1/2 top-0 flex -translate-x-1/2 flex-col items-center" disabled={!onTitle}>
             <ChatAvatar chat={chat} chars={chars} size={60} />
-            <span className="-mt-[6px] flex h-[31px] max-w-[220px] items-center gap-[5px] rounded-full pl-[13px] pr-[11px] text-[16px] font-semibold" style={{ ...glassStyle(t), color: t.text }}>
-              <span className="truncate">{chatTitle(chat, chars)}</span>
+            <span className="-mt-[6px] flex h-[31px] max-w-[260px] items-center gap-[5px] rounded-full pl-[13px] pr-[11px] text-[16px] font-semibold" style={{ ...glassStyle(t), color: t.text }}>
+              {/* the image export freezes text widths, so only shorten names that really are too long */}
+              <span className={title.length > 24 ? 'truncate' : 'whitespace-nowrap'}>{title}</span>
               <svg width="7" height="11" viewBox="0 0 7 11" className="shrink-0 opacity-40"><path d="m1.2 1.2 4.3 4.3-4.3 4.3" fill="none" stroke={t.text} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </span>
           </button>

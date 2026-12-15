@@ -67,7 +67,7 @@ export function LiveView({ l, people }: { l: TtLive; people: TtPeople }) {
         </div>
         <span className="flex-1" />
         <span className="flex">
-          {top3.map((u, i) => <span key={u.id} className="rounded-full" style={{ marginLeft: i ? -8 : 0, boxShadow: '0 0 0 1.5px rgb(0 0 0 / 0.3)' }}><IgAvatar user={u} size={30} /></span>)}
+          {top3.map((u, i) => <span key={u.id} className="inline-flex rounded-full" style={{ marginLeft: i ? -8 : 0, borderRadius: '50%', boxShadow: '0 0 0 1.5px rgb(0 0 0 / 0.3)' }}><IgAvatar user={u} size={30} /></span>)}
         </span>
         <span className="flex h-[30px] items-center gap-[4px] rounded-full bg-black/35 px-[9px] text-[13px] font-semibold">
           <Tt.eye s={13} /> {l.viewers}

@@ -21,7 +21,7 @@ export default function Avatar({ assetId, name, size = 40 }: { assetId?: string;
         background: url ? undefined : `linear-gradient(180deg, ${color}cc, ${color})`,
       }}
     >
-      {url ? <img src={url} alt="" className="h-full w-full object-cover" draggable={false} /> : initials || '?'}
+      {url ? <img src={url} alt="" className="h-full w-full rounded-full object-cover" style={{ borderRadius: '50%' }} draggable={false} /> : initials || '?'}
     </span>
   )
 }
