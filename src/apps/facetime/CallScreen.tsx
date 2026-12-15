@@ -37,7 +37,8 @@ function CallButton({ size, iconOn, on, red, label, labelClass, offBg, children 
 }
 
 /** Subtitles: one side in bright white (right-aligned), the other dimmed (left-aligned). Keeps the latest lines in view. */
-function Captions({ call, style, shadow }: { call: Call; style: React.CSSProperties; shadow?: boolean }) {
+/** `subtle`: small, left-aligned and anchored to the bottom (video calls, so the picture stays visible). */
+function Captions({ call, style, subtle }: { call: Call; style: React.CSSProperties; subtle?: boolean }) {
   const box = useRef<HTMLDivElement>(null)
   const inner = useRef<HTMLDivElement>(null)
   const [shift, setShift] = useState(0)
@@ -45,9 +46,10 @@ function Captions({ call, style, shadow }: { call: Call; style: React.CSSPropert
     const b = box.current, el = inner.current
     if (!b || !el) return
     // when the lines don't fit, start at the first whole line that lets the last one show
-    let next = 0
     const total = el.scrollHeight
+    let next = subtle ? b.clientHeight - total : 0
     if (total > b.clientHeight) {
+      next = 0
       for (const child of Array.from(el.children) as HTMLElement[]) {
         if (total - child.offsetTop <= b.clientHeight) { next = -child.offsetTop; break }
       }
@@ -57,15 +59,19 @@ function Captions({ call, style, shadow }: { call: Call; style: React.CSSPropert
   const brightId = call.bright === 'me' ? call.ownerId : call.otherId
   return (
     <div ref={box} className="absolute overflow-hidden" style={style}>
-      <div ref={inner} className="relative" style={{ transform: `translateY(${shift}px)`, textShadow: shadow ? '0 1px 4px rgb(0 0 0 / 0.55)' : undefined }}>
+      <div ref={inner} className="relative" style={{ transform: `translateY(${shift}px)`, textShadow: subtle ? '0 1px 3px rgb(0 0 0 / 0.6)' : undefined }}>
         {call.lines.map((l, i) => {
           const bright = l.speakerId === brightId
           const prev = i > 0 ? call.lines[i - 1].speakerId === brightId : null
-          const mt = prev === null ? 0 : prev && !bright ? 8 : !prev && bright ? 16 : 10
+          const mt = prev === null ? 0 : subtle ? 6 : prev && !bright ? 8 : !prev && bright ? 16 : 10
           return (
             <p
               key={l.id}
-              className={`whitespace-pre-wrap break-words text-[17px] font-bold ${bright ? 'pl-[15px] text-right leading-[23px] text-white' : 'leading-[39px] text-white/[0.74]'}`}
+              className={`whitespace-pre-wrap break-words ${
+                subtle
+                  ? `text-[14.5px] font-semibold leading-[19px] ${bright ? 'text-white' : 'text-white/[0.78]'}`
+                  : `text-[17px] font-bold ${bright ? 'pl-[15px] text-right leading-[23px] text-white' : 'leading-[39px] text-white/[0.74]'}`
+              }`}
               style={{ marginTop: mt }}
             >
               {l.text}
@@ -141,7 +147,8 @@ function VideoCall({ call, other, h }: { call: Call; other?: Character; h: numbe
         ))}
         <CallButton size={51.5} red label="End" labelClass="mt-[5px] text-[13px] leading-[16px]" offBg={VIDEO_BTN}><FtIcons.close s={24} /></CallButton>
       </div>
-      <Captions call={call} shadow style={{ left: 22, right: 22, top: 222, height: h - 222 - 41 - pipH - 14 }} />
+      {/* beside the small window, above the shutter button */}
+      <Captions call={call} subtle style={{ left: 18, right: 12 + 147 + 14, bottom: 33 + 50 + 14, height: 150 }} />
       <div className="absolute right-[12px] overflow-hidden rounded-[17px]" style={{ bottom: 41, width: 147, height: pipH, background: '#2a2a2c' }}>
         {self && <img src={self} alt="" className="h-full w-full object-cover" />}
         <span className="absolute bottom-[6px] left-[9px] flex h-[30px] w-[30px] items-center justify-center rounded-full bg-black/30"><FtIcons.effects s={18} /></span>
