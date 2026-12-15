@@ -1,18 +1,36 @@
-import BatchApp from './apps/batch'
+import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router'
 import { appOfPath, useMode } from './lib/appearance'
 import Loading from './screens/Loading'
 import Home from './screens/Home'
 import { APPS } from './apps/registry'
 import Placeholder from './apps/Placeholder'
-import SettingsApp from './apps/settings'
-import DraftingApp from './apps/drafting'
-import MessagesApp from './apps/messages'
-import InstagramApp from './apps/instagram'
-import FaceTimeApp from './apps/facetime'
-import TikTokApp from './apps/tiktok'
-import BeRealApp from './apps/bereal'
-import LockscreenApp from './apps/lockscreen'
+
+// Each app is loaded the first time it is opened (and fetched in the background after START),
+// so the first screen comes up quickly.
+const load = {
+  batch: () => import('./apps/batch'),
+  settings: () => import('./apps/settings'),
+  drafting: () => import('./apps/drafting'),
+  messages: () => import('./apps/messages'),
+  instagram: () => import('./apps/instagram'),
+  facetime: () => import('./apps/facetime'),
+  tiktok: () => import('./apps/tiktok'),
+  bereal: () => import('./apps/bereal'),
+  lockscreen: () => import('./apps/lockscreen'),
+}
+const BatchApp = lazy(load.batch)
+const SettingsApp = lazy(load.settings)
+const DraftingApp = lazy(load.drafting)
+const MessagesApp = lazy(load.messages)
+const InstagramApp = lazy(load.instagram)
+const FaceTimeApp = lazy(load.facetime)
+const TikTokApp = lazy(load.tiktok)
+const BeRealApp = lazy(load.bereal)
+const LockscreenApp = lazy(load.lockscreen)
+
+/** Fetch every app in the background (called once the splash is done). */
+export const preloadApps = () => Object.values(load).forEach((f) => f().catch(() => undefined))
 
 export default function App() {
   const app = appOfPath(useLocation().pathname)
@@ -23,6 +41,7 @@ export default function App() {
       {/* iOS draws the status bar in white over the app (black-translucent), so keep a dark band under it
           on every app page; the launcher keeps its wallpaper showing through */}
       {themed && <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-[70] h-[env(safe-area-inset-top)] bg-black" />}
+      <Suspense fallback={<div className="h-full bg-[var(--ui-bg)]" />}>
       <Routes>
         <Route path="/" element={<Loading />} />
         <Route path="/home" element={<Home />} />
@@ -40,6 +59,7 @@ export default function App() {
         ))}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </Suspense>
     </div>
   )
 }

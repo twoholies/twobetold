@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import splash from '../assets/splash.webp'
 import { initStorage } from '../lib/storage'
+import { preloadApps } from '../App'
 
 const MIN_DURATION = 1600
 
@@ -24,7 +25,7 @@ export default function Loading() {
       const p = Math.min(100, ((t - start) / MIN_DURATION) * 100)
       setProgress((prev) => Math.max(prev, p >= 100 ? 99 : p))
       if (p < 100) raf = requestAnimationFrame(tick)
-      else assets.then(() => !cancelled && setProgress(100))
+      else assets.then(() => { if (cancelled) return; setProgress(100); preloadApps() })
     }
     raf = requestAnimationFrame(tick)
     return () => {

@@ -1,4 +1,8 @@
-import JSZip from 'jszip'
+import type JSZip from 'jszip'
+
+// JSZip is loaded only when a backup is made or restored.
+const newZip = async () => new (await import('jszip')).default()
+const loadZip = async (f: Blob) => (await import('jszip')).default.loadAsync(f)
 import { db, DATA_TABLES, setMeta, type Asset, type UserFont } from './schema'
 import { loadUserFonts } from '../lib/fonts'
 
@@ -17,7 +21,7 @@ type Manifest = {
 }
 
 export async function exportBackup(): Promise<{ blob: Blob; filename: string }> {
-  const zip = new JSZip()
+  const zip = await newZip()
   const tables: Record<string, unknown[]> = {}
   for (const name of DATA_TABLES) {
     // lastBackupAt is about this device, not the data
@@ -60,7 +64,7 @@ export async function markBackedUp() {
 export async function readBackup(file: Blob) {
   let zip: JSZip
   try {
-    zip = await JSZip.loadAsync(file)
+    zip = await loadZip(file)
   } catch {
     throw new Error('This file is not a two be told\' backup (.zip).')
   }
