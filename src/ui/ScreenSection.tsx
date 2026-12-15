@@ -1,3 +1,4 @@
+import { useDateTime } from '../lib/datetime'
 import type { ScreenSettings } from '../db/schema'
 import { useDraft } from '../lib/useDraft'
 import { Field, Row, Section, Toggle } from './ios'
@@ -24,9 +25,10 @@ export function ScreenSection({ s, onChange, unread, footer, noDark, noTime }: {
   s: ScreenSettings; onChange: (c: Partial<ScreenSettings>) => void; unread?: boolean; footer?: string; noDark?: boolean; noTime?: boolean
 }) {
   const [time, setTime] = useDraft(s.time, (v) => onChange({ time: v }))
+  const dt = useDateTime()
   return (
     <Section header="Screen" footer={footer ?? 'Used for the status bar in the preview and in exported screenshots.'}>
-      {!noTime && <Field label="Time" value={time} onChange={setTime} placeholder="9:41" />}
+      {!noTime && (dt.auto ? <Row label="Time" detail={`Automatic · ${dt.time(s.time)}`} to="/settings" /> : <Field label="Time" value={time} onChange={setTime} placeholder="9:41" />)}
       <div className="flex min-h-[50px] items-center gap-3 px-4">
         <span className="w-[104px] shrink-0 text-[17px]">Battery</span>
         <input type="range" min={1} max={100} value={s.battery} onChange={(e) => onChange({ battery: Number(e.target.value) })} className="flex-1 accent-[#34c759]" />

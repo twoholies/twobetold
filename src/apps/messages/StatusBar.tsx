@@ -1,8 +1,10 @@
 import type { ScreenSettings } from '../../db/schema'
 import { SystemIcons } from './Media'
+import { useDateTime } from '../../lib/datetime'
 
 /** Fake iOS 26 status bar (used in the preview and exported screenshots). */
-export default function StatusBar({ s, color }: { s: ScreenSettings; color: string }) {
+export default function StatusBar({ s, color, fixedText }: { s: ScreenSettings; color: string; fixedText?: boolean }) {
+  const dt = useDateTime()
   const level = Math.max(0, Math.min(100, s.battery))
   const low = level <= 20 && !s.charging
   const light = color === '#ffffff'
@@ -10,7 +12,7 @@ export default function StatusBar({ s, color }: { s: ScreenSettings; color: stri
   return (
     <div className="flex h-[50px] items-center justify-between pl-[30px] pr-[28px] pt-[2px]" style={{ color }}>
       <span className="flex min-w-[72px] items-center justify-center gap-[4px] text-[17px] font-semibold tracking-tight">
-        {s.time}
+        {fixedText ? s.time : dt.time(s.time)}
         {s.statusIcon === 'moon' && <span className="scale-[1.35]">{SystemIcons.moon(color)}</span>}
         {s.statusIcon === 'location' && <span className="scale-[1.3]">{SystemIcons.location(color)}</span>}
       </span>

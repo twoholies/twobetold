@@ -1,3 +1,4 @@
+import { useDateTime } from '../../lib/datetime'
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { Character, LockNotif, LockScreen } from '../../db/schema'
 import { useAsset, useAssetUrl } from '../../lib/useAssetUrl'
@@ -299,14 +300,15 @@ function ClassicClock({ text, w }: { text: string; w: number }) {
 
 function ClassicTop({ l, w }: { l: LockScreen; w: number }) {
   const k = w / 402
+  const dt = useDateTime()
   const wx = l.weather ?? { temp: '72', condition: 'Partly Cloudy', high: '88', low: '64' }
   return (
     <>
       <div className="absolute inset-x-0 top-[82px] flex items-center justify-center gap-[6px] text-[20.5px] font-semibold leading-[28px] text-white/95">
-        <span>{l.date}</span>
+        <span>{dt.date(l.date)}</span>
         {l.worldClock?.trim() && <><span className="opacity-90">{GlobeIcon}</span><span>{l.worldClock}</span></>}
       </div>
-      <ClassicClock text={l.clock} w={w} />
+      <ClassicClock text={dt.time(l.clock)} w={w} />
       {l.widgets && (
         <>
           <div className="absolute text-[15.5px] font-medium leading-[18px] text-white/90" style={{ left: 38 * k, top: 220 }}>
@@ -409,19 +411,20 @@ function LockScreenView({ l, chars }: { l: LockScreen; chars: Character[] }) {
   const dim = wall.bright ? 'rgb(70 70 70 / 0.72)' : 'rgb(255 255 255 / 0.6)'
   const k = w / 393
   const classic = l.clockStyle === 'classic'
+  const dt = useDateTime()
 
   return (
     <WallCtx.Provider value={wall}>
       <div data-lock-root="" className="relative overflow-hidden bg-black" style={{ width: w, height: h, fontFamily: '-apple-system, "SF Pro Text", Inter, system-ui, sans-serif' }}>
         {url ? <img src={url} alt="" draggable={false} className="absolute inset-0 h-full w-full object-cover" /> : <div className="absolute inset-0" style={{ background: FALLBACK }} />}
-        <div className="absolute inset-x-0 top-0 z-10"><StatusBar s={{ ...l.screen, time: l.carrier, statusIcon: 'none' }} color="#ffffff" /></div>
+        <div className="absolute inset-x-0 top-0 z-10"><StatusBar s={{ ...l.screen, time: l.carrier, statusIcon: 'none' }} color="#ffffff" fixedText /></div>
         <div className="absolute z-10 h-[1.6px] w-[45px] rounded-full bg-white/45" style={{ right: 47 * k, top: 47 }} />
         {classic ? (
           <ClassicTop l={l} w={w} />
         ) : (
           <>
-            <div className="absolute inset-x-0 top-[80px] text-center text-[22px] font-semibold leading-[28px]" style={{ color: 'rgb(238 238 238 / 0.8)' }}>{l.date}</div>
-            <Clock text={l.clock} glass={l.clockStyle === 'glass'} width={w} top={117 * k} />
+            <div className="absolute inset-x-0 top-[80px] text-center text-[22px] font-semibold leading-[28px]" style={{ color: 'rgb(238 238 238 / 0.8)' }}>{dt.date(l.date)}</div>
+            <Clock text={dt.time(l.clock)} glass={l.clockStyle === 'glass'} width={w} top={117 * k} />
           </>
         )}
 

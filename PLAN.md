@@ -283,6 +283,7 @@ public/
 - [x] Tiap layar tetap punya toggle Dark Mode sendiri; layar baru mengikuti mode app-nya
 - [x] Preview & export layar tidak ikut tema editor
 - [x] Preview chat (iMessage/Instagram/TikTok) bisa di-scroll: drag di layar atau slider Oldest–Newest; posisi disimpan per chat
+- [x] Settings → Date & Time: Automatic (jam & tanggal device, real-time, opsi 24-Hour Time) atau Manual (diisi per layar); berlaku ke status bar & jam/tanggal lock screen
 
 ### Fase 5 — Integrasi (dilewati untuk sekarang)
 - [ ] Hitung kata per chapter & story

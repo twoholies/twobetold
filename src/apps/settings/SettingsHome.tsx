@@ -9,6 +9,7 @@ import { Glyph, Page, Row, Section, Toast, Toggle } from '../../ui/ios'
 import { useBackupActions } from './useBackupActions'
 import { setGlobalMode, useMode } from '../../lib/appearance'
 import { Segmented } from '../../ui/sheets'
+import { clockText, dateText, set24h, setTimeMode, useDateTime } from '../../lib/datetime'
 
 const I = {
   backup: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 15V3M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" /></svg>,
@@ -21,6 +22,7 @@ export default function SettingsHome() {
   const { busy, toast, flash, backUp, restore } = useBackupActions()
   const reminder = useBackupReminder()
   const mode = useMode()
+  const dt = useDateTime()
   const counts = useLiveQuery(async () => ({
     projects: await db.projects.count(),
     characters: await db.characters.count(),
@@ -70,6 +72,18 @@ export default function SettingsHome() {
           <Segmented options={[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} value={mode} onChange={(v) => setGlobalMode(v)} />
         </div>
         <Row icon={<Glyph bg="#4d0c12">{I.grid}</Glyph>} label="Home Screen Icons" to="/settings/icons" />
+      </Section>
+
+      <Section
+        header="Date & Time"
+        footer={dt.auto
+          ? `Every phone screen shows this device's current time and date (now ${clockText()}, ${dateText()}): status bars, lock screen clocks and dates.`
+          : 'Each screen uses the time (and lock screen date) typed in its own editor.'}
+      >
+        <div className="px-4 py-2.5">
+          <Segmented options={[{ value: 'auto', label: 'Automatic' }, { value: 'manual', label: 'Manual' }]} value={dt.auto ? 'auto' : 'manual'} onChange={(v) => setTimeMode(v)} />
+        </div>
+        {dt.auto && <Row label="24-Hour Time" right={<Toggle checked={dt.h24} onChange={set24h} />} />}
       </Section>
 
       <Section

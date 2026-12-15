@@ -1,3 +1,4 @@
+import { shownTime } from '../../lib/datetime'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ChatScrollProvider, ScrollBar, useChatScroll } from './chatScroll'
 import { Link, useNavigate, useParams } from 'react-router'
@@ -521,7 +522,7 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
           {
             label: 'Time Divider',
             onClick: () => {
-              const v = askTime('Time divider (use | for a second line, e.g. iMessage | Today 09.41)', `Today ${chat.screen.time}`)
+              const v = askTime('Time divider (use | for a second line, e.g. iMessage | Today 09.41)', `Today ${shownTime(chat.screen.time)}`)
               if (v) add({ kind: 'timestamp', senderId: '', text: v })
             },
           },
@@ -578,7 +579,7 @@ function Preview({ chat, messages, ctx, wallpaperUrl, onClose }: { chat: Chat; m
   const { w, h } = DEVICES[chat.screen.device ?? 'pro']
   const sc = useChatScroll(chat)
   return (
-    <PhonePreview w={w} h={h} filename={`${chatTitle(chat, ctx.chars)} ${chat.screen.time.replace(/\W/g, '.')}.png`} onClose={onClose} footer={<ScrollBar {...sc} />}>
+    <PhonePreview w={w} h={h} filename={`${chatTitle(chat, ctx.chars)} ${shownTime(chat.screen.time).replace(/\W/g, '.')}.png`} onClose={onClose} footer={<ScrollBar {...sc} />}>
       <ChatScrollProvider value={sc.ctx}>
         <PhoneFrame chat={chat} chars={ctx.chars} t={ctx.t} wallpaperUrl={wallpaperUrl}>
           <MessageList messages={messages} ctx={ctx} />
@@ -593,7 +594,7 @@ function DmPreview({ chat, messages, ctx, tt, onClose }: { chat: Chat; messages:
   const name = ctx.people.user(chat.participantIds[0]).username
   const sc = useChatScroll(chat)
   return (
-    <PhonePreview w={w} h={h} filename={`DM ${chat.isGroup ? chat.groupName || 'group' : name} ${chat.screen.time.replace(/\W/g, '.')}.png`} onClose={onClose} footer={<ScrollBar {...sc} />}>
+    <PhonePreview w={w} h={h} filename={`DM ${chat.isGroup ? chat.groupName || 'group' : name} ${shownTime(chat.screen.time).replace(/\W/g, '.')}.png`} onClose={onClose} footer={<ScrollBar {...sc} />}>
       <ChatScrollProvider value={sc.ctx}>
         {tt ? <TtDmFrame ctx={ctx}><TtDmList messages={messages} ctx={ctx} /></TtDmFrame> : <DmFrame ctx={ctx}><DmList messages={messages} ctx={ctx} /></DmFrame>}
       </ChatScrollProvider>

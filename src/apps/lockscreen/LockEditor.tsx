@@ -1,3 +1,4 @@
+import { useDateTime } from '../../lib/datetime'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -35,6 +36,7 @@ function Form({ l, chars }: { l: LockScreen; chars: Character[] }) {
   const [carrier, setCarrier] = draft('carrier')
   const [date, setDate] = draft('date')
   const [clock, setClock] = draft('clock')
+  const dt = useDateTime()
   const [typed, setTyped] = draft('draft')
   const [deviceName, setDeviceName] = draft('deviceName')
   const [temp, setTemp] = draft('temp')
@@ -117,9 +119,9 @@ function Form({ l, chars }: { l: LockScreen; chars: Character[] }) {
 
       {!banner && <Section header="Clock" footer={classic ? "World Clock shows after the date with a globe, e.g. “SFO 9:41 AM”. Carrier empty = none." : "The tall clock draws digits 0–9 and “:”."}>
         <Field label="Carrier" value={carrier} onChange={setCarrier} placeholder="none" />
-        <Field label="Date" value={date} onChange={setDate} placeholder="Apr 1" />
+        {dt.auto ? <Row label="Date" detail={`Automatic · ${dt.date(l.date)}`} to="/settings" /> : <Field label="Date" value={date} onChange={setDate} placeholder="Apr 1" />}
         {classic && <Field label="World Clock" value={world} onChange={setWorld} placeholder="none" />}
-        <Field label="Time" value={clock} onChange={setClock} placeholder="9:41" inputMode="numeric" />
+        {dt.auto ? <Row label="Time" detail={`Automatic · ${dt.time(l.clock)}`} to="/settings" /> : <Field label="Time" value={clock} onChange={setClock} placeholder="9:41" inputMode="numeric" />}
         <Choice label="Style" value={l.clockStyle} options={[['classic', 'Classic'], ['glass', 'Tall Glass'], ['white', 'Tall White']] as const} onChange={(v) => set({ clockStyle: v })} />
       </Section>}
 
