@@ -1,5 +1,5 @@
-import { lazy, Suspense } from 'react'
-import { Navigate, Route, Routes, useLocation } from 'react-router'
+import { lazy, Suspense, useEffect, useRef } from 'react'
+import { Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router'
 import { appOfPath, useMode } from './lib/appearance'
 import Loading from './screens/Loading'
 import Home from './screens/Home'
@@ -33,7 +33,15 @@ const LockscreenApp = lazy(load.lockscreen)
 export const preloadApps = () => Object.values(load).forEach((f) => f().catch(() => undefined))
 
 export default function App() {
-  const app = appOfPath(useLocation().pathname)
+  const { pathname } = useLocation()
+  const app = appOfPath(pathname)
+  const navType = useNavigationType()
+  // iOS-like page transitions: opening an app zooms in from Home, a new page slides in from the right,
+  // going back slides in from the left. The animation leaves no transform behind (fixed overlays stay put).
+  const prev = useRef(pathname)
+  const fromHome = ['', 'home'].includes(appOfPath(prev.current)) && prev.current !== pathname
+  useEffect(() => { prev.current = pathname }, [pathname])
+  const anim = ['', 'home'].includes(app) ? 'page-fade' : fromHome ? 'page-open' : navType === 'POP' ? 'page-back' : 'page-push'
   const mode = useMode(['', 'home'].includes(app) ? undefined : app)
   const themed = !['', 'home'].includes(app)
   return (
@@ -42,6 +50,7 @@ export default function App() {
           on every app page; the launcher keeps its wallpaper showing through */}
       {themed && <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-[70] h-[env(safe-area-inset-top)] bg-black" />}
       <Suspense fallback={<div className="h-full bg-[var(--ui-bg)]" />}>
+      <div key={pathname} className={`h-full ${anim}`}>
       <Routes>
         <Route path="/" element={<Loading />} />
         <Route path="/home" element={<Home />} />
@@ -59,6 +68,7 @@ export default function App() {
         ))}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </div>
       </Suspense>
     </div>
   )

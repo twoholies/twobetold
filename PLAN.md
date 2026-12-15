@@ -294,7 +294,8 @@ public/
 
 ### Fase 6 — Polish
 - [ ] Uji menyeluruh di iPhone (Safari & mode Home Screen), safe area, keyboard
-- [ ] Light/dark, animasi transisi ala iOS, pengingat backup
+- [x] Light/dark, animasi transisi ala iOS (buka app: zoom, halaman baru: geser dari kanan, kembali: dari kiri), pengingat backup
+- [x] Loading lebih cepat: tiap app dimuat saat dibuka; Batch Export bisa diurutkan ulang
 
 **→ Rilis versi pertama**
 
