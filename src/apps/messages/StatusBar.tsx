@@ -23,10 +23,8 @@ export default function StatusBar({ s, color }: { s: ScreenSettings; color: stri
         </svg>
         {!s.wifi && s.cellular && <span className="text-[15px] font-semibold tracking-tight">{s.cellular}</span>}
         {s.wifi && (
-          <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor">
-            <path d="M8 2.3c2.4 0 4.6.9 6.3 2.5l1.2-1.2A10.6 10.6 0 0 0 8 .6 10.6 10.6 0 0 0 .5 3.6l1.2 1.2A8.9 8.9 0 0 1 8 2.3z" />
-            <path d="M8 5.6c1.5 0 2.9.6 3.9 1.5l1.2-1.2A7.3 7.3 0 0 0 8 3.9 7.3 7.3 0 0 0 2.9 5.9l1.2 1.2c1-.9 2.4-1.5 3.9-1.5z" />
-            <path d="M8 8.9c.6 0 1.2.2 1.6.6L8 11.2 6.4 9.5c.4-.4 1-.6 1.6-.6z" />
+          <svg width="17" height="12" viewBox="-243 -343 486 343" fill="currentColor" stroke="currentColor" strokeWidth="28" strokeLinejoin="round">
+            <path d="M-222.5 -242.3A329.0 329.0 0 0 1 222.5 -242.3L175.1 -194.9A262.0 262.0 0 0 0 -175.1 -194.9ZM-141.1 -160.9A214.0 214.0 0 0 1 141.1 -160.9L97.1 -116.9A152.0 152.0 0 0 0 -97.1 -116.9ZM-52.2 -72.0A89.0 89.0 0 0 1 52.2 -72.0L0 -19.8Z" />
           </svg>
         )}
         {/* battery: iOS 26 draws the level as a fill with the number on top */}
