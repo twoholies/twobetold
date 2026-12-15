@@ -1,3 +1,4 @@
+import { useShaped } from '../../ui/shape'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useChatColumn } from '../messages/chatScroll'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -332,7 +333,7 @@ const COMPOSER = 44 + 8 + 34
 /** A complete DM screen for preview / export. */
 export function DmFrame({ ctx, children }: { ctx: DmCtx; children: ReactNode }) {
   const { t, chat } = ctx
-  const { w, h } = DEVICES[chat.screen.device ?? 'pro']
+  const { w, h } = useShaped(DEVICES[chat.screen.device ?? 'pro'])
   const { inner, top, handlers, dragStyle } = useChatColumn(chat, HEADER, h - COMPOSER - 12)
   return (
     <div className="relative overflow-hidden" {...handlers} style={{ width: w, height: h, background: t.bg, color: t.text, fontFamily: 'var(--font-sans)', ...dragStyle }}>

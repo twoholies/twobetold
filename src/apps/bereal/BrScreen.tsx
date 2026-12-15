@@ -1,3 +1,4 @@
+import { useShaped } from '../../ui/shape'
 import type { BrPost } from '../../db/schema'
 import { DEVICES } from '../messages/PhoneScreen'
 import StatusBar from '../messages/StatusBar'
@@ -67,7 +68,7 @@ function Pills({ b, h, font, icon, gap }: { b: BrPost; h: number; font: number; 
 }
 
 function ComposeScreen({ b }: { b: BrPost }) {
-  const { w, h } = DEVICES[b.screen.device ?? 'pro']
+  const { w, h } = useShaped(DEVICES[b.screen.device ?? 'pro'])
   const cardTop = 159
   const cardH = Math.round(w * (4 / 3) * 0.985)
   return (
@@ -94,7 +95,7 @@ function ComposeScreen({ b }: { b: BrPost }) {
 
 /** A BeReal as a picture: the back photo with the selfie in the corner. */
 function PhotoLayout({ b }: { b: BrPost }) {
-  const { w, h } = brSize(b)
+  const { w, h } = useShaped(brSize(b))
   return (
     <div className="relative overflow-hidden bg-[#1a1a1a] text-white" style={{ width: w, height: h, fontFamily: 'var(--font-sans)' }}>
       <Photo assetId={b.backAssetId} className="absolute inset-0 h-full w-full" dark />

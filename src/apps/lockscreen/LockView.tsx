@@ -1,3 +1,4 @@
+import { useShaped } from '../../ui/shape'
 import { useDateTime } from '../../lib/datetime'
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { Character, LockNotif, LockScreen } from '../../db/schema'
@@ -368,7 +369,7 @@ export function LockView({ l, chars }: { l: LockScreen; chars: Character[] }) {
 
 /** A pop-up notification banner at the top of any screenshot (a chat, a feed, …). */
 function BannerView({ l, chars }: { l: LockScreen; chars: Character[] }) {
-  const { w, h } = useLockSize(l)
+  const { w, h } = useShaped(useLockSize(l))
   const chat = useLiveQuery(() => (l.bannerChatId ? db.chats.get(l.bannerChatId) : undefined), [l.bannerChatId])
   const url = useAssetUrl(chat ? undefined : l.bgAssetId)
   const blurred = useBlurred(url, w, h)
@@ -402,7 +403,7 @@ function BannerView({ l, chars }: { l: LockScreen; chars: Character[] }) {
 }
 
 function LockScreenView({ l, chars }: { l: LockScreen; chars: Character[] }) {
-  const { w, h } = lockSize(l)
+  const { w, h } = useShaped(lockSize(l))
   const url = useAssetUrl(l.bgAssetId)
   const blurred = useBlurred(url, w, h)
   const wall: Wall = { w, h, blur: url ? blurred?.src : undefined, bright: blurred?.bright ?? false }

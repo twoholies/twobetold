@@ -1,3 +1,4 @@
+import { useShaped } from '../../ui/shape'
 import { useMemo, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Character, type IgProfile, type ScreenSettings } from '../../db/schema'
@@ -115,7 +116,7 @@ export function TabBar({ t, me, active, badge }: { t: IgTheme; me?: IgUser; acti
 
 /** A full phone screen for preview / export. */
 export function IgPhone({ s, t, children, statusColor, homeColor }: { s: ScreenSettings; t: IgTheme; children: ReactNode; statusColor?: string; homeColor?: string }) {
-  const { w, h } = DEVICES[s.device ?? 'pro']
+  const { w, h } = useShaped(DEVICES[s.device ?? 'pro'])
   return (
     <div className="relative overflow-hidden" style={{ width: w, height: h, background: t.bg, color: t.text, fontFamily: 'var(--font-sans)' }}>
       {children}

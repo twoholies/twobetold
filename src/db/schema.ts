@@ -69,6 +69,17 @@ export interface LockNotif {
   text: string
   time: string // "now", "2m ago"
 }
+/** A finished image waiting in Batch Export. */
+export interface BatchItem {
+  id: string
+  filename: string
+  blob: Blob
+  w: number // pixels
+  h: number
+  app: string // route key, e.g. "messages"
+  createdAt: number
+}
+
 export interface LockScreen {
   id: string
   projectId: string
@@ -483,6 +494,7 @@ export class TwoBeToldDB extends Dexie {
   ttInboxes!: EntityTable<TtInbox, 'id'>
   brPosts!: EntityTable<BrPost, 'id'>
   lockScreens!: EntityTable<LockScreen, 'id'>
+  batch!: EntityTable<BatchItem, 'id'>
   assets!: EntityTable<Asset, 'id'>
   appIcons!: EntityTable<AppIconOverride, 'appKey'>
   meta!: EntityTable<MetaEntry, 'key'>
@@ -545,6 +557,10 @@ export class TwoBeToldDB extends Dexie {
     })
     this.version(9).stores({
       lockScreens: 'id, projectId, updatedAt',
+    })
+    // v10: images waiting in Batch Export (not part of backups)
+    this.version(10).stores({
+      batch: 'id, createdAt',
     })
   }
 }

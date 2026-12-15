@@ -284,6 +284,8 @@ public/
 - [x] Preview & export layar tidak ikut tema editor
 - [x] Preview chat (iMessage/Instagram/TikTok) bisa di-scroll: drag di layar atau slider Oldest–Newest; posisi disimpan per chat
 - [x] Settings → Date & Time: Automatic (jam & tanggal device, real-time, opsi 24-Hour Time) atau Manual (diisi per layar); berlaku ke status bar & jam/tanggal lock screen
+- [x] Ekspor kualitas terbaik (hingga 4×, di bawah batas kanvas Safari) + ukuran 4:5 / Screen / 1:1 (layar tersusun ulang sesuai ukuran)
+- [x] Batch Export: tombol + Add to Batch di setiap preview semua app; Save All (share sheet → Photos) atau Download ZIP
 
 ### Fase 5 — Integrasi (dilewati untuk sekarang)
 - [ ] Hitung kata per chapter & story

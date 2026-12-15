@@ -1,3 +1,4 @@
+import BatchApp from './apps/batch'
 import { Navigate, Route, Routes, useLocation } from 'react-router'
 import { appOfPath, useMode } from './lib/appearance'
 import Loading from './screens/Loading'
@@ -33,7 +34,8 @@ export default function App() {
         <Route path="/tiktok/*" element={<TikTokApp />} />
         <Route path="/bereal/*" element={<BeRealApp />} />
         <Route path="/lockscreen/*" element={<LockscreenApp />} />
-        {APPS.filter((a) => !['settings', 'drafting', 'messages', 'instagram', 'facetime', 'tiktok', 'bereal', 'lockscreen'].includes(a.key)).map((app) => (
+        <Route path="/batch/*" element={<BatchApp />} />
+        {APPS.filter((a) => !['settings', 'drafting', 'messages', 'instagram', 'facetime', 'tiktok', 'bereal', 'lockscreen', 'batch'].includes(a.key)).map((app) => (
           <Route key={app.key} path={`/${app.key}/*`} element={<Placeholder app={app} />} />
         ))}
         <Route path="*" element={<Navigate to="/" replace />} />

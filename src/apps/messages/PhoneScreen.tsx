@@ -1,3 +1,4 @@
+import { useShaped } from '../../ui/shape'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { Character, Chat } from '../../db/schema'
 import Avatar from '../../ui/Avatar'
@@ -176,7 +177,7 @@ const COMPOSER_SPACE = 88
 export function PhoneFrame({ chat, chars, t, wallpaperUrl, children }: {
   chat: Chat; chars: Map<string, Character>; t: Theme; wallpaperUrl?: string; children: ReactNode
 }) {
-  const { w: W, h: H } = DEVICES[chat.screen.device ?? 'pro']
+  const { w: W, h: H } = useShaped(DEVICES[chat.screen.device ?? 'pro'])
   // A short chat starts under the header; a long one shows its newest messages (or the part scrolled to) and runs under the header.
   const { inner, top, handlers, dragStyle } = useChatColumn(chat, HEADER_SPACE, H - COMPOSER_SPACE)
   return (

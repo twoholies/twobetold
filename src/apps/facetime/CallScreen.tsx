@@ -1,3 +1,4 @@
+import { useShaped } from '../../ui/shape'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { Call, Character } from '../../db/schema'
 import { useAssetUrl } from '../../lib/useAssetUrl'
@@ -164,7 +165,7 @@ function VideoCall({ call, other, h }: { call: Call; other?: Character; h: numbe
 
 /** A complete call screen for preview / export. */
 export function CallPhone({ call, other }: { call: Call; other?: Character }) {
-  const { w, h } = callSize(call)
+  const { w, h } = useShaped(callSize(call))
   const video = call.kind === 'video'
   return (
     <div className="relative overflow-hidden" style={{ width: w, height: h, background: video ? '#000' : VOICE_BG, color: '#fff', fontFamily: 'var(--font-sans)' }}>
