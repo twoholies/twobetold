@@ -76,6 +76,15 @@ const TikTokIcon = (
   </svg>
 )
 
+// Original art: a black tile with a big photo frame and a small selfie frame in its corner.
+const BeRealIcon = (
+  <svg viewBox="0 0 60 60" className="h-full w-full">
+    <rect width="60" height="60" fill="#000" />
+    <rect x="15" y="12" width="30" height="38" rx="6" fill="none" stroke="#fff" strokeWidth="3" />
+    <rect x="11" y="9" width="13" height="17" rx="3.5" fill="#fff" stroke="#000" strokeWidth="2" />
+  </svg>
+)
+
 const SettingsIcon = (
   <svg viewBox="0 0 60 60" className="h-full w-full">
     <defs>
@@ -100,6 +109,7 @@ export const APPS: AppDef[] = [
   { key: 'messages', name: 'Messages', description: 'Chat simulator', icon: MessagesIcon },
   { key: 'instagram', name: 'Instagram', description: 'Profiles, posts, stories & DMs', icon: InstagramIcon },
   { key: 'tiktok', name: 'TikTok', description: 'For You, profiles, LIVE & DMs', icon: TikTokIcon },
+  { key: 'bereal', name: 'BeReal', description: 'Dual-camera photos', icon: BeRealIcon },
   { key: 'facetime', name: 'FaceTime', description: 'Voice & video calls with subtitles', icon: FaceTimeIcon },
   { key: 'drafting', name: 'Drafting Kit', description: 'Write your story', icon: DraftingIcon },
   { key: 'settings', name: 'Settings', description: 'Backup & preferences', icon: SettingsIcon },

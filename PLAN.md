@@ -261,6 +261,13 @@ public/
 - [x] DM: editor yang sama dengan Messages, gelembung biru/abu, avatar di kedua sisi, intro profil
 - [x] LIVE: penonton, likes, Follow, komentar, joined, gift, hati melayang, tampilan host vs penonton
 
+### Fase 4e — BeReal
+- [x] App BeReal (ikon orisinal) dengan pemilih story
+- [x] Layar posting: judul, caption, kartu foto + selfie, tombol X, pill Audience/Location/Music, SEND
+- [x] Foto 3:4 dengan pill (Everyone/My Friends, lokasi, musik)
+- [x] Foto 4:5 dengan teks logo putih, dan foto 3:4 dengan logo samar (teks bisa diubah)
+- [x] Foto utama + selfie bisa ditukar
+
 ### Fase 5 — Integrasi (dilewati untuk sekarang)
 - [ ] Hitung kata per chapter & story
 - [ ] Hubungkan chat Messages ke chapter

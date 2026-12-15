@@ -58,6 +58,24 @@ export interface DialogueLine {
 }
 
 /* ---------- Messages simulator ---------- */
+/* ---------- BeReal ---------- */
+export interface BrPost {
+  id: string
+  projectId: string
+  authorId: string
+  layout: 'compose' | 'buttons' | 'logo' | 'logoSoft'
+  backAssetId?: string // main (back camera) photo
+  frontAssetId?: string // the small selfie
+  caption: string
+  audience: 'friends' | 'everyone'
+  location: string // '' = Off
+  music: boolean
+  wordmark: string // "BeReal."
+  screen: ScreenSettings
+  createdAt: number
+  updatedAt: number
+}
+
 /* ---------- TikTok ---------- */
 export interface TtProfile {
   id: string
@@ -422,6 +440,7 @@ export class TwoBeToldDB extends Dexie {
   ttVideos!: EntityTable<TtVideo, 'id'>
   ttLives!: EntityTable<TtLive, 'id'>
   ttInboxes!: EntityTable<TtInbox, 'id'>
+  brPosts!: EntityTable<BrPost, 'id'>
   assets!: EntityTable<Asset, 'id'>
   appIcons!: EntityTable<AppIconOverride, 'appKey'>
   meta!: EntityTable<MetaEntry, 'key'>
@@ -478,6 +497,10 @@ export class TwoBeToldDB extends Dexie {
       ttLives: 'id, projectId, updatedAt',
       ttInboxes: 'id, projectId, updatedAt',
     })
+    // v8: BeReal
+    this.version(8).stores({
+      brPosts: 'id, projectId, updatedAt',
+    })
   }
 }
 
@@ -486,7 +509,7 @@ export const db = new TwoBeToldDB()
 /** Tables in backup order. Assets are handled separately (binary). */
 export const DATA_TABLES = [
   'projects', 'characters', 'chapters', 'beats', 'dialogue',
-  'chats', 'messages', 'igProfiles', 'igPosts', 'igStories', 'igScreens', 'igLives', 'calls', 'ttProfiles', 'ttVideos', 'ttLives', 'ttInboxes', 'appIcons', 'meta',
+  'chats', 'messages', 'igProfiles', 'igPosts', 'igStories', 'igScreens', 'igLives', 'calls', 'ttProfiles', 'ttVideos', 'ttLives', 'ttInboxes', 'brPosts', 'appIcons', 'meta',
 ] as const
 
 export const newId = () => crypto.randomUUID()
