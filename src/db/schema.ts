@@ -58,6 +58,32 @@ export interface DialogueLine {
 }
 
 /* ---------- Messages simulator ---------- */
+/** One subtitle line in a call. */
+export interface CallLine {
+  id: string
+  speakerId?: string
+  text: string
+}
+/** A FaceTime voice or video call screen. */
+export interface Call {
+  id: string
+  projectId: string
+  kind: 'voice' | 'video'
+  ownerId: string // whose phone
+  otherId?: string // who they're talking to
+  name?: string // shown name (defaults to the character's contact name)
+  status: string // voice: the timer ("00:20"); video: "FaceTime Video"
+  remoteAssetId?: string // video: their camera
+  selfAssetId?: string // video: your own camera (small window)
+  speaker: boolean
+  camera: boolean
+  mute: boolean
+  bright: 'them' | 'me' // whose subtitles are white (the other side is dimmed)
+  lines: CallLine[]
+  screen: ScreenSettings
+  createdAt: number
+  updatedAt: number
+}
 export interface ScreenSettings {
   time: string // status bar clock, e.g. "9:41"
   battery: number // 0–100
@@ -263,6 +289,7 @@ export class TwoBeToldDB extends Dexie {
   igPosts!: EntityTable<IgPost, 'id'>
   igStories!: EntityTable<IgStory, 'id'>
   igScreens!: EntityTable<IgScreen, 'id'>
+  calls!: EntityTable<Call, 'id'>
   assets!: EntityTable<Asset, 'id'>
   appIcons!: EntityTable<AppIconOverride, 'appKey'>
   meta!: EntityTable<MetaEntry, 'key'>
@@ -304,6 +331,10 @@ export class TwoBeToldDB extends Dexie {
     this.version(4).stores({
       igScreens: 'id, projectId, updatedAt',
     })
+    // v5: FaceTime calls
+    this.version(5).stores({
+      calls: 'id, projectId, updatedAt',
+    })
   }
 }
 
@@ -312,7 +343,7 @@ export const db = new TwoBeToldDB()
 /** Tables in backup order. Assets are handled separately (binary). */
 export const DATA_TABLES = [
   'projects', 'characters', 'chapters', 'beats', 'dialogue',
-  'chats', 'messages', 'igProfiles', 'igPosts', 'igStories', 'igScreens', 'appIcons', 'meta',
+  'chats', 'messages', 'igProfiles', 'igPosts', 'igStories', 'igScreens', 'calls', 'appIcons', 'meta',
 ] as const
 
 export const newId = () => crypto.randomUUID()

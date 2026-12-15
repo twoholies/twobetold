@@ -20,8 +20,8 @@ function Choice<T extends string | number>({ label, value, options, onChange }: 
 }
 
 /** Status bar, appearance and screen size of a phone screenshot. */
-export function ScreenSection({ s, onChange, unread, footer }: {
-  s: ScreenSettings; onChange: (c: Partial<ScreenSettings>) => void; unread?: boolean; footer?: string
+export function ScreenSection({ s, onChange, unread, footer, noDark }: {
+  s: ScreenSettings; onChange: (c: Partial<ScreenSettings>) => void; unread?: boolean; footer?: string; noDark?: boolean
 }) {
   const [time, setTime] = useDraft(s.time, (v) => onChange({ time: v }))
   return (
@@ -51,7 +51,7 @@ export function ScreenSection({ s, onChange, unread, footer }: {
           />
         </div>
       )}
-      <Row label="Dark Mode" right={<Toggle checked={s.darkMode} onChange={(v) => onChange({ darkMode: v })} />} />
+      {!noDark && <Row label="Dark Mode" right={<Toggle checked={s.darkMode} onChange={(v) => onChange({ darkMode: v })} />} />}
       <Choice label="Screen Size" value={s.device ?? 'pro'} options={[['pro', 'iPhone Pro'], ['max', 'Pro Max']] as const} onChange={(v) => onChange({ device: v })} />
     </Section>
   )

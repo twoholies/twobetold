@@ -1,3 +1,4 @@
+import { callAssets } from './facetime'
 import { messageAssets } from './messages'
 import { instagramAssets } from './instagram'
 import { db, newId, type Asset, type Chapter, type Character, type Project } from './schema'
@@ -30,7 +31,11 @@ export async function createStory(title = 'Untitled Story') {
 
 export async function deleteStory(id: string) {
   const igAssets = await instagramAssets(id)
-  await db.transaction('rw', [db.projects, db.characters, db.chapters, db.beats, db.dialogue, db.assets, db.chats, db.messages, db.igProfiles, db.igPosts, db.igStories, db.igScreens], async () => {
+  await db.transaction('rw', [db.projects, db.characters, db.chapters, db.beats, db.dialogue, db.assets, db.chats, db.messages, db.igProfiles, db.igPosts, db.igStories, db.igScreens, db.calls], async () => {
+    // …its FaceTime calls
+    const calls = await db.calls.where({ projectId: id }).toArray()
+    await db.assets.bulkDelete(calls.flatMap(callAssets))
+    await db.calls.bulkDelete(calls.map((c) => c.id))
     // …and its Instagram profiles, posts and stories
     await db.assets.bulkDelete(igAssets)
     await db.igProfiles.where({ projectId: id }).delete()

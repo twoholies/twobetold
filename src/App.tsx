@@ -7,6 +7,7 @@ import SettingsApp from './apps/settings'
 import DraftingApp from './apps/drafting'
 import MessagesApp from './apps/messages'
 import InstagramApp from './apps/instagram'
+import FaceTimeApp from './apps/facetime'
 
 export default function App() {
   return (
@@ -18,7 +19,8 @@ export default function App() {
         <Route path="/drafting/*" element={<DraftingApp />} />
         <Route path="/messages/*" element={<MessagesApp />} />
         <Route path="/instagram/*" element={<InstagramApp />} />
-        {APPS.filter((a) => !['settings', 'drafting', 'messages', 'instagram'].includes(a.key)).map((app) => (
+        <Route path="/facetime/*" element={<FaceTimeApp />} />
+        {APPS.filter((a) => !['settings', 'drafting', 'messages', 'instagram', 'facetime'].includes(a.key)).map((app) => (
           <Route key={app.key} path={`/${app.key}/*`} element={<Placeholder app={app} />} />
         ))}
         <Route path="*" element={<Navigate to="/" replace />} />

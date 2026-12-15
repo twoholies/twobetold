@@ -244,6 +244,13 @@ public/
 - [x] Disesuaikan dengan screenshot asli: warna gelap #0b1014, bubble ungu #6a42ff, header DM (Active, ring/titik hijau), intro, story reaction/reply/mention, video
 - [x] Layar baru: Home Feed (baris story + post) dan Inbox DM (Notes, daftar percakapan, badge)
 
+### Fase 4c — FaceTime
+- [x] App FaceTime (ikon orisinal) dengan pemilih story: panggilan suara dan video, "di HP siapa" dan "bicara dengan siapa"
+- [x] Suara: latar abu gradasi, avatar + timer + nama, tombol Speaker/FaceTime/Mute/Add/Keypad/End, Dynamic Island dengan titik oranye
+- [x] Video: kamera lawan bicara penuh layar, jendela kecil kamera sendiri, tombol Speaker/Camera/Mute/Share/End, tombol potret, titik hijau
+- [x] Subtitle dialog dua karakter (satu putih rata kanan, satu redup rata kiri), urut ulang dengan drag, impor dari dialog chapter
+- [x] Export PNG 3x
+
 ### Fase 5 — Integrasi (dilewati untuk sekarang)
 - [ ] Hitung kata per chapter & story
 - [ ] Hubungkan chat Messages ke chapter

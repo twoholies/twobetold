@@ -50,6 +50,22 @@ const InstagramIcon = (
   </svg>
 )
 
+// Original art: a green tile with a phone handset and a small camera lens.
+const FaceTimeIcon = (
+  <svg viewBox="0 0 60 60" className="h-full w-full">
+    <defs>
+      <linearGradient id="ft-bg" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#5ee07a" />
+        <stop offset="1" stopColor="#17b145" />
+      </linearGradient>
+    </defs>
+    <rect width="60" height="60" fill="url(#ft-bg)" />
+    <path d="M21.5 14.5c1-.6 2.3-.3 3 .7l3.4 5.2c.6 1 .5 2.2-.3 3l-2.6 2.4c1.6 3.6 4.4 6.6 8 8.3l2.5-2.5c.8-.8 2.1-1 3.1-.3l5.1 3.5c1 .7 1.3 2 .7 3l-1.6 2.8c-1 1.7-3 2.6-4.9 2.1-11.2-2.7-19.6-11.4-22.2-22.6-.4-1.9.4-3.8 2-4.8z" fill="#fff" />
+    <circle cx="42" cy="18" r="6.5" fill="none" stroke="#fff" strokeWidth="2.6" />
+    <circle cx="42" cy="18" r="2.2" fill="#fff" />
+  </svg>
+)
+
 const SettingsIcon = (
   <svg viewBox="0 0 60 60" className="h-full w-full">
     <defs>
@@ -73,6 +89,7 @@ const SettingsIcon = (
 export const APPS: AppDef[] = [
   { key: 'messages', name: 'Messages', description: 'Chat simulator', icon: MessagesIcon },
   { key: 'instagram', name: 'Instagram', description: 'Profiles, posts, stories & DMs', icon: InstagramIcon },
+  { key: 'facetime', name: 'FaceTime', description: 'Voice & video calls with subtitles', icon: FaceTimeIcon },
   { key: 'drafting', name: 'Drafting Kit', description: 'Write your story', icon: DraftingIcon },
   { key: 'settings', name: 'Settings', description: 'Backup & preferences', icon: SettingsIcon },
 ]
