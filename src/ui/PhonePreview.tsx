@@ -27,7 +27,7 @@ export function useFitScale(w: number, h: number, pad = 24) {
 }
 
 /** Full-screen preview of a phone screen with a Save Image button. */
-export function PhonePreview({ w, h, filename, onClose, children }: { w: number; h: number; filename: string; onClose: () => void; children: ReactNode }) {
+export function PhonePreview({ w, h, filename, onClose, children, footer }: { w: number; h: number; filename: string; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
   const phone = useRef<HTMLDivElement>(null)
   const [box, scale] = useFitScale(w, h)
   const [saving, setSaving] = useState(false)
@@ -55,7 +55,7 @@ export function PhonePreview({ w, h, filename, onClose, children }: { w: number;
           {saving ? 'Saving…' : 'Save Image'}
         </button>
       </div>
-      <div ref={box} className="relative flex-1 pb-[env(safe-area-inset-bottom)]">
+      <div ref={box} className={`relative flex-1 ${footer ? '' : 'pb-[env(safe-area-inset-bottom)]'}`}>
         <div
           className="absolute left-1/2 top-1/2 overflow-hidden rounded-[52px] shadow-[0_20px_60px_rgb(0_0_0/0.6)] ring-[6px] ring-black"
           style={{ width: w, height: h, transform: `translate(-50%, -50%) scale(${scale})` }}
@@ -63,6 +63,7 @@ export function PhonePreview({ w, h, filename, onClose, children }: { w: number;
           <div ref={phone} className="ui-light" onClick={(e) => e.stopPropagation()}>{children}</div>
         </div>
       </div>
+      {footer && <div className="px-5 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-2" onClick={(e) => e.stopPropagation()}>{footer}</div>}
     </div>
   )
 }

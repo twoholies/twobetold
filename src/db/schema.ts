@@ -254,6 +254,7 @@ export interface ScreenSettings {
   unreadCount?: number // badge on the back button
   cellular?: string // e.g. "4G", "5G", "LTE": shown when Wi-Fi is off
   device?: 'pro' | 'max' // screen size of the preview / export (393×852 or 430×932)
+  scroll?: number // chats: how far the conversation is scrolled back from the newest message
 }
 export interface Chat {
   id: string

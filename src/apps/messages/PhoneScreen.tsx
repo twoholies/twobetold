@@ -5,6 +5,7 @@ import { useAssetUrl } from '../../lib/useAssetUrl'
 import StatusBar from './StatusBar'
 import type { Theme } from './theme'
 import { glassStyle } from './glass'
+import { useChatColumn } from './chatScroll'
 import { chatTitle } from './names'
 
 export { glassStyle }
@@ -172,20 +173,10 @@ export function PhoneFrame({ chat, chars, t, wallpaperUrl, children }: {
   chat: Chat; chars: Map<string, Character>; t: Theme; wallpaperUrl?: string; children: ReactNode
 }) {
   const { w: W, h: H } = DEVICES[chat.screen.device ?? 'pro']
-  // A short chat starts under the header; a long one shows its newest messages and runs under the header.
-  const inner = useRef<HTMLDivElement>(null)
-  const [top, setTop] = useState(HEADER_SPACE)
-  useLayoutEffect(() => {
-    const el = inner.current
-    if (!el) return
-    const fit = () => setTop(Math.min(HEADER_SPACE, H - COMPOSER_SPACE - el.offsetHeight))
-    fit()
-    const ro = new ResizeObserver(fit)
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [H])
+  // A short chat starts under the header; a long one shows its newest messages (or the part scrolled to) and runs under the header.
+  const { inner, top, handlers, dragStyle } = useChatColumn(chat, HEADER_SPACE, H - COMPOSER_SPACE)
   return (
-    <div className="relative overflow-hidden" style={{ width: W, height: H, background: t.bg, fontFamily: 'var(--font-sans)', color: t.text }}>
+    <div className="relative overflow-hidden" {...handlers} style={{ width: W, height: H, background: t.bg, fontFamily: 'var(--font-sans)', color: t.text, ...dragStyle }}>
       <Wallpaper url={wallpaperUrl} />
       <div ref={inner} className="absolute inset-x-0 px-[18px]" style={{ top }}>{children}</div>
       <ChatHeader chat={chat} chars={chars} t={t} topInset={<StatusBar s={chat.screen} color={t.text} />} />

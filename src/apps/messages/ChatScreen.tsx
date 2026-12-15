@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { ChatScrollProvider, ScrollBar, useChatScroll } from './chatScroll'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Character, type Chat, type Message } from '../../db/schema'
@@ -575,11 +576,14 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
 /** Full phone screen, scaled to fit, with the configured status bar. */
 function Preview({ chat, messages, ctx, wallpaperUrl, onClose }: { chat: Chat; messages: Message[]; ctx: BubbleCtx; wallpaperUrl?: string; onClose: () => void }) {
   const { w, h } = DEVICES[chat.screen.device ?? 'pro']
+  const sc = useChatScroll(chat)
   return (
-    <PhonePreview w={w} h={h} filename={`${chatTitle(chat, ctx.chars)} ${chat.screen.time.replace(/\W/g, '.')}.png`} onClose={onClose}>
-      <PhoneFrame chat={chat} chars={ctx.chars} t={ctx.t} wallpaperUrl={wallpaperUrl}>
-        <MessageList messages={messages} ctx={ctx} />
-      </PhoneFrame>
+    <PhonePreview w={w} h={h} filename={`${chatTitle(chat, ctx.chars)} ${chat.screen.time.replace(/\W/g, '.')}.png`} onClose={onClose} footer={<ScrollBar {...sc} />}>
+      <ChatScrollProvider value={sc.ctx}>
+        <PhoneFrame chat={chat} chars={ctx.chars} t={ctx.t} wallpaperUrl={wallpaperUrl}>
+          <MessageList messages={messages} ctx={ctx} />
+        </PhoneFrame>
+      </ChatScrollProvider>
     </PhonePreview>
   )
 }
@@ -587,9 +591,12 @@ function Preview({ chat, messages, ctx, wallpaperUrl, onClose }: { chat: Chat; m
 function DmPreview({ chat, messages, ctx, tt, onClose }: { chat: Chat; messages: Message[]; ctx: DmCtx; tt: boolean; onClose: () => void }) {
   const { w, h } = DEVICES[chat.screen.device ?? 'pro']
   const name = ctx.people.user(chat.participantIds[0]).username
+  const sc = useChatScroll(chat)
   return (
-    <PhonePreview w={w} h={h} filename={`DM ${chat.isGroup ? chat.groupName || 'group' : name} ${chat.screen.time.replace(/\W/g, '.')}.png`} onClose={onClose}>
-      {tt ? <TtDmFrame ctx={ctx}><TtDmList messages={messages} ctx={ctx} /></TtDmFrame> : <DmFrame ctx={ctx}><DmList messages={messages} ctx={ctx} /></DmFrame>}
+    <PhonePreview w={w} h={h} filename={`DM ${chat.isGroup ? chat.groupName || 'group' : name} ${chat.screen.time.replace(/\W/g, '.')}.png`} onClose={onClose} footer={<ScrollBar {...sc} />}>
+      <ChatScrollProvider value={sc.ctx}>
+        {tt ? <TtDmFrame ctx={ctx}><TtDmList messages={messages} ctx={ctx} /></TtDmFrame> : <DmFrame ctx={ctx}><DmList messages={messages} ctx={ctx} /></DmFrame>}
+      </ChatScrollProvider>
     </PhonePreview>
   )
 }

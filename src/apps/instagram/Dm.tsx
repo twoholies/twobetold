@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useChatColumn } from '../messages/chatScroll'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Chat, type Message } from '../../db/schema'
 import { useAsset } from '../../lib/useAssetUrl'
@@ -332,19 +333,9 @@ const COMPOSER = 44 + 8 + 34
 export function DmFrame({ ctx, children }: { ctx: DmCtx; children: ReactNode }) {
   const { t, chat } = ctx
   const { w, h } = DEVICES[chat.screen.device ?? 'pro']
-  const inner = useRef<HTMLDivElement>(null)
-  const [top, setTop] = useState(HEADER)
-  useLayoutEffect(() => {
-    const el = inner.current
-    if (!el) return
-    const fit = () => setTop(Math.min(HEADER, h - COMPOSER - 12 - el.offsetHeight))
-    fit()
-    const ro = new ResizeObserver(fit)
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [h])
+  const { inner, top, handlers, dragStyle } = useChatColumn(chat, HEADER, h - COMPOSER - 12)
   return (
-    <div className="relative overflow-hidden" style={{ width: w, height: h, background: t.bg, color: t.text, fontFamily: 'var(--font-sans)' }}>
+    <div className="relative overflow-hidden" {...handlers} style={{ width: w, height: h, background: t.bg, color: t.text, fontFamily: 'var(--font-sans)', ...dragStyle }}>
       <div ref={inner} className="absolute inset-x-0 px-[8px]" style={{ top }}>{children}</div>
       <div className="absolute inset-x-0 top-0 z-10" style={{ background: t.bg }}>
         <StatusBar s={chat.screen} color={t.dark ? '#ffffff' : '#000000'} />
