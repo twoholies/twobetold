@@ -252,6 +252,15 @@ public/
 - [x] Subtitle dialog dua karakter (putih rata kanan dan kuning rata kiri; di video kecil di kiri bawah), urut ulang dengan drag, impor dari dialog chapter
 - [x] Export PNG 3x
 
+### Fase 4d — TikTok
+- [x] App TikTok (ikon orisinal) dengan pemilih story; username sama dengan karakter dan Instagram
+- [x] For You: frame video, tab Explore/Following/For You, rail like/komentar/save/share + piringan sound, caption dengan #tag/@mention, tab bar
+- [x] Lembar komentar: Creator tag, balasan, like, "Liked by creator", baris emoji, kolom komentar
+- [x] Profil: @username, Following/Followers/Likes, Follow/Requested/Message/Friends, bio, link, tab, grid video dengan views dan Pinned, akun privat
+- [x] Inbox: New followers, Activity, System notifications dengan badge, daftar chat (unread, online)
+- [x] DM: editor yang sama dengan Messages, gelembung biru/abu, avatar di kedua sisi, intro profil
+- [x] LIVE: penonton, likes, Follow, komentar, joined, gift, hati melayang, tampilan host vs penonton
+
 ### Fase 5 — Integrasi (dilewati untuk sekarang)
 - [ ] Hitung kata per chapter & story
 - [ ] Hubungkan chat Messages ke chapter

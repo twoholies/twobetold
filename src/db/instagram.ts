@@ -23,11 +23,12 @@ export function cleanUsername(v: string) {
 /** Set a character's username and keep their Instagram profile in step. */
 export async function setCharacterUsername(characterId: string, value: string) {
   const username = cleanUsername(value) || undefined
-  await db.transaction('rw', [db.characters, db.igProfiles], async () => {
+  await db.transaction('rw', [db.characters, db.igProfiles, db.ttProfiles], async () => {
     await db.characters.update(characterId, { username })
     const c = await db.characters.get(characterId)
     const p = await db.igProfiles.where({ characterId }).first()
     if (p) await db.igProfiles.update(p.id, { username: username ?? suggestUsername(c), updatedAt: now() })
+    await db.ttProfiles.where({ characterId }).modify({ username: username ?? suggestUsername(c), updatedAt: now() })
   })
 }
 

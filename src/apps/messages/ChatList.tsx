@@ -59,7 +59,7 @@ export default function ChatList() {
   const [query, setQuery] = useState('')
 
   const data = useLiveQuery(async () => {
-    const chats = await db.chats.orderBy('updatedAt').reverse().filter((c) => c.app !== 'instagram').toArray()
+    const chats = await db.chats.orderBy('updatedAt').reverse().filter((c) => (c.app ?? 'imessage') === 'imessage').toArray()
     const projects = new Map((await db.projects.toArray()).map((p) => [p.id, p]))
     const chars = new Map((await db.characters.toArray()).map((c) => [c.id, c]))
     const last = await Promise.all(

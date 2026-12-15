@@ -58,6 +58,106 @@ export interface DialogueLine {
 }
 
 /* ---------- Messages simulator ---------- */
+/* ---------- TikTok ---------- */
+export interface TtProfile {
+  id: string
+  projectId: string
+  characterId: string
+  username: string
+  name: string
+  bio: string
+  link?: string
+  following: string
+  followers: string
+  likes: string
+  verified: boolean
+  isPrivate: boolean
+  followState: 'follow' | 'following' | 'friends' | 'requested'
+  grid: { id: string; assetId: string; views: string; pinned?: boolean }[]
+  viewerId: string
+  screen: ScreenSettings
+  createdAt: number
+  updatedAt: number
+}
+export interface TtComment {
+  id: string
+  authorId?: string
+  name?: string
+  text: string
+  time: string
+  likes: string
+  liked: boolean
+  likedByCreator: boolean
+  replyToId?: string
+}
+export interface TtVideo {
+  id: string
+  projectId: string
+  authorId: string
+  assetId?: string // the video's frame
+  caption: string
+  sound: string // "original sound - name"
+  time: string // "2d ago"
+  likes: string
+  comments: string
+  saves: string
+  shares: string
+  liked: boolean
+  saved: boolean
+  following: boolean // hides the + under the avatar
+  tab: 'foryou' | 'following'
+  thread: TtComment[]
+  showComments: boolean
+  commentCount?: string // header of the comments sheet
+  viewerId: string
+  screen: ScreenSettings
+  createdAt: number
+  updatedAt: number
+}
+export interface TtLiveComment {
+  id: string
+  authorId?: string
+  name?: string
+  text: string
+  kind: 'comment' | 'joined' | 'gift'
+}
+export interface TtLive {
+  id: string
+  projectId: string
+  authorId: string
+  assetId?: string
+  viewers: string
+  likes: string
+  hearts: boolean
+  comments: TtLiveComment[]
+  viewerId: string
+  screen: ScreenSettings
+  createdAt: number
+  updatedAt: number
+}
+export interface TtInboxRow {
+  id: string
+  characterId?: string
+  name: string
+  text: string
+  time?: string
+  unread: number // 0 = read
+  online: boolean
+}
+export interface TtInbox {
+  id: string
+  projectId: string
+  viewerId: string
+  followers: { text: string; badge: number }
+  activity: { text: string; badge: number }
+  system: { text: string; badge: number }
+  rows: TtInboxRow[]
+  tabBadge?: number
+  screen: ScreenSettings
+  createdAt: number
+  updatedAt: number
+}
+
 /** One subtitle line in a call. */
 export interface CallLine {
   id: string
@@ -106,9 +206,10 @@ export interface Chat {
   groupAvatarAssetId?: string
   povCharacterId: string
   participantIds: string[] // everyone except the POV
-  app?: 'imessage' | 'instagram' // which app the chat lives in (default iMessage)
+  app?: 'imessage' | 'instagram' | 'tiktok' // which app the chat lives in (default iMessage)
   /** Instagram DM header / intro: "Active 4m ago", avatar ring, the line under the follower count, bubble color */
   ig?: { active?: string; ring?: 'none' | 'story' | 'active'; note?: string; recv?: 'dark' | 'gray' }
+  tt?: { active?: string; online?: boolean; note?: string; sent?: 'blue' | 'gray' }
   screen: ScreenSettings
   createdAt: number
   updatedAt: number
@@ -317,6 +418,10 @@ export class TwoBeToldDB extends Dexie {
   igLives!: EntityTable<IgLive, 'id'>
   igScreens!: EntityTable<IgScreen, 'id'>
   calls!: EntityTable<Call, 'id'>
+  ttProfiles!: EntityTable<TtProfile, 'id'>
+  ttVideos!: EntityTable<TtVideo, 'id'>
+  ttLives!: EntityTable<TtLive, 'id'>
+  ttInboxes!: EntityTable<TtInbox, 'id'>
   assets!: EntityTable<Asset, 'id'>
   appIcons!: EntityTable<AppIconOverride, 'appKey'>
   meta!: EntityTable<MetaEntry, 'key'>
@@ -366,6 +471,13 @@ export class TwoBeToldDB extends Dexie {
     this.version(6).stores({
       igLives: 'id, projectId, updatedAt',
     })
+    // v7: TikTok
+    this.version(7).stores({
+      ttProfiles: 'id, projectId, characterId',
+      ttVideos: 'id, projectId, authorId, updatedAt',
+      ttLives: 'id, projectId, updatedAt',
+      ttInboxes: 'id, projectId, updatedAt',
+    })
   }
 }
 
@@ -374,7 +486,7 @@ export const db = new TwoBeToldDB()
 /** Tables in backup order. Assets are handled separately (binary). */
 export const DATA_TABLES = [
   'projects', 'characters', 'chapters', 'beats', 'dialogue',
-  'chats', 'messages', 'igProfiles', 'igPosts', 'igStories', 'igScreens', 'igLives', 'calls', 'appIcons', 'meta',
+  'chats', 'messages', 'igProfiles', 'igPosts', 'igStories', 'igScreens', 'igLives', 'calls', 'ttProfiles', 'ttVideos', 'ttLives', 'ttInboxes', 'appIcons', 'meta',
 ] as const
 
 export const newId = () => crypto.randomUUID()

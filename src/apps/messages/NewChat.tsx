@@ -15,8 +15,10 @@ const Check = ({ on, round }: { on: boolean; round?: boolean }) => (
 
 export default function NewChat() {
   const navigate = useNavigate()
-  const ig = useLocation().pathname.startsWith('/instagram')
-  const home = ig ? '/instagram' : '/messages'
+  const path = useLocation().pathname
+  const app = path.startsWith('/instagram') ? 'instagram' : path.startsWith('/tiktok') ? 'tiktok' : 'imessage'
+  const ig = app !== 'imessage'
+  const home = app === 'imessage' ? '/messages' : `/${app}`
   const stories = useLiveQuery(() => db.projects.orderBy('updatedAt').reverse().toArray())
   const [storyId, setStoryId] = useState('')
   const [pov, setPov] = useState('')
@@ -35,13 +37,13 @@ export default function NewChat() {
   const canCreate = storyId && pov && others.length > 0
   const create = async () => {
     if (!canCreate) return
-    const id = await createChat({ projectId: storyId, povCharacterId: pov, participantIds: others, groupName, app: ig ? 'instagram' : 'imessage' })
-    navigate(`${ig ? '/instagram/dm' : '/messages'}/${id}`, { replace: true })
+    const id = await createChat({ projectId: storyId, povCharacterId: pov, participantIds: others, groupName, app })
+    navigate(`${ig ? `${home}/dm` : '/messages'}/${id}`, { replace: true })
   }
 
   if (stories?.length === 0) {
     return (
-      <Page title={ig ? 'New Message' : 'New Chat'} back={home} backLabel={ig ? 'Instagram' : 'Messages'}>
+      <Page title={ig ? 'New Message' : 'New Chat'} back={home} backLabel={app === 'instagram' ? 'Instagram' : app === 'tiktok' ? 'TikTok' : 'Messages'}>
         <div className="mx-4 rounded-[22px] bg-white px-6 py-8 text-center">
           <p className="text-[16px] text-black/60">Chats use the characters from a story. Create a story and add characters first.</p>
           <Link to="/drafting" className="mt-4 inline-block rounded-full bg-maroon px-5 py-2.5 font-semibold text-cream">Open Drafting Kit</Link>
@@ -70,7 +72,7 @@ export default function NewChat() {
 
       {characters.length >= 2 && (
         <>
-          <Section header="Whose phone is this?" footer={ig ? "The POV character's messages are the purple bubbles on the right." : "The POV character's messages are the blue bubbles on the right."}>
+          <Section header="Whose phone is this?" footer={app === 'tiktok' ? "The POV character's messages are on the right." : ig ? "The POV character's messages are the purple bubbles on the right." : "The POV character's messages are the blue bubbles on the right."}>
             {characters.map((c) => (
               <button
                 key={c.id}

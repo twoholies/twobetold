@@ -22,6 +22,9 @@ import { useHistory } from './useHistory'
 import { usePeople } from '../instagram/common'
 import { igTheme } from '../instagram/theme'
 import { DmFrame, DmHeader, DmList, type DmCtx } from '../instagram/Dm'
+import { useTtPeople } from '../tiktok/common'
+import { ttTheme } from '../tiktok/theme'
+import { TtDmFrame, TtDmHeader, TtDmList } from '../tiktok/TtDm'
 
 export default function ChatScreen() {
   const { chatId = '' } = useParams()
@@ -43,10 +46,16 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
   const navigate = useNavigate()
   const chars = useMemo(() => new Map(characters.map((c) => [c.id, c])), [characters])
   // the background follows whose phone this is
-  const ig = chat.app === 'instagram'
-  const base = ig ? '/instagram/dm' : '/messages'
-  const people = usePeople(chat.projectId)
-  const it = igTheme(chat.screen.darkMode)
+  // Instagram and TikTok chats share the DM editor; `ig` means "a DM app, not iMessage"
+  const tt = chat.app === 'tiktok'
+  const ig = chat.app === 'instagram' || tt
+  const home = tt ? '/tiktok' : '/instagram'
+  const base = ig ? `${home}/dm` : '/messages'
+  const igPeople = usePeople(chat.projectId)
+  const ttPeople = useTtPeople(chat.projectId)
+  const people = tt ? ttPeople : igPeople
+  const it = tt ? ttTheme(chat.screen.darkMode) : igTheme(chat.screen.darkMode)
+  const Skin = tt ? { List: TtDmList, Header: TtDmHeader } : { List: DmList, Header: DmHeader }
   const povWallpaper = useAssetUrl(chars.get(chat.povCharacterId)?.chatWallpaperAssetId)
   const wallpaperUrl = ig ? undefined : povWallpaper
   const t = theme(chat.screen.darkMode, !!wallpaperUrl)
@@ -274,17 +283,17 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
             )}
           />
         ) : (
-          ig ? dmCtx && <DmList messages={messages} ctx={dmCtx} /> : <MessageList messages={messages} ctx={ctx} />
+          ig ? dmCtx && <Skin.List messages={messages} ctx={dmCtx} /> : <MessageList messages={messages} ctx={ctx} />
         )}
       </div>
 
       {ig ? (
         dmCtx && (
           <div className="absolute inset-x-0 top-0 z-10" style={{ paddingTop: 'env(safe-area-inset-top)', background: it.bg }}>
-            <DmHeader
+            <Skin.Header
               ctx={dmCtx}
               onTitle={() => navigate(`${base}/${chat.id}/info`)}
-              left={<Link to="/instagram" aria-label="Back to chats"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke={it.text} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 4 7 12l8 8" /></svg></Link>}
+              left={<Link to={home} aria-label="Back to chats"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke={it.text} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 4 7 12l8 8" /></svg></Link>}
               right={
                 arrange ? (
                   <button onClick={() => setArrange(false)} className="text-[16px] font-semibold" style={{ color: it.blue }}>Done</button>
@@ -407,7 +416,7 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
                     send()
                   }
                 }}
-                placeholder={sender && senderId !== chat.povCharacterId ? `${ig ? 'Message' : 'iMessage'} as ${contactName(sender)}` : ig ? 'Message...' : 'iMessage'}
+                placeholder={sender && senderId !== chat.povCharacterId ? `${ig ? 'Message' : 'iMessage'} as ${contactName(sender)}` : tt ? 'Send a message...' : ig ? 'Message...' : 'iMessage'}
                 className="max-h-[120px] min-w-0 flex-1 resize-none bg-transparent py-[7px] text-[17px] leading-[22px] outline-none [field-sizing:content]"
                 style={{ color: t.text }}
               />
@@ -517,7 +526,7 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
           },
           { label: `Typing Indicator (${contactName(senderId === chat.povCharacterId ? other : sender)})`, onClick: () => add({ kind: 'typing', senderId: senderId === chat.povCharacterId ? chat.participantIds[0] : senderId }) },
           { label: `Unsent Message (${contactName(sender)})`, onClick: () => add({ kind: 'unsent', senderId }) },
-          ...(ig ? [
+          ...(ig && !tt ? [
             {
               label: 'Story Reaction…',
               onClick: async () => {
@@ -543,8 +552,8 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
                 add({ kind: 'story', senderId, story: { mode: 'mention' }, assetIds: f ? [await saveImage(f, undefined, 900)] : [] })
               },
             },
-            { label: 'Video', onClick: () => add({ kind: 'video', senderId }) },
           ] : []),
+          ...(ig ? [{ label: 'Video', onClick: () => add({ kind: 'video', senderId }) }] : []),
         ] as SheetAction[]).filter((a) => !ig || /^(Photos|Voice|Time|Typing|Unsent|Story|Video)/.test(String(a.label)))}
       />
       <ActionSheet
@@ -557,7 +566,7 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
         ]}
       />
 
-      {preview && ig && dmCtx && <DmPreview chat={chat} messages={messages} ctx={{ ...dmCtx, onTap: undefined, selectedId: null }} onClose={() => setPreview(false)} />}
+      {preview && ig && dmCtx && <DmPreview chat={chat} messages={messages} tt={tt} ctx={{ ...dmCtx, onTap: undefined, selectedId: null }} onClose={() => setPreview(false)} />}
       {preview && !ig && <Preview chat={chat} messages={messages} wallpaperUrl={wallpaperUrl} ctx={{ ...ctx, onTap: undefined, selectedId: null }} onClose={() => setPreview(false)} />}
     </div>
   )
@@ -575,12 +584,12 @@ function Preview({ chat, messages, ctx, wallpaperUrl, onClose }: { chat: Chat; m
   )
 }
 
-function DmPreview({ chat, messages, ctx, onClose }: { chat: Chat; messages: Message[]; ctx: DmCtx; onClose: () => void }) {
+function DmPreview({ chat, messages, ctx, tt, onClose }: { chat: Chat; messages: Message[]; ctx: DmCtx; tt: boolean; onClose: () => void }) {
   const { w, h } = DEVICES[chat.screen.device ?? 'pro']
   const name = ctx.people.user(chat.participantIds[0]).username
   return (
     <PhonePreview w={w} h={h} filename={`DM ${chat.isGroup ? chat.groupName || 'group' : name} ${chat.screen.time.replace(/\W/g, '.')}.png`} onClose={onClose}>
-      <DmFrame ctx={ctx}><DmList messages={messages} ctx={ctx} /></DmFrame>
+      {tt ? <TtDmFrame ctx={ctx}><TtDmList messages={messages} ctx={ctx} /></TtDmFrame> : <DmFrame ctx={ctx}><DmList messages={messages} ctx={ctx} /></DmFrame>}
     </PhonePreview>
   )
 }

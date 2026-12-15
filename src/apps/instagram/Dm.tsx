@@ -13,8 +13,8 @@ import type { IgTheme } from './theme'
 const EMOJI: Record<string, string> = { love: '❤️', like: '👍', dislike: '👎', laugh: '😂', emphasize: '‼️', question: '❓' }
 export const reactionEmoji = (k: string) => EMOJI[k] ?? k
 
-const BUBBLE = new Set<Message['kind']>(['text', 'photo', 'sticker', 'voice', 'link', 'typing', 'file', 'music', 'location', 'video'])
-const EMOJI_ONLY = /^(?:\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic}|\p{Emoji_Modifier})*\s*){1,3}$/u
+export const BUBBLE = new Set<Message['kind']>(['text', 'photo', 'sticker', 'voice', 'link', 'typing', 'file', 'music', 'location', 'video'])
+export const EMOJI_ONLY = /^(?:\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic}|\p{Emoji_Modifier})*\s*){1,3}$/u
 
 export type DmCtx = {
   t: IgTheme
@@ -28,7 +28,7 @@ export type DmCtx = {
 export const recvColors = (t: IgTheme, chat: Chat) =>
   chat.ig?.recv === 'gray' ? { bg: t.recvGray, fg: t.recvGrayText } : { bg: t.recvDark, fg: '#ffffff' }
 
-function DmPhoto({ id, radius }: { id?: string; radius: string }) {
+export function DmPhoto({ id, radius }: { id?: string; radius: string }) {
   const a = useAsset(id)
   const ratio = a ? a.width / a.height : 0.8
   let w = 236
@@ -41,7 +41,7 @@ function DmPhoto({ id, radius }: { id?: string; radius: string }) {
   )
 }
 
-function Voice({ m, fg }: { m: Message; fg: string }) {
+export function Voice({ m, fg }: { m: Message; fg: string }) {
   const rnd = seeded(m.id)
   const bars = Array.from({ length: 26 }, () => Math.max(3, Math.round((0.2 + rnd() * 0.8) * 20)))
   return (
@@ -55,7 +55,7 @@ function Voice({ m, fg }: { m: Message; fg: string }) {
   )
 }
 
-function Typing({ fg }: { fg: string }) {
+export function Typing({ fg }: { fg: string }) {
   return (
     <span className="flex h-[21px] items-center gap-[4px]">
       {[0, 1, 2].map((i) => <span key={i} className="typing-dot h-[7px] w-[7px] rounded-full" style={{ background: fg, opacity: 0.6, animationDelay: `${i * 0.18}s` }} />)}
@@ -63,10 +63,10 @@ function Typing({ fg }: { fg: string }) {
   )
 }
 
-const fallback = (m: Message) =>
+export const fallback = (m: Message) =>
   m.kind === 'file' ? `📎 ${m.file?.name ?? 'File'}` : m.kind === 'music' ? `🎵 ${m.music?.title ?? 'Song'}${m.music?.artist ? ` · ${m.music.artist}` : ''}` : m.kind === 'location' ? '📍 Location' : m.kind === 'link' ? m.link?.title ?? m.text ?? '' : m.text ?? ''
 
-function describe(m: Message) {
+export function describe(m: Message) {
   if (m.kind === 'photo') return 'Photo'
   if (m.kind === 'voice') return 'Voice message'
   if (m.kind === 'video') return 'Video'

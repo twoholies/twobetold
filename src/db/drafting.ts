@@ -1,4 +1,5 @@
 import { callAssets } from './facetime'
+import { deleteTiktokOfStory } from './tiktok'
 import { messageAssets } from './messages'
 import { instagramAssets } from './instagram'
 import { db, newId, type Asset, type Chapter, type Character, type Project } from './schema'
@@ -31,7 +32,7 @@ export async function createStory(title = 'Untitled Story') {
 
 export async function deleteStory(id: string) {
   const igAssets = await instagramAssets(id)
-  await db.transaction('rw', [db.projects, db.characters, db.chapters, db.beats, db.dialogue, db.assets, db.chats, db.messages, db.igProfiles, db.igPosts, db.igStories, db.igScreens, db.igLives, db.calls], async () => {
+  await db.transaction('rw', [db.projects, db.characters, db.chapters, db.beats, db.dialogue, db.assets, db.chats, db.messages, db.igProfiles, db.igPosts, db.igStories, db.igScreens, db.igLives, db.calls, db.ttProfiles, db.ttVideos, db.ttLives, db.ttInboxes], async () => {
     // …its FaceTime calls
     const calls = await db.calls.where({ projectId: id }).toArray()
     await db.assets.bulkDelete(calls.flatMap(callAssets))
@@ -43,6 +44,7 @@ export async function deleteStory(id: string) {
     await db.igStories.where({ projectId: id }).delete()
     await db.igScreens.where({ projectId: id }).delete()
     await db.igLives.where({ projectId: id }).delete()
+    await deleteTiktokOfStory(id)
     // the story's Messages chats go too
     const chats = await db.chats.where({ projectId: id }).toArray()
     const chatIds = chats.map((c) => c.id)

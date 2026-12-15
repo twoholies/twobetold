@@ -6,7 +6,7 @@ import { deleteChat, updateChat, updateScreen } from '../../db/messages'
 import { saveImage } from '../../db/drafting'
 import { pickFile } from '../../lib/files'
 import { useDraft } from '../../lib/useDraft'
-import { Field, Page, Row, Section } from '../../ui/ios'
+import { Field, Page, Row, Section, Toggle } from '../../ui/ios'
 import { ScreenSection } from '../../ui/ScreenSection'
 import { Choice } from '../instagram/editor'
 import { ActionSheet } from '../../ui/sheets'
@@ -33,8 +33,13 @@ function InfoForm({ chat }: { chat: Chat }) {
   const setIg = (c: Partial<NonNullable<Chat['ig']>>) => updateChat(chat.id, { ig: { ...chat.ig, ...c } })
   const [active, setActive] = useDraft(ig.active ?? 'Active now', (v) => setIg({ active: v.trim() }))
   const [note, setNote] = useDraft(ig.note ?? "You don't follow each other on Instagram", (v) => setIg({ note: v.trim() }))
+  const tt = chat.tt ?? {}
+  const setTt = (c: Partial<NonNullable<Chat['tt']>>) => updateChat(chat.id, { tt: { ...chat.tt, ...c } })
+  const [ttStatus, setTtStatus] = useDraft(tt.active ?? '', (v) => setTt({ active: v.trim() || undefined }))
+  const [ttNote, setTtNote] = useDraft(tt.note ?? 'You are friends on TikTok', (v) => setTt({ note: v.trim() }))
   const s = chat.screen
-  const base = chat.app === 'instagram' ? '/instagram/dm' : '/messages'
+  const home = chat.app === 'instagram' ? '/instagram' : chat.app === 'tiktok' ? '/tiktok' : '/messages'
+  const base = chat.app === 'instagram' || chat.app === 'tiktok' ? `${home}/dm` : '/messages'
 
   const toggleMember = (id: string) => {
     const on = chat.participantIds.includes(id)
@@ -49,7 +54,7 @@ function InfoForm({ chat }: { chat: Chat }) {
   const remove = async () => {
     if (!confirm('Delete this chat and all its messages?')) return
     await deleteChat(chat.id)
-    navigate(chat.app === 'instagram' ? '/instagram' : '/messages', { replace: true })
+    navigate(home, { replace: true })
   }
 
   return (
@@ -102,6 +107,15 @@ function InfoForm({ chat }: { chat: Chat }) {
           <Choice label="Avatar" value={ig.ring ?? 'none'} options={[['none', 'Plain'], ['story', 'Story ring'], ['active', 'Green dot']] as const} onChange={(v) => setIg({ ring: v })} />
           <Field label="Intro Line" value={note} onChange={setNote} placeholder="optional" />
           <Choice label="Their Bubbles" value={ig.recv ?? 'dark'} options={[['dark', 'Dark'], ['gray', 'Light gray']] as const} onChange={(v) => setIg({ recv: v })} />
+        </Section>
+      )}
+
+      {chat.app === 'tiktok' && (
+        <Section header="TikTok" footer="Status shows under the name (empty = their @username). The intro line sits under their profile at the top of the chat.">
+          <Field label="Status" value={ttStatus} onChange={setTtStatus} placeholder="Active now" />
+          <Row label="Online Dot" right={<Toggle checked={!!tt.online} onChange={(v) => setTt({ online: v })} />} />
+          <Field label="Intro Line" value={ttNote} onChange={setTtNote} placeholder="optional" />
+          <Choice label="Your Bubbles" value={tt.sent ?? 'blue'} options={[['blue', 'Blue'], ['gray', 'Gray']] as const} onChange={(v) => setTt({ sent: v })} />
         </Section>
       )}
 

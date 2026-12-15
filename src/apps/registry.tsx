@@ -66,6 +66,16 @@ const FaceTimeIcon = (
   </svg>
 )
 
+// Original art: a black tile with a play button and offset cyan / pink edges.
+const TikTokIcon = (
+  <svg viewBox="0 0 60 60" className="h-full w-full">
+    <rect width="60" height="60" fill="#111" />
+    <path d="M23 17.5 43.5 30 23 42.5z" fill="#25f4ee" transform="translate(-2 -1.5)" strokeLinejoin="round" />
+    <path d="M23 17.5 43.5 30 23 42.5z" fill="#fe2c55" transform="translate(2 1.5)" />
+    <path d="M23 17.5 43.5 30 23 42.5z" fill="#fff" />
+  </svg>
+)
+
 const SettingsIcon = (
   <svg viewBox="0 0 60 60" className="h-full w-full">
     <defs>
@@ -89,6 +99,7 @@ const SettingsIcon = (
 export const APPS: AppDef[] = [
   { key: 'messages', name: 'Messages', description: 'Chat simulator', icon: MessagesIcon },
   { key: 'instagram', name: 'Instagram', description: 'Profiles, posts, stories & DMs', icon: InstagramIcon },
+  { key: 'tiktok', name: 'TikTok', description: 'For You, profiles, LIVE & DMs', icon: TikTokIcon },
   { key: 'facetime', name: 'FaceTime', description: 'Voice & video calls with subtitles', icon: FaceTimeIcon },
   { key: 'drafting', name: 'Drafting Kit', description: 'Write your story', icon: DraftingIcon },
   { key: 'settings', name: 'Settings', description: 'Backup & preferences', icon: SettingsIcon },

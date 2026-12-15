@@ -8,6 +8,7 @@ import DraftingApp from './apps/drafting'
 import MessagesApp from './apps/messages'
 import InstagramApp from './apps/instagram'
 import FaceTimeApp from './apps/facetime'
+import TikTokApp from './apps/tiktok'
 
 export default function App() {
   return (
@@ -20,7 +21,8 @@ export default function App() {
         <Route path="/messages/*" element={<MessagesApp />} />
         <Route path="/instagram/*" element={<InstagramApp />} />
         <Route path="/facetime/*" element={<FaceTimeApp />} />
-        {APPS.filter((a) => !['settings', 'drafting', 'messages', 'instagram', 'facetime'].includes(a.key)).map((app) => (
+        <Route path="/tiktok/*" element={<TikTokApp />} />
+        {APPS.filter((a) => !['settings', 'drafting', 'messages', 'instagram', 'facetime', 'tiktok'].includes(a.key)).map((app) => (
           <Route key={app.key} path={`/${app.key}/*`} element={<Placeholder app={app} />} />
         ))}
         <Route path="*" element={<Navigate to="/" replace />} />
