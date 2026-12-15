@@ -41,6 +41,13 @@ function Form({ l, chars }: { l: LockScreen; chars: Character[] }) {
   const [high, setHigh] = draft('high')
   const [sunset, setSunset] = draft('sunset')
   const [open, setOpen] = useState(false)
+  const classic = l.clockStyle === 'classic'
+  const [world, setWorld] = useDraft(l.worldClock ?? '', (v) => set({ worldClock: v }))
+  const wx = l.weather ?? { temp: '72', condition: 'Partly Cloudy', high: '88', low: '64' }
+  const [wTemp, setWTemp] = useDraft(wx.temp, (v) => set({ weather: { ...wx, temp: v } }))
+  const [wCond, setWCond] = useDraft(wx.condition, (v) => set({ weather: { ...wx, condition: v } }))
+  const [wHigh, setWHigh] = useDraft(wx.high, (v) => set({ weather: { ...wx, high: v } }))
+  const [wLow, setWLow] = useDraft(wx.low, (v) => set({ weather: { ...wx, low: v } }))
   const { w, h } = lockSize(l)
   const owner = chars.find((c) => c.id === l.ownerId)
   const screen = <LockView l={l} chars={chars} />
@@ -68,11 +75,12 @@ function Form({ l, chars }: { l: LockScreen; chars: Character[] }) {
         {l.bgAssetId && <Row label="Remove Wallpaper" tone="danger" onClick={async () => { await db.assets.delete(l.bgAssetId!); set({ bgAssetId: undefined }) }} />}
       </Section>
 
-      <Section header="Clock" footer="The clock draws digits 0–9 and “:”.">
-        <Field label="Carrier" value={carrier} onChange={setCarrier} placeholder="TSEL" />
-        <Field label="Date" value={date} onChange={setDate} placeholder="Tue Jan 6" />
-        <Field label="Time" value={clock} onChange={setClock} placeholder="10:32" inputMode="numeric" />
-        <Choice label="Style" value={l.clockStyle} options={[['glass', 'Glass'], ['white', 'White']] as const} onChange={(v) => set({ clockStyle: v })} />
+      <Section header="Clock" footer={classic ? "World Clock shows after the date with a globe, e.g. “SFO 9:41 AM”. Carrier empty = none." : "The tall clock draws digits 0–9 and “:”."}>
+        <Field label="Carrier" value={carrier} onChange={setCarrier} placeholder="none" />
+        <Field label="Date" value={date} onChange={setDate} placeholder="Apr 1" />
+        {classic && <Field label="World Clock" value={world} onChange={setWorld} placeholder="none" />}
+        <Field label="Time" value={clock} onChange={setClock} placeholder="9:41" inputMode="numeric" />
+        <Choice label="Style" value={l.clockStyle} options={[['classic', 'Classic'], ['glass', 'Tall Glass'], ['white', 'Tall White']] as const} onChange={(v) => set({ clockStyle: v })} />
       </Section>
 
       <Section header="Notifications" footer="Top to bottom, as on the screen. Drag to reorder.">
@@ -105,15 +113,24 @@ function Form({ l, chars }: { l: LockScreen; chars: Character[] }) {
         </Section>
       )}
 
-      {l.mode === 'lock' && (
+      {(l.mode === 'lock' || classic) && (
         <Section header="Widgets">
           <Row label="Show Widgets" right={<Toggle checked={l.widgets} onChange={(v) => set({ widgets: v })} />} />
           {l.widgets && (
             <>
-              <Field label="Device Name" value={deviceName} onChange={setDeviceName} placeholder="Name's iPhone" />
-              <Field label="Temperature" value={temp} onChange={setTemp} placeholder="67" inputMode="numeric" />
-              <Field label="Low" value={low} onChange={setLow} placeholder="50" inputMode="numeric" />
-              <Field label="High" value={high} onChange={setHigh} placeholder="78" inputMode="numeric" />
+              {classic ? (
+                <>
+                  <Field label="Weather" value={wTemp} onChange={setWTemp} placeholder="72" inputMode="numeric" />
+                  <Field label="Condition" value={wCond} onChange={setWCond} placeholder="Partly Cloudy" />
+                  <Field label="Weather High" value={wHigh} onChange={setWHigh} placeholder="88" inputMode="numeric" />
+                  <Field label="Weather Low" value={wLow} onChange={setWLow} placeholder="64" inputMode="numeric" />
+                </>
+              ) : (
+                <Field label="Device Name" value={deviceName} onChange={setDeviceName} placeholder="Name's iPhone" />
+              )}
+              <Field label="Gauge" value={temp} onChange={setTemp} placeholder="67" inputMode="numeric" />
+              <Field label="Gauge Low" value={low} onChange={setLow} placeholder="50" inputMode="numeric" />
+              <Field label="Gauge High" value={high} onChange={setHigh} placeholder="78" inputMode="numeric" />
               <Field label="Sunset" value={sunset} onChange={setSunset} placeholder="8:29" />
             </>
           )}

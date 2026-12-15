@@ -78,7 +78,9 @@ export interface LockScreen {
   carrier: string
   date: string
   clock: string
-  clockStyle: 'glass' | 'white'
+  clockStyle: 'classic' | 'glass' | 'white' // classic = iOS clock with widgets under it; glass/white = the tall clock
+  worldClock?: string // "SFO 9:41 AM" after the date (classic)
+  weather?: { temp: string; condition: string; high: string; low: string } // weather widget (classic)
   notifs: LockNotif[]
   replyId?: string // notification shown in reply mode ('' = the first)
   draft: string // typed text in the Message field

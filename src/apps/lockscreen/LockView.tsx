@@ -193,7 +193,7 @@ function NotifBody({ n, chars, solid, dim }: { n: LockNotif; chars: Character[];
 
 /* ---------- widgets ---------- */
 
-function Gauge({ l }: { l: LockScreen }) {
+function Gauge({ l, style, labelTop = 42 }: { l: LockScreen; style: CSSProperties; labelTop?: number }) {
   const lo = parseFloat(l.low)
   const hi = parseFloat(l.high)
   const v = parseFloat(l.temp)
@@ -204,14 +204,14 @@ function Gauge({ l }: { l: LockScreen }) {
   const [ex, ey] = pt(45)
   const [dx, dy] = pt(135 + 270 * f)
   return (
-    <div className="absolute h-[58px] w-[58px] text-white" style={{ right: 121, bottom: 119 }}>
+    <div className="absolute h-[58px] w-[58px] text-white" style={style}>
       <svg width="58" height="58" className="absolute inset-0">
         <path d={`M${sx},${sy} A${r},${r} 0 1 1 ${ex},${ey}`} fill="none" stroke="rgb(255 255 255 / 0.5)" strokeWidth="5" strokeLinecap="round" />
         <circle cx={dx} cy={dy} r="4.2" fill="#fff" stroke="rgb(0 0 0 / 0.35)" strokeWidth="1.6" />
       </svg>
       <span className="absolute inset-x-0 top-[13px] text-center text-[23px] font-medium leading-[28px]">{l.temp}</span>
-      <span className="absolute left-[11px] top-[42px] w-[14px] text-center text-[11.5px] font-medium leading-[13px]">{l.low}</span>
-      <span className="absolute right-[10px] top-[42px] w-[14px] text-center text-[11.5px] font-medium leading-[13px]">{l.high}</span>
+      <span className="absolute left-[11px] w-[14px]" style={{ top: labelTop }}><span className="block text-center text-[11.5px] font-medium leading-[13px]">{l.low}</span></span>
+      <span className="absolute right-[10px] w-[14px]" style={{ top: labelTop }}><span className="block text-center text-[11.5px] font-medium leading-[13px]">{l.high}</span></span>
     </div>
   )
 }
@@ -227,14 +227,83 @@ function Widgets({ l, w }: { l: LockScreen; w: number }) {
           <div className="h-full rounded-full bg-white" style={{ width: `${level}%` }} />
         </div>
       </div>
-      <Gauge l={l} />
-      <Glass tint="rgb(255 255 255 / 0.24)" className="rounded-full border border-white/25" style={{ right: 36, bottom: 119, width: 57, height: 57 }}>
-        <div className="flex h-full flex-col items-center justify-center text-white">
-          <span className="-mt-[2px] scale-90">{SunsetIcon}</span>
-          <span className="text-[19px] font-semibold leading-[20px]">{l.sunset}</span>
-          <span className="text-[10.5px] font-semibold leading-[12px]">PM</span>
-        </div>
-      </Glass>
+      <Gauge l={l} style={{ right: 121, bottom: 119 }} />
+      <Sunset l={l} style={{ right: 36, bottom: 119 }} />
+    </>
+  )
+}
+
+function Sunset({ l, style }: { l: LockScreen; style: CSSProperties }) {
+  return (
+    <Glass tint="rgb(255 255 255 / 0.24)" className="rounded-full border border-white/25" style={{ width: 57, height: 57, ...style }}>
+      <div className="flex h-full flex-col items-center justify-center text-white">
+        <span className="-mt-[2px] scale-90">{SunsetIcon}</span>
+        <span className="text-[19px] font-semibold leading-[20px]">{l.sunset}</span>
+        <span className="text-[10.5px] font-semibold leading-[12px]">PM</span>
+      </div>
+    </Glass>
+  )
+}
+
+/* ---------- classic layout: iOS clock with the widgets row under it ---------- */
+
+const GlobeIcon = (
+  <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
+    <circle cx="10" cy="10" r="8.8" /><ellipse cx="10" cy="10" rx="4" ry="8.8" /><path d="M1.2 10h17.6M2.6 5.3h14.8M2.6 14.7h14.8M10 1.2v17.6" />
+  </svg>
+)
+const PartlyCloudyIcon = (
+  <svg width="25" height="19" viewBox="0 0 25 19" fill="currentColor">
+    <g stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+      <path d="M15.5 1v2.3M21.6 3.5 20 5.1M24 9.6h-2.3M9.4 3.5 11 5.1" />
+    </g>
+    <path d="M15.5 5.6a4 4 0 0 1 3.9 4.9 4.6 4.6 0 0 0-2.6-1.5A6.4 6.4 0 0 0 11.7 6.6a4 4 0 0 1 3.8-1z" />
+    <path d="M5.3 19A5.3 5.3 0 0 1 4.7 8.4a6 6 0 0 1 11.3 2.1A4.3 4.3 0 0 1 15.6 19z" />
+  </svg>
+)
+
+function ClassicClock({ text, w }: { text: string; w: number }) {
+  return (
+    <svg className="absolute left-0" style={{ top: 100 }} width={w} height={112} viewBox={`0 0 ${w} 112`}>
+      <defs>
+        <linearGradient id="lk-classic" x1="0" y1="0" x2="1" y2="0.35">
+          <stop offset="0" stopColor="#f4ffff" stopOpacity="0.96" />
+          <stop offset="0.45" stopColor="#e6efff" stopOpacity="0.74" />
+          <stop offset="1" stopColor="#dcd8ff" stopOpacity="0.6" />
+        </linearGradient>
+      </defs>
+      <text
+        x={w / 2} y="100" textAnchor="middle" fontSize="116" fontWeight="600" letterSpacing="-2.5"
+        fill="url(#lk-classic)" stroke="rgb(255 255 255 / 0.55)" strokeWidth="1.1"
+        style={{ fontFamily: '-apple-system, "SF Pro Display", Inter, system-ui, sans-serif', fontVariantNumeric: 'tabular-nums' }}
+      >
+        {text}
+      </text>
+    </svg>
+  )
+}
+
+function ClassicTop({ l, w }: { l: LockScreen; w: number }) {
+  const k = w / 402
+  const wx = l.weather ?? { temp: '72', condition: 'Partly Cloudy', high: '88', low: '64' }
+  return (
+    <>
+      <div className="absolute inset-x-0 top-[82px] flex items-center justify-center gap-[6px] text-[20.5px] font-semibold leading-[28px] text-white/95">
+        <span>{l.date}</span>
+        {l.worldClock?.trim() && <><span className="opacity-90">{GlobeIcon}</span><span>{l.worldClock}</span></>}
+      </div>
+      <ClassicClock text={l.clock} w={w} />
+      {l.widgets && (
+        <>
+          <div className="absolute text-[15.5px] font-medium leading-[18px] text-white/90" style={{ left: 38 * k, top: 220 }}>
+            <div className="flex items-end gap-[4px]">{PartlyCloudyIcon}<span>{wx.temp}°</span></div>
+            <div className="mt-[3px]">{wx.condition}</div>
+            <div>H:{wx.high}° L:{wx.low}°</div>
+          </div>
+          <Gauge l={l} labelTop={44} style={{ left: 246 * k - 29, top: 219 }} />
+          <Sunset l={l} style={{ left: 333 * k - 28.5, top: 219.5 }} />
+        </>
+      )}
     </>
   )
 }
@@ -286,25 +355,33 @@ export function LockView({ l, chars }: { l: LockScreen; chars: Character[] }) {
   const replyTo = l.notifs.find((n) => n.id === l.replyId) ?? l.notifs[0]
   const dim = wall.bright ? 'rgb(70 70 70 / 0.72)' : 'rgb(255 255 255 / 0.6)'
   const k = w / 393
+  const classic = l.clockStyle === 'classic'
 
   return (
     <WallCtx.Provider value={wall}>
       <div data-lock-root="" className="relative overflow-hidden bg-black" style={{ width: w, height: h, fontFamily: '-apple-system, "SF Pro Text", Inter, system-ui, sans-serif' }}>
         {url ? <img src={url} alt="" draggable={false} className="absolute inset-0 h-full w-full object-cover" /> : <div className="absolute inset-0" style={{ background: FALLBACK }} />}
         <div className="absolute inset-x-0 top-0 z-10"><StatusBar s={{ ...l.screen, time: l.carrier, statusIcon: 'none' }} color="#ffffff" /></div>
-        <div className="absolute inset-x-0 top-[80px] text-center text-[22px] font-semibold leading-[28px]" style={{ color: 'rgb(238 238 238 / 0.8)' }}>{l.date}</div>
-        <Clock text={l.clock} glass={l.clockStyle === 'glass'} width={w} top={117 * k} />
+        <div className="absolute z-10 h-[1.6px] w-[45px] rounded-full bg-white/45" style={{ right: 47 * k, top: 47 }} />
+        {classic ? (
+          <ClassicTop l={l} w={w} />
+        ) : (
+          <>
+            <div className="absolute inset-x-0 top-[80px] text-center text-[22px] font-semibold leading-[28px]" style={{ color: 'rgb(238 238 238 / 0.8)' }}>{l.date}</div>
+            <Clock text={l.clock} glass={l.clockStyle === 'glass'} width={w} top={117 * k} />
+          </>
+        )}
 
         {!reply && (
           <>
-            <div className="absolute left-[14px] right-[15px] flex flex-col gap-[8px]" style={{ bottom: l.widgets ? 210 : 117 }}>
+            <div className="absolute left-[14px] right-[15px] flex flex-col gap-[8px]" style={{ bottom: l.widgets && !classic ? 210 : 117 }}>
               {l.notifs.map((n) => (
                 <Glass key={n.id} tint="rgb(255 255 255 / 0.2)" inFlow className="rounded-[30px] border border-white/35">
                   <NotifBody n={n} chars={chars} dim={dim} />
                 </Glass>
               ))}
             </div>
-            {l.widgets && <Widgets l={l} w={w} />}
+            {l.widgets && !classic && <Widgets l={l} w={w} />}
             <Glass tint="rgb(255 255 255 / 0.16)" className="rounded-full border border-white/30" style={{ left: 45, bottom: 45, width: 57, height: 57 }}>
               <div className="flex h-full items-center justify-center"><span className="block scale-[0.85]">{FlashlightIcon}</span></div>
             </Glass>

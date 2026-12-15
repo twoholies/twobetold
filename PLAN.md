@@ -270,7 +270,8 @@ public/
 
 ### Fase 4f — Lockscreen UI
 - [x] App Lockscreen UI (ikon orisinal) dengan pemilih story dan pemilik HP
-- [x] Lock screen: carrier, tanggal, jam tinggi bergaya glass (angka digambar sendiri), wallpaper bisa diganti
+- [x] Lock screen gaya Classic (default): tanggal + world clock, jam iOS glass, widget cuaca/gauge/sunset di bawah jam
+- [x] Gaya jam tinggi (Tall Glass / Tall White, angka digambar sendiri) dengan carrier dan widget baterai di bawah; wallpaper bisa diganti
 - [x] Notifikasi sebanyak apa pun (urut dengan drag): app iMessage/WhatsApp/Instagram/X/TikTok/BeReal, pengirim atau foto sendiri, judul, pesan, waktu
 - [x] Widget baterai, suhu, sunset; tombol senter dan kamera; efek kaca buram yang ikut ter-export
 - [x] Tampilan Reply + Keyboard: notifikasi putih, kolom Message (bisa diisi teks), keyboard iOS
