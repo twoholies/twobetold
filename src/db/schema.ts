@@ -575,7 +575,7 @@ export class TwoBeToldDB extends Dexie {
     this.version(10).stores({
       batch: 'id, createdAt',
     })
-    // v11: the user's own font files (not part of backups)
+    // v11: the user's own font files (saved in backups under fonts/)
     this.version(11).stores({
       fonts: 'id, slot',
     })

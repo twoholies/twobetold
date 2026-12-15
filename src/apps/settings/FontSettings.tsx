@@ -76,7 +76,7 @@ export default function FontSettings() {
           </Section>
         )
       })}
-      <p className="px-8 pb-6 text-[13px] leading-[18px] text-black/45">OTF, TTF, WOFF or WOFF2. Fonts stay on this device (they are not part of backups) and are drawn into exported images, so screenshots look the same on iPhone, Android or a computer. Use only fonts you have the right to use.</p>
+      <p className="px-8 pb-6 text-[13px] leading-[18px] text-black/45">OTF, TTF, WOFF or WOFF2. Fonts are saved with your backups and are drawn into exported images, so screenshots look the same on iPhone, Android or a computer. Use only fonts you have the right to use.</p>
       <Toast message={toast} />
     </Page>
   )
