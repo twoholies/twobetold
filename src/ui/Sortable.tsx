@@ -3,14 +3,15 @@ import type { ReactNode } from 'react'
 import {
   DndContext, closestCenter, KeyboardSensor, PointerSensor, TouchSensor, useSensor, useSensors, type DragEndEvent,
 } from '@dnd-kit/core'
-import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { arrayMove, rectSortingStrategy, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 
 export type HandleProps = React.ButtonHTMLAttributes<HTMLButtonElement>
 
-/** Vertical list sortable by a drag handle. `onReorder` gets the ids in their new order. */
-export function SortableList<T extends { id: string }>({ items, onReorder, render }: {
+/** Vertical list (or, with `grid`, a grid) sortable by a drag handle. `onReorder` gets the ids in their new order. */
+export function SortableList<T extends { id: string }>({ items, onReorder, render, grid }: {
   items: T[]
+  grid?: boolean
   onReorder: (ids: string[]) => void
   render: (item: T, handle: HandleProps, dragging: boolean) => ReactNode
 }) {
@@ -26,7 +27,7 @@ export function SortableList<T extends { id: string }>({ items, onReorder, rende
   }
   return (
     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-      <SortableContext items={items.map((i) => i.id)} strategy={verticalListSortingStrategy}>
+      <SortableContext items={items.map((i) => i.id)} strategy={grid ? rectSortingStrategy : verticalListSortingStrategy}>
         {items.map((item) => (
           <SortableItem key={item.id} id={item.id}>
             {(handle, dragging) => render(item, handle, dragging)}
