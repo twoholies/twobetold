@@ -34,40 +34,28 @@ export default function Loading() {
   }, [])
 
   return (
-    <div className="relative h-full bg-cream">
-      {/* Square splash art anchored to the bottom, scaled up so it fills tall phone screens.
-          Sides (corner stars) crop away on narrow screens; the wordmark always stays visible. */}
+    <div className="relative h-full bg-black">
+      {/* Portrait splash art (tigers + wordmark), fitted whole on the black screen. */}
       <div
-        className="absolute bottom-0 left-1/2 -translate-x-1/2"
-        style={{ width: 'min(100cqh, 160cqw)', height: 'min(100cqh, 160cqw)' }}
+        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
+        style={{ width: 'min(100cqw, calc(100cqh * 941 / 1672))', aspectRatio: '941 / 1672' }}
       >
-        <img
-          src={splash}
-          alt="two be told' — where every story is about"
-          className="block h-full w-full"
-          draggable={false}
-        />
-        {/* Controls sit in the maroon gap between the wordmark and the tigers (≈58–66% of the art). */}
-        <div className="absolute inset-x-0 top-[58%] flex h-[8%] items-center justify-center">
+        <img src={splash} alt="two be told'" className="block h-full w-full" draggable={false} />
+        {/* Controls sit in the empty band under the lower tiger's nose (≈87–100% of the art). */}
+        <div className="absolute inset-x-0 top-[88.5%] flex h-[8%] items-center justify-center">
           {ready ? (
             <button
               onClick={() => navigate('/home')}
-              className="fade-up rounded-full bg-cream px-9 py-2 font-serif text-[15px] tracking-[0.3em] text-maroon shadow-[0_4px_14px_rgb(0_0_0/0.35)] transition active:scale-95"
+              className="fade-up rounded-full bg-white px-10 py-2.5 text-[15px] font-semibold tracking-[0.35em] text-black shadow-[0_0_24px_rgb(255_255_255/0.25)] transition active:scale-95"
             >
               START
             </button>
           ) : (
             <div className="flex w-[34cqw] max-w-44 flex-col items-center">
-              <div
-                className="h-1 w-full overflow-hidden rounded-full bg-cream/20"
-                role="progressbar"
-                aria-valuenow={Math.round(progress)}
-              >
-                <div className="h-full rounded-full bg-cream" style={{ width: `${progress}%` }} />
+              <div className="h-1 w-full overflow-hidden rounded-full bg-white/20" role="progressbar" aria-valuenow={Math.round(progress)}>
+                <div className="h-full rounded-full bg-white" style={{ width: `${progress}%` }} />
               </div>
-              <p className="mt-2 font-serif text-[11px] tracking-[0.25em] text-cream/75">
-                loading {Math.round(progress)}%
-              </p>
+              <p className="mt-2 text-[11px] tracking-[0.25em] text-white/70">loading {Math.round(progress)}%</p>
             </div>
           )}
         </div>

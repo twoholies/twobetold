@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { APPS } from '../apps/registry'
+import wall from '../assets/home-wall.webp'
 import { AppIconFor } from '../ui/AppIcon'
 import { Toast } from '../ui/ios'
 import { describeLastBackup, useBackupReminder } from '../lib/backupReminder'
@@ -38,11 +39,9 @@ function BackupBanner() {
 
 export default function Home() {
   return (
-    <div
-      className="relative flex h-full flex-col"
-      style={{ background: 'radial-gradient(120% 70% at 50% 0%, #6a1a20 0%, #4d0c12 45%, #1e100f 100%)' }}
-    >
-      <div className="grid grid-cols-4 gap-x-4 gap-y-6 px-6 pt-[calc(env(safe-area-inset-top)+56px)]">
+    <div className="relative flex h-full flex-col bg-black">
+      <img src={wall} alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full translate-y-[14%] object-cover" />
+      <div className="relative grid grid-cols-4 gap-x-4 gap-y-5 px-6 pt-[calc(env(safe-area-inset-top)+28px)]">
         {APPS.map((app, i) => (
           <Link
             key={app.key}
@@ -55,7 +54,7 @@ export default function Home() {
           </Link>
         ))}
       </div>
-      <div className="mt-auto pb-[calc(env(safe-area-inset-bottom)+20px)]">
+      <div className="relative mt-auto pb-[calc(env(safe-area-inset-bottom)+20px)]">
         <BackupBanner />
         <div className="flex justify-center">
           <Link to="/" className="glass rounded-full px-4 py-1.5 font-serif text-xs tracking-widest text-cream/90">
