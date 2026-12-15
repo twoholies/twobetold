@@ -34,17 +34,19 @@ export const Icons = {
   ),
 }
 
-function GroupAvatar({ chat, chars, size }: { chat: Chat; chars: Map<string, Character>; size: number }) {
+function GroupAvatar({ chat, chars, size, ring }: { chat: Chat; chars: Map<string, Character>; size: number; ring?: string }) {
   const url = useAssetUrl(chat.groupAvatarAssetId)
-  if (url) return <img src={url} alt="" className="rounded-full object-cover" style={{ width: size, height: size }} />
+  if (url) return <img src={url} alt="" className="rounded-full object-cover" style={{ width: size, height: size, borderRadius: '50%' }} />
   const people = chat.participantIds.slice(0, 3).map((id) => chars.get(id))
+  const s = size * 0.58
+  // the separating ring is a plain filled circle (box-shadow rings come out as white shards in Safari exports)
+  const pad = ring ? 2 : 0
   return (
     <span className="relative inline-block" style={{ width: size, height: size }}>
       {people.map((c, i) => {
-        const s = size * 0.58
-        const pos = [{ left: 0, top: size * 0.08 }, { right: 0, top: 0 }, { left: size * 0.22, bottom: 0 }][i]
+        const pos = [{ left: -pad, top: size * 0.08 - pad }, { right: -pad, top: -pad }, { left: size * 0.22 - pad, bottom: -pad }][i]
         return (
-          <span key={i} className="absolute flex rounded-full" style={{ ...pos, width: s, height: s, boxShadow: '0 0 0 2px white', borderRadius: '50%' }}>
+          <span key={i} className="absolute flex rounded-full" style={{ ...pos, width: s + pad * 2, height: s + pad * 2, padding: pad, background: ring, borderRadius: '50%' }}>
             <Avatar assetId={c?.avatarAssetId} name={c?.name || '?'} size={s} />
           </span>
         )
@@ -53,8 +55,8 @@ function GroupAvatar({ chat, chars, size }: { chat: Chat; chars: Map<string, Cha
   )
 }
 
-export function ChatAvatar({ chat, chars, size }: { chat: Chat; chars: Map<string, Character>; size: number }) {
-  if (chat.isGroup) return <GroupAvatar chat={chat} chars={chars} size={size} />
+export function ChatAvatar({ chat, chars, size, ring }: { chat: Chat; chars: Map<string, Character>; size: number; ring?: string }) {
+  if (chat.isGroup) return <GroupAvatar chat={chat} chars={chars} size={size} ring={ring} />
   const other = chars.get(chat.participantIds[0])
   return <Avatar assetId={other?.avatarAssetId} name={other?.contactName || other?.name || '?'} size={size} />
 }
@@ -118,7 +120,7 @@ export function ChatHeader({ chat, chars, t, topInset, left, right, onTitle }: {
             {left ?? <BackPill t={t} count={chat.screen.unreadCount} />}
           </div>
           <button type="button" onClick={onTitle} className="pointer-events-auto absolute left-1/2 top-0 flex -translate-x-1/2 flex-col items-center" disabled={!onTitle}>
-            <ChatAvatar chat={chat} chars={chars} size={60} />
+            <ChatAvatar chat={chat} chars={chars} size={60} ring={t.wallpaper ? undefined : t.bg} />
             <span className="-mt-[6px] flex h-[31px] max-w-[260px] items-center gap-[5px] rounded-full pl-[13px] pr-[11px] text-[16px] font-semibold" style={{ ...glassStyle(t), color: t.text }}>
               {/* the image export freezes text widths, so only shorten names that really are too long */}
               <span className={title.length > 24 ? 'truncate' : 'whitespace-nowrap'}>{title}</span>

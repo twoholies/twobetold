@@ -103,7 +103,7 @@ export default function ChatList() {
                 </button>
               )}
               <Link to={`/messages/${chat.id}`} className="flex min-w-0 flex-1 items-center gap-[12px] pl-[16px] active:opacity-60">
-                <span className="py-[10px]"><ChatAvatar chat={chat} chars={data.chars} size={48} /></span>
+                <span className="py-[10px]"><ChatAvatar chat={chat} chars={data.chars} size={48} ring={t.bg} /></span>
                 <div className="min-w-0 flex-1 self-stretch border-b py-[10px] pr-[16px]" style={{ borderColor: t.separator }}>
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="truncate text-[17px] font-semibold">{name}</span>
