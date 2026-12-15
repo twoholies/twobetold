@@ -293,11 +293,11 @@ public/
 - [x] Hubungkan chat (Messages, Instagram DM, TikTok DM) ke chapter: dari Blueprint chapter atau Chat Settings
 
 ### Fase 6 — Polish
-- [ ] Uji menyeluruh di iPhone (Safari & mode Home Screen), safe area, keyboard
+- [x] Uji menyeluruh di iPhone (Safari & mode Home Screen), safe area, keyboard
 - [x] Light/dark, animasi transisi ala iOS (buka app: zoom, halaman baru: geser dari kanan, kembali: dari kiri), pengingat backup
 - [x] Loading lebih cepat: tiap app dimuat saat dibuka; Batch Export bisa diurutkan ulang
 
-**→ Rilis versi pertama**
+**→ Rilis versi pertama ✅ (Desember 2026)**
 
 ### Berikutnya (setelah rilis)
 - Bubble hijau/SMS, auto-split chat panjang, animasi/rekaman chat
