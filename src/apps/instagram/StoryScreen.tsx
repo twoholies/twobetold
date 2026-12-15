@@ -43,6 +43,13 @@ export function StoryText({ x }: { x: IgStoryText }) {
   )
 }
 
+/** Green pill with a white star: the story is for Close Friends. */
+export const CloseFriendsBadge = () => (
+  <span className="ml-[2px] flex h-[18px] w-[26px] shrink-0 items-center justify-center rounded-full" style={{ background: '#1fc94e' }}>
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="#fff"><path d="M12 2.2l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 17.3l-6 3.3 1.3-6.7-5-4.7 6.8-.8z" /></svg>
+  </span>
+)
+
 /** A story as it looks full-screen: a rounded card under the status bar, the reply bar below. */
 export function StoryView({ s, people }: { s: IgStory; people: People; height?: number }) {
   const author = people.user(s.authorId)
@@ -72,6 +79,7 @@ export function StoryView({ s, people }: { s: IgStory; people: People; height?: 
               <span className="truncate font-semibold">{own ? 'Your story' : author.username}</span>
               {author.verified && !own && <span className="shrink-0"><Ig.verified s={13} /></span>}
               <span className="shrink-0 pl-[3px] text-white/75">{s.time}</span>
+              {s.closeFriends && <CloseFriendsBadge />}
             </div>
             {s.music && (
               <div className="flex items-center gap-[5px] text-[13px]">

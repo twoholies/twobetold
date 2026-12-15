@@ -68,6 +68,8 @@ function Form({ p, people }: { p: IgProfile; people: People }) {
         <Row label="Verified" right={<Toggle checked={p.verified} onChange={(v) => set({ verified: v })} />} />
         <Row label="Private Account" right={<Toggle checked={p.isPrivate} onChange={(v) => set({ isPrivate: v })} />} />
         <Row label="Has a Story (ring)" right={<Toggle checked={!!p.hasStory} onChange={(v) => set({ hasStory: v })} />} />
+        {p.hasStory && <Row label="Close Friends (green ring)" right={<Toggle checked={!!p.closeFriends} onChange={(v) => set({ closeFriends: v })} />} />}
+        <Row label="Live Now (LIVE badge)" right={<Toggle checked={!!p.live} onChange={(v) => set({ live: v })} />} />
       </Section>
 
       <Section header="Numbers" footer="Leave Posts empty to count the posts and grid photos. Free text works too, e.g. 12.4K or 1.2M.">

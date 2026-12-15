@@ -31,17 +31,36 @@ export function usePeople(projectId: string | undefined): People | undefined {
   }, [chars, profiles])
 }
 
-/** Avatar, optionally inside the story ring. */
+export const RING_STORY = 'linear-gradient(45deg,#fdc468,#fa7e1e 30%,#d62976 60%,#962fbf 85%,#4f5bd5)'
+export const RING_CLOSE = 'linear-gradient(45deg,#1bc94a,#3ee06a)'
+export const RING_LIVE = 'linear-gradient(45deg,#ff8a00,#ff2d55 35%,#e1306c 60%,#c13584 85%,#833ab4)'
+export const LIVE_BADGE = 'linear-gradient(90deg,#e6005c,#ff2d55 50%,#ff5f40)'
+
+/** The pink "LIVE" label. */
+export const LiveBadge = ({ size = 10, border }: { size?: number; border?: string }) => (
+  <span
+    className="inline-flex items-center justify-center rounded-[4px] font-bold leading-none tracking-[0.04em] text-white"
+    style={{ background: LIVE_BADGE, fontSize: size, padding: `${size * 0.28}px ${size * 0.42}px`, boxShadow: border ? `0 0 0 ${Math.max(2, size * 0.25)}px ${border}` : undefined }}
+  >
+    LIVE
+  </span>
+)
+
+/** Avatar, optionally inside the story ring: green for Close Friends, pink with a LIVE badge when live. */
 export function IgAvatar({ user, size, ring, t }: { user?: IgUser; size: number; ring?: 'story' | 'seen'; t?: IgTheme }) {
   const avatar = <Avatar assetId={user?.avatarAssetId} name={user?.name || user?.username || '?'} size={size} />
   if (!ring) return avatar
   const pad = Math.max(2, Math.round(size * 0.045))
+  const live = ring === 'story' && !!user?.profile?.live
+  const bg = live ? RING_LIVE : ring === 'story' ? (user?.profile?.closeFriends ? RING_CLOSE : RING_STORY) : t?.dark ? '#3a3a3a' : '#c7c7c7'
   return (
-    <span
-      className="inline-flex shrink-0 rounded-full"
-      style={{ padding: pad, background: ring === 'story' ? 'linear-gradient(45deg,#fdc468,#fa7e1e 30%,#d62976 60%,#962fbf 85%,#4f5bd5)' : t?.dark ? '#3a3a3a' : '#c7c7c7' }}
-    >
+    <span className="relative inline-flex shrink-0 rounded-full" style={{ padding: pad, background: bg }}>
       <span className="inline-flex rounded-full" style={{ padding: pad, background: t?.bg ?? '#fff' }}>{avatar}</span>
+      {live && size >= 28 && (
+        <span className="absolute bottom-0 left-1/2 flex -translate-x-1/2 translate-y-[30%]">
+          <LiveBadge size={Math.max(7, Math.round(size * 0.135))} border={t?.bg ?? '#fff'} />
+        </span>
+      )}
     </span>
   )
 }

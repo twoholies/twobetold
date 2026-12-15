@@ -72,7 +72,7 @@ export function ProfileView({ p, posts, people, t }: { p: IgProfile; posts: IgPo
 
       <div className="absolute inset-x-0 bottom-[81px] top-[88px] overflow-hidden">
         <div className="flex items-center gap-[20px] pl-[9px] pr-[16px] pt-[3px]">
-          <IgAvatar user={user} size={p.hasStory ? 84 : 92} ring={p.hasStory ? 'story' : undefined} t={t} />
+          <IgAvatar user={user} size={p.hasStory || p.live ? 84 : 92} ring={p.hasStory || p.live ? 'story' : undefined} t={t} />
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-[6px] text-[15px] font-semibold leading-[20px]">
               <span className="truncate">{p.name}</span>

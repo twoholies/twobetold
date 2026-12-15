@@ -52,7 +52,7 @@ export function PostCard({ p, people, t, width, ring = 'seen' }: { p: IgPost; pe
   return (
     <>
       <div className="flex h-[51px] items-center gap-[10px] border-b pl-[10px] pr-[18px]" style={{ borderColor: t.line }}>
-        <IgAvatar user={author} size={author.profile?.hasStory ? 33 : 37} ring={author.profile?.hasStory ? ring : undefined} t={t} />
+        <IgAvatar user={author} size={author.profile?.hasStory || author.profile?.live ? 33 : 37} ring={author.profile?.hasStory || author.profile?.live ? ring : undefined} t={t} />
         <div className="min-w-0 flex-1 leading-[19px]">
           <Username user={author} className="text-[16px] font-semibold" badge={15} />
           {p.music ? (

@@ -1,4 +1,4 @@
-import { db, newId, type Character, type IgComment, type IgPost, type IgProfile, type IgScreen, type IgStory, type ScreenSettings } from './schema'
+import { db, newId, type Character, type IgComment, type IgLive, type IgPost, type IgProfile, type IgScreen, type IgStory, type ScreenSettings } from './schema'
 import { DEFAULT_SCREEN } from './messages'
 
 const now = () => Date.now()
@@ -67,7 +67,7 @@ export const updateProfile = (id: string, changes: Partial<IgProfile>) => db.igP
 export const updatePost = (id: string, changes: Partial<IgPost>) => db.igPosts.update(id, { ...changes, updatedAt: now() })
 export const updateStoryIg = (id: string, changes: Partial<IgStory>) => db.igStories.update(id, { ...changes, updatedAt: now() })
 
-export function updateIgScreen(table: 'igProfiles' | 'igPosts' | 'igStories' | 'igScreens', id: string, changes: Partial<ScreenSettings>) {
+export function updateIgScreen(table: 'igProfiles' | 'igPosts' | 'igStories' | 'igScreens' | 'igLives', id: string, changes: Partial<ScreenSettings>) {
   return db.table(table).update(id, { ...patch(changes, 'screen.'), updatedAt: now() })
 }
 
@@ -123,20 +123,42 @@ export async function deleteStoryIg(id: string) {
   })
 }
 
+export async function createLive(projectId: string, authorId: string) {
+  const others = await db.characters.where({ projectId }).filter((c) => c.id !== authorId).toArray()
+  const l: IgLive = {
+    id: newId(), projectId, authorId, viewers: '1,204', hearts: true, comments: [], viewerId: others[0]?.id ?? authorId,
+    screen: { ...DEFAULT_SCREEN, darkMode: true }, createdAt: now(), updatedAt: now(),
+  }
+  await db.igLives.add(l)
+  return l.id
+}
+
+export const updateLive = (id: string, changes: Partial<IgLive>) => db.igLives.update(id, { ...changes, updatedAt: now() })
+
+export async function deleteLive(id: string) {
+  const l = await db.igLives.get(id)
+  await db.transaction('rw', db.igLives, db.assets, async () => {
+    await db.assets.bulkDelete([l?.assetId, l?.guestAssetId].filter(Boolean) as string[])
+    await db.igLives.delete(id)
+  })
+}
+
 export const newComment = (authorId: string, text: string, replyToId?: string): IgComment => ({
   id: newId(), authorId, text, time: '1m', likes: 0, liked: false, likedByAuthor: false, replyToId,
 })
 
 /** Every image the Instagram data of a story uses (for deleting a story). */
 export async function instagramAssets(projectId: string) {
-  const [profiles, posts, stories] = await Promise.all([
+  const [profiles, posts, stories, lives] = await Promise.all([
     db.igProfiles.where({ projectId }).toArray(),
     db.igPosts.where({ projectId }).toArray(),
     db.igStories.where({ projectId }).toArray(),
+    db.igLives.where({ projectId }).toArray(),
   ])
   return [
     ...profiles.flatMap((p) => [...p.gridAssetIds, ...p.highlights.map((h) => h.assetId)]),
     ...posts.flatMap((p) => p.assetIds),
     ...stories.map((s) => s.assetId),
+    ...lives.flatMap((l) => [l.assetId, l.guestAssetId]),
   ].filter(Boolean) as string[]
 }

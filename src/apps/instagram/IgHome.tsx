@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../db/schema'
-import { createPost, createScreenIg, createStoryIg, ensureProfile } from '../../db/instagram'
+import { createLive, createPost, createScreenIg, createStoryIg, ensureProfile } from '../../db/instagram'
 import { Page, Row, Section } from '../../ui/ios'
 import { ActionSheet } from '../../ui/sheets'
 import { IgAvatar, Photo, usePeople } from './common'
@@ -14,7 +14,7 @@ export default function IgHome() {
   const stories = useLiveQuery(() => db.projects.orderBy('updatedAt').reverse().toArray())
   const [storyId, setStoryId] = useState(() => localStorage.getItem(KEY) ?? '')
   const [pickStory, setPickStory] = useState(false)
-  const [newWhat, setNewWhat] = useState<'post' | 'story' | 'feed' | 'inbox' | null>(null)
+  const [newWhat, setNewWhat] = useState<'post' | 'story' | 'live' | 'feed' | 'inbox' | null>(null)
   useEffect(() => {
     if (stories?.length && !stories.some((s) => s.id === storyId)) setStoryId(stories[0].id)
   }, [stories, storyId])
@@ -25,6 +25,7 @@ export default function IgHome() {
   const people = usePeople(storyId || undefined)
   const posts = useLiveQuery(() => (storyId ? db.igPosts.where({ projectId: storyId }).reverse().sortBy('updatedAt') : []), [storyId]) ?? []
   const igStories = useLiveQuery(() => (storyId ? db.igStories.where({ projectId: storyId }).reverse().sortBy('updatedAt') : []), [storyId]) ?? []
+  const lives = useLiveQuery(() => (storyId ? db.igLives.where({ projectId: storyId }).reverse().sortBy('updatedAt') : []), [storyId]) ?? []
   const screens = useLiveQuery(() => (storyId ? db.igScreens.where({ projectId: storyId }).reverse().sortBy('updatedAt') : []), [storyId]) ?? []
   const dms = useLiveQuery(() => (storyId ? db.chats.where({ projectId: storyId }).filter((c) => c.app === 'instagram').reverse().sortBy('updatedAt') : []), [storyId]) ?? []
   const story = stories?.find((s) => s.id === storyId)
@@ -37,6 +38,10 @@ export default function IgHome() {
     if (!storyId || !newWhat) return
     if (newWhat === 'feed' || newWhat === 'inbox') {
       navigate(`/instagram/screen/${await createScreenIg(storyId, newWhat, authorId)}`)
+      return
+    }
+    if (newWhat === 'live') {
+      navigate(`/instagram/live/${await createLive(storyId, authorId)}`)
       return
     }
     const id = newWhat === 'post' ? await createPost(storyId, authorId) : await createStoryIg(storyId, authorId)
@@ -109,6 +114,18 @@ export default function IgHome() {
             <Row label="New Story" tone="action" onClick={() => setNewWhat('story')} />
           </Section>
 
+          <Section header="Live">
+            {lives.map((l) => (
+              <Row
+                key={l.id}
+                icon={<IgAvatar user={user(l.authorId)} size={34} />}
+                label={<span>{user(l.authorId)?.username}<span className="ml-2 text-[15px] text-black/40">{l.guestId ? `with ${user(l.guestId)?.username}` : `${l.viewers} viewers`}</span></span>}
+                to={`/instagram/live/${l.id}`}
+              />
+            ))}
+            <Row label="New Live" tone="action" onClick={() => setNewWhat('live')} />
+          </Section>
+
           <Section header="Home & Inbox" footer="The home feed (stories row + a post) and the direct messages inbox.">
             {screens.map((s) => (
               <Row
@@ -148,7 +165,7 @@ export default function IgHome() {
       <ActionSheet
         open={!!newWhat}
         onClose={() => setNewWhat(null)}
-        title={newWhat === 'post' ? 'Who posts it?' : newWhat === 'story' ? 'Whose story?' : 'Whose phone?'}
+        title={newWhat === 'post' ? 'Who posts it?' : newWhat === 'story' ? 'Whose story?' : newWhat === 'live' ? "Who's live?" : 'Whose phone?'}
         actions={(people?.chars ?? []).map((c) => ({ label: people!.user(c.id).username, icon: <IgAvatar user={people!.user(c.id)} size={30} />, onClick: () => create(c.id) }))}
       />
     </Page>

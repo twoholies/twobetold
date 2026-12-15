@@ -162,6 +162,8 @@ export interface IgProfile {
   highlights: { id: string; title: string; assetId?: string }[]
   gridAssetIds: string[] // extra photos in the grid, after the account's posts
   hasStory?: boolean // colored ring around the profile photo
+  closeFriends?: boolean // the story ring is green (Close Friends)
+  live?: boolean // live now: pink ring + LIVE badge
   viewerId: string // whose phone shows the profile
   screen: ScreenSettings
   createdAt: number
@@ -211,6 +213,29 @@ export interface IgStoryText {
   style: IgTextStyle
   highlight: boolean
 }
+export interface IgLiveComment {
+  id: string
+  authorId?: string // a character, or someone else by name
+  name?: string
+  text: string
+  joined?: boolean // "username joined" line instead of a comment
+}
+/** An Instagram Live broadcast. */
+export interface IgLive {
+  id: string
+  projectId: string
+  authorId: string
+  assetId?: string // the host's camera
+  guestId?: string // live with someone: split screen
+  guestAssetId?: string
+  viewers: string // "1,204" or "12.4K"
+  hearts: boolean // floating hearts on the right
+  comments: IgLiveComment[]
+  viewerId: string
+  screen: ScreenSettings
+  createdAt: number
+  updatedAt: number
+}
 export interface IgStory {
   id: string
   projectId: string
@@ -222,6 +247,7 @@ export interface IgStory {
   segments: number
   current: number // 1-based
   music?: { title: string; artist: string }
+  closeFriends?: boolean // green Close Friends badge
   viewerId: string
   screen: ScreenSettings
   createdAt: number
@@ -288,6 +314,7 @@ export class TwoBeToldDB extends Dexie {
   igProfiles!: EntityTable<IgProfile, 'id'>
   igPosts!: EntityTable<IgPost, 'id'>
   igStories!: EntityTable<IgStory, 'id'>
+  igLives!: EntityTable<IgLive, 'id'>
   igScreens!: EntityTable<IgScreen, 'id'>
   calls!: EntityTable<Call, 'id'>
   assets!: EntityTable<Asset, 'id'>
@@ -335,6 +362,10 @@ export class TwoBeToldDB extends Dexie {
     this.version(5).stores({
       calls: 'id, projectId, updatedAt',
     })
+    // v6: Instagram Live
+    this.version(6).stores({
+      igLives: 'id, projectId, updatedAt',
+    })
   }
 }
 
@@ -343,7 +374,7 @@ export const db = new TwoBeToldDB()
 /** Tables in backup order. Assets are handled separately (binary). */
 export const DATA_TABLES = [
   'projects', 'characters', 'chapters', 'beats', 'dialogue',
-  'chats', 'messages', 'igProfiles', 'igPosts', 'igStories', 'igScreens', 'calls', 'appIcons', 'meta',
+  'chats', 'messages', 'igProfiles', 'igPosts', 'igStories', 'igScreens', 'igLives', 'calls', 'appIcons', 'meta',
 ] as const
 
 export const newId = () => crypto.randomUUID()

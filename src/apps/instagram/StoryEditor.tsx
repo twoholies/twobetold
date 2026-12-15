@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, newId, type IgStory, type IgStoryText } from '../../db/schema'
-import { deleteStoryIg, updateIgScreen, updateStoryIg } from '../../db/instagram'
+import { deleteStoryIg, ensureProfile, updateIgScreen, updateProfile, updateStoryIg } from '../../db/instagram'
 import { saveImage } from '../../db/drafting'
 import { pickFile } from '../../lib/files'
 import { useDraft } from '../../lib/useDraft'
@@ -89,7 +89,7 @@ function Form({ s, people }: { s: IgStory; people: People }) {
         <Row label="Add Text" tone="action" onClick={addText} />
       </Section>
 
-      <Section header="Details">
+      <Section header="Details" footer="Close Friends adds the green star badge and turns the author’s story ring green.">
         <Field label="Time" value={time} onChange={setTime} placeholder="3h" />
         <div className="flex min-h-[50px] items-center gap-3 px-4">
           <span className="w-[104px] shrink-0 text-[17px]">Stories</span>
@@ -105,6 +105,12 @@ function Form({ s, people }: { s: IgStory; people: People }) {
         )}
         <Field label="Song" value={song} onChange={setSong} placeholder="optional" />
         {s.music && <Field label="Artist" value={artist} onChange={setArtist} />}
+        <Row label="Close Friends" right={<Toggle checked={!!s.closeFriends} onChange={async (v) => {
+          set({ closeFriends: v })
+          // the author's story ring turns green too (profile, feed, inbox)
+          const c = await db.characters.get(s.authorId)
+          if (c) await updateProfile(await ensureProfile(c), v ? { closeFriends: true, hasStory: true } : { closeFriends: false })
+        }} />} />
       </Section>
 
       <ScreenSection s={s.screen} onChange={(c) => updateIgScreen('igStories', s.id, c)} footer="Stories are always dark, like the app. Used for the status bar and the screen size." />

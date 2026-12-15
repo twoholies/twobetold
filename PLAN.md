@@ -243,6 +243,7 @@ public/
 - [x] Export PNG 3x dari setiap layar
 - [x] Disesuaikan dengan screenshot asli: warna gelap #0b1014, bubble ungu #6a42ff, header DM (Active, ring/titik hijau), intro, story reaction/reply/mention, video
 - [x] Layar baru: Home Feed (baris story + post) dan Inbox DM (Notes, daftar percakapan, badge)
+- [x] Story Close Friends (badge bintang hijau, ring hijau) dan Live (layar live dengan komentar, hati, jumlah penonton, tamu split-screen; ring + badge LIVE)
 
 ### Fase 4c — FaceTime
 - [x] App FaceTime (ikon orisinal) dengan pemilih story: panggilan suara dan video, "di HP siapa" dan "bicara dengan siapa"
