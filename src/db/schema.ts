@@ -73,7 +73,9 @@ export interface LockScreen {
   id: string
   projectId: string
   ownerId: string // whose phone
-  mode: 'lock' | 'reply' // reply = notification + Message field + keyboard
+  mode: 'lock' | 'reply' | 'banner' // reply = notification + Message field + keyboard; banner = pop-up over any screenshot
+  bannerTop?: number // banner: distance from the top of the image
+  bannerStyle?: 'light' | 'dark'
   bgAssetId?: string
   carrier: string
   date: string

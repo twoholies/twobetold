@@ -5,14 +5,14 @@ const now = () => Date.now()
 
 export const lockAssets = (l: LockScreen) => [l.bgAssetId, ...l.notifs.map((n) => n.avatarAssetId)].filter(Boolean) as string[]
 
-export async function createLock(projectId: string, ownerId: string) {
+export async function createLock(projectId: string, ownerId: string, mode: LockScreen['mode'] = 'lock') {
   const owner = await db.characters.get(ownerId)
   const others = (await db.characters.where({ projectId }).sortBy('createdAt')).filter((c) => c.id !== ownerId)
   const first = (owner?.contactName || owner?.name || 'My').trim().split(/\s+/)[0]
   const l: LockScreen = {
-    id: newId(), projectId, ownerId, mode: 'lock', carrier: '', date: 'Apr 1', clock: '9:41', clockStyle: 'classic', worldClock: 'SFO 9:41 AM',
+    id: newId(), projectId, ownerId, mode, bannerTop: 9, bannerStyle: 'light', carrier: '', date: 'Apr 1', clock: '9:41', clockStyle: 'classic', worldClock: 'SFO 9:41 AM',
     weather: { temp: '72', condition: 'Partly Cloudy', high: '88', low: '64' },
-    notifs: [{ id: newId(), app: 'whatsapp', senderId: others[0]?.id, title: '', text: 'WKWKWKWKKW lagian', time: 'now' }],
+    notifs: [{ id: newId(), app: mode === 'banner' ? 'instagram' : 'whatsapp', senderId: others[0]?.id, title: '', text: mode === 'banner' ? 'sent you a message' : 'WKWKWKWKKW lagian', time: 'now' }],
     draft: '', widgets: true, deviceName: `${first}'s iPhone`, temp: '67', low: '50', high: '78', sunset: '8:29',
     screen: { ...DEFAULT_SCREEN, battery: 92, darkMode: true }, createdAt: now(), updatedAt: now(),
   }

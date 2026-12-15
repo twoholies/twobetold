@@ -13,7 +13,7 @@ import { DeleteButton, DragHandle, SortableList } from '../../ui/Sortable'
 import { Missing, displayName } from '../drafting/common'
 import { Photo } from '../instagram/common'
 import { Choice } from '../instagram/editor'
-import { LockView, lockSize, notifTitle } from './LockView'
+import { LockView, notifTitle, useLockSize } from './LockView'
 import { AppTile } from './icons'
 
 export default function LockEditor() {
@@ -48,24 +48,43 @@ function Form({ l, chars }: { l: LockScreen; chars: Character[] }) {
   const [wCond, setWCond] = useDraft(wx.condition, (v) => set({ weather: { ...wx, condition: v } }))
   const [wHigh, setWHigh] = useDraft(wx.high, (v) => set({ weather: { ...wx, high: v } }))
   const [wLow, setWLow] = useDraft(wx.low, (v) => set({ weather: { ...wx, low: v } }))
-  const { w, h } = lockSize(l)
+  const { w, h } = useLockSize(l)
+  const banner = l.mode === 'banner'
   const owner = chars.find((c) => c.id === l.ownerId)
   const screen = <LockView l={l} chars={chars} />
   const replyTo = l.notifs.find((n) => n.id === l.replyId) ?? l.notifs[0]
   const base = `/lockscreen/screen/${l.id}`
 
   return (
-    <Page title="Lock Screen" subtitle={displayName(owner)} back="/lockscreen" backLabel="Lockscreen UI">
+    <Page title={banner ? "Pop-up Banner" : "Lock Screen"} subtitle={displayName(owner)} back="/lockscreen" backLabel="Lockscreen UI">
       <div className="mb-7">
         <MiniPhone w={w} h={h} onOpen={() => setOpen(true)}>{screen}</MiniPhone>
-        {open && <PhonePreview w={w} h={h} filename={`${displayName(owner)} lock screen.png`} onClose={() => setOpen(false)}>{screen}</PhonePreview>}
+        {open && <PhonePreview w={w} h={h} filename={`${displayName(owner)} ${banner ? 'notification' : 'lock screen'}.png`} onClose={() => setOpen(false)}>{screen}</PhonePreview>}
       </div>
 
-      <Section footer="Reply shows one notification with the Message field and the keyboard.">
-        <Choice label="View" value={l.mode} options={[['lock', 'Lock Screen'], ['reply', 'Reply + Keyboard']] as const} onChange={(v) => set({ mode: v })} />
+      <Section footer="Reply shows one notification with the keyboard. Pop-up puts the notification at the top of any screenshot, like a chat.">
+        <Choice label="View" value={l.mode} options={[['lock', 'Lock'], ['reply', 'Reply'], ['banner', 'Pop-up']] as const} onChange={(v) => set({ mode: v })} />
       </Section>
 
-      <Section header="Wallpaper">
+      {banner && (
+        <Section header="Screen" footer="Any screenshot at any size, e.g. an iMessage chat saved from Messages. The export keeps its shape.">
+          <Row
+            icon={<Photo assetId={l.bgAssetId} className="h-[44px] w-[22px] rounded-[5px] object-top" />}
+            label={l.bgAssetId ? 'Change Screen Image' : 'Choose Screen Image'}
+            tone="action"
+            onClick={async () => { const f = await pickFile('image/*'); if (f) set({ bgAssetId: await saveImage(f, l.bgAssetId, 3000) }) }}
+          />
+          <Choice label="Banner" value={l.bannerStyle ?? 'light'} options={[['light', 'Light'], ['dark', 'Dark']] as const} onChange={(v) => set({ bannerStyle: v })} />
+          <div className="flex min-h-[50px] items-center gap-3 px-4">
+            <span className="w-[104px] shrink-0 text-[17px]">Position</span>
+            <input type="range" min={0} max={160} value={l.bannerTop ?? 9} onChange={(e) => set({ bannerTop: Number(e.target.value) })} className="flex-1 accent-[#007aff]" />
+            <span className="w-10 text-right text-[15px] text-black/50">{l.bannerTop ?? 9}</span>
+          </div>
+          <Choice label="Width" value={l.screen.device ?? 'pro'} options={[['pro', 'iPhone Pro'], ['max', 'Pro Max']] as const} onChange={(v) => updateLockScreen(l.id, { device: v })} />
+        </Section>
+      )}
+
+      {!banner && <Section header="Wallpaper">
         <Row
           icon={<Photo assetId={l.bgAssetId} className="h-[44px] w-[22px] rounded-[5px]" />}
           label={l.bgAssetId ? 'Change Wallpaper' : 'Choose Wallpaper'}
@@ -73,15 +92,15 @@ function Form({ l, chars }: { l: LockScreen; chars: Character[] }) {
           onClick={async () => { const f = await pickFile('image/*'); if (f) set({ bgAssetId: await saveImage(f, l.bgAssetId, 1800) }) }}
         />
         {l.bgAssetId && <Row label="Remove Wallpaper" tone="danger" onClick={async () => { await db.assets.delete(l.bgAssetId!); set({ bgAssetId: undefined }) }} />}
-      </Section>
+      </Section>}
 
-      <Section header="Clock" footer={classic ? "World Clock shows after the date with a globe, e.g. “SFO 9:41 AM”. Carrier empty = none." : "The tall clock draws digits 0–9 and “:”."}>
+      {!banner && <Section header="Clock" footer={classic ? "World Clock shows after the date with a globe, e.g. “SFO 9:41 AM”. Carrier empty = none." : "The tall clock draws digits 0–9 and “:”."}>
         <Field label="Carrier" value={carrier} onChange={setCarrier} placeholder="none" />
         <Field label="Date" value={date} onChange={setDate} placeholder="Apr 1" />
         {classic && <Field label="World Clock" value={world} onChange={setWorld} placeholder="none" />}
         <Field label="Time" value={clock} onChange={setClock} placeholder="9:41" inputMode="numeric" />
         <Choice label="Style" value={l.clockStyle} options={[['classic', 'Classic'], ['glass', 'Tall Glass'], ['white', 'Tall White']] as const} onChange={(v) => set({ clockStyle: v })} />
-      </Section>
+      </Section>}
 
       <Section header="Notifications" footer="Top to bottom, as on the screen. Drag to reorder.">
         <SortableList
@@ -113,7 +132,7 @@ function Form({ l, chars }: { l: LockScreen; chars: Character[] }) {
         </Section>
       )}
 
-      {(l.mode === 'lock' || classic) && (
+      {!banner && (l.mode === 'lock' || classic) && (
         <Section header="Widgets">
           <Row label="Show Widgets" right={<Toggle checked={l.widgets} onChange={(v) => set({ widgets: v })} />} />
           {l.widgets && (
@@ -137,7 +156,7 @@ function Form({ l, chars }: { l: LockScreen; chars: Character[] }) {
         </Section>
       )}
 
-      <ScreenSection s={l.screen} onChange={(c) => updateLockScreen(l.id, c)} noDark noTime footer="Battery is also used by the battery widget." />
+      {!banner && <ScreenSection s={l.screen} onChange={(c) => updateLockScreen(l.id, c)} noDark noTime footer="Battery is also used by the battery widget." />}
 
       <Section>
         <Row label="Delete Lock Screen" tone="danger" onClick={async () => { if (!confirm('Delete this lock screen?')) return; await deleteLock(l.id); navigate('/lockscreen', { replace: true }) }} />

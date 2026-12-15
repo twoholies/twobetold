@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { Character, LockNotif, LockScreen } from '../../db/schema'
-import { useAssetUrl } from '../../lib/useAssetUrl'
+import { useAsset, useAssetUrl } from '../../lib/useAssetUrl'
 import Avatar from '../../ui/Avatar'
 import StatusBar from '../messages/StatusBar'
 import { DEVICES } from '../messages/PhoneScreen'
@@ -10,6 +10,14 @@ import {
 } from './icons'
 
 export const lockSize = (l: LockScreen) => DEVICES[l.screen.device ?? 'pro']
+
+/** Export size: a phone screen, or for a pop-up banner the screenshot's own shape at phone width. */
+export function useLockSize(l: LockScreen) {
+  const asset = useAsset(l.mode === 'banner' ? l.bgAssetId : undefined)
+  const d = lockSize(l)
+  if (l.mode !== 'banner' || !asset) return d
+  return { w: d.w, h: Math.round((d.w * asset.height) / asset.width) }
+}
 
 const FALLBACK = 'linear-gradient(165deg, #9aa7b4 0%, #56606c 55%, #2c333b 100%)'
 
@@ -347,6 +355,42 @@ function Keyboard({ w }: { w: number }) {
 /* ---------- the screen ---------- */
 
 export function LockView({ l, chars }: { l: LockScreen; chars: Character[] }) {
+  return l.mode === 'banner' ? <BannerView l={l} chars={chars} /> : <LockScreenView l={l} chars={chars} />
+}
+
+/** A pop-up notification banner at the top of any screenshot (a chat, a feed, …). */
+function BannerView({ l, chars }: { l: LockScreen; chars: Character[] }) {
+  const { w, h } = useLockSize(l)
+  const url = useAssetUrl(l.bgAssetId)
+  const blurred = useBlurred(url, w, h)
+  const dark = l.bannerStyle === 'dark'
+  return (
+    <WallCtx.Provider value={{ w, h, blur: url ? blurred?.src : undefined, bright: true }}>
+      <div data-lock-root="" className="relative overflow-hidden bg-white" style={{ width: w, height: h, fontFamily: '-apple-system, "SF Pro Text", Inter, system-ui, sans-serif' }}>
+        {url ? (
+          <img src={url} alt="" draggable={false} className="absolute inset-0 h-full w-full object-cover" />
+        ) : (
+          <div className="absolute inset-0 flex items-center justify-center bg-[#f2f2f7] px-10 text-center text-[17px] text-black/35">Choose a screen image (a chat, a feed, any screenshot)</div>
+        )}
+        <div className="absolute left-[9px] right-[9px] flex flex-col gap-[8px]" style={{ top: l.bannerTop ?? 9 }}>
+          {l.notifs.map((n) => (
+            <Glass
+              key={n.id}
+              inFlow
+              tint={dark ? 'rgb(28 28 30 / 0.66)' : 'rgb(252 252 252 / 0.74)'}
+              className={`rounded-[30px] border ${dark ? 'border-white/15' : 'border-white/70'}`}
+              style={{ boxShadow: '0 10px 32px rgb(0 0 0 / 0.16)' }}
+            >
+              <NotifBody n={n} chars={chars} solid={!dark} dim={dark ? 'rgb(255 255 255 / 0.55)' : 'rgb(60 60 67 / 0.6)'} />
+            </Glass>
+          ))}
+        </div>
+      </div>
+    </WallCtx.Provider>
+  )
+}
+
+function LockScreenView({ l, chars }: { l: LockScreen; chars: Character[] }) {
   const { w, h } = lockSize(l)
   const url = useAssetUrl(l.bgAssetId)
   const blurred = useBlurred(url, w, h)

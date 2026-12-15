@@ -17,7 +17,7 @@ export default function LockHome() {
   const stories = useLiveQuery(() => db.projects.orderBy('updatedAt').reverse().toArray())
   const [storyId, setStoryId] = useState(() => localStorage.getItem(KEY) ?? localStorage.getItem('ig.story') ?? '')
   const [pickStory, setPickStory] = useState(false)
-  const [pickOwner, setPickOwner] = useState(false)
+  const [pickOwner, setPickOwner] = useState<null | 'lock' | 'banner'>(null)
   useEffect(() => {
     if (stories?.length && !stories.some((s) => s.id === storyId)) setStoryId(stories[0].id)
   }, [stories, storyId])
@@ -51,7 +51,7 @@ export default function LockHome() {
         </div>
       )}
       {chars && chars.length > 0 && (
-        <Section header="Lock Screens" footer="Notifications from iMessage, WhatsApp, Instagram, X and more, on the lock screen or with the reply keyboard.">
+        <Section header="Lock Screens" footer="Notifications from iMessage, WhatsApp, Instagram, X and more: on the lock screen, with the reply keyboard, or popping up over any screenshot.">
           {posts.map((p) => {
             const c = chars.find((x) => x.id === p.ownerId)
             return (
@@ -61,7 +61,7 @@ export default function LockHome() {
                 label={
                   <span className="flex items-center gap-2">
                     {displayName(c)}
-                    <span className="text-[15px] text-black/40">{p.clock}</span>
+                    <span className="text-[15px] text-black/40">{p.mode === 'banner' ? 'Pop-up' : p.clock}</span>
                     <span className="flex gap-0.5">{p.notifs.slice(0, 4).map((n) => <AppTile key={n.id} app={n.app} size={16} />)}</span>
                   </span>
                 }
@@ -69,7 +69,8 @@ export default function LockHome() {
               />
             )
           })}
-          <Row label="New Lock Screen" tone="action" onClick={() => setPickOwner(true)} />
+          <Row label="New Lock Screen" tone="action" onClick={() => setPickOwner('lock')} />
+          <Row label="New Pop-up Banner" tone="action" onClick={() => setPickOwner('banner')} />
         </Section>
       )}
       <ActionSheet
@@ -79,13 +80,13 @@ export default function LockHome() {
         actions={(stories ?? []).map((s) => ({ label: s.title || 'Untitled Story', selected: s.id === storyId, onClick: () => setStoryId(s.id) }))}
       />
       <ActionSheet
-        open={pickOwner}
-        onClose={() => setPickOwner(false)}
+        open={!!pickOwner}
+        onClose={() => setPickOwner(null)}
         title="Whose phone?"
         actions={(chars ?? []).map((c) => ({
           label: displayName(c),
           icon: <Avatar assetId={c.avatarAssetId} name={displayName(c)} size={30} />,
-          onClick: async () => storyId && navigate(`/lockscreen/screen/${await createLock(storyId, c.id)}`),
+          onClick: async () => storyId && navigate(`/lockscreen/screen/${await createLock(storyId, c.id, pickOwner ?? 'lock')}`),
         }))}
       />
     </Page>
