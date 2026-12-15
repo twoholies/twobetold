@@ -15,6 +15,7 @@ import { Photo } from '../instagram/common'
 import { Choice } from '../instagram/editor'
 import { LockView, notifTitle, useLockSize } from './LockView'
 import { AppTile } from './icons'
+import { chatTitle } from '../messages/names'
 
 export default function LockEditor() {
   const { id = '' } = useParams()
@@ -50,6 +51,8 @@ function Form({ l, chars }: { l: LockScreen; chars: Character[] }) {
   const [wLow, setWLow] = useDraft(wx.low, (v) => set({ weather: { ...wx, low: v } }))
   const { w, h } = useLockSize(l)
   const banner = l.mode === 'banner'
+  const chats = useLiveQuery(() => db.chats.where({ projectId: l.projectId }).reverse().sortBy('updatedAt'), [l.projectId])
+  const charMap = new Map(chars.map((c) => [c.id, c]))
   const owner = chars.find((c) => c.id === l.ownerId)
   const screen = <LockView l={l} chars={chars} />
   const replyTo = l.notifs.find((n) => n.id === l.replyId) ?? l.notifs[0]
@@ -67,20 +70,38 @@ function Form({ l, chars }: { l: LockScreen; chars: Character[] }) {
       </Section>
 
       {banner && (
-        <Section header="Screen" footer="Any screenshot at any size, e.g. an iMessage chat saved from Messages. The export keeps its shape.">
-          <Row
-            icon={<Photo assetId={l.bgAssetId} className="h-[44px] w-[22px] rounded-[5px] object-top" />}
-            label={l.bgAssetId ? 'Change Screen Image' : 'Choose Screen Image'}
-            tone="action"
-            onClick={async () => { const f = await pickFile('image/*'); if (f) set({ bgAssetId: await saveImage(f, l.bgAssetId, 3000) }) }}
+        <Section header="Screen" footer={chats?.length === 0 && l.bannerChatId === undefined ? "Image: any screenshot at any size; the export keeps its shape. This story has no chats yet." : "Chat: a room chat from Messages, Instagram or TikTok, exactly as its Preview Screen (edit it there). Image: any screenshot at any size; the export keeps its shape."}>
+          <Choice
+            label="Background"
+            value={l.bannerChatId ? 'chat' : 'image'}
+            options={[['chat', 'Chat'], ['image', 'Image']] as const}
+            onChange={(v) => set({ bannerChatId: v === 'chat' ? chats?.[0]?.id : undefined })}
           />
+          {l.bannerChatId ? (
+            chats?.map((c) => (
+              <Row
+                key={c.id}
+                icon={<AppTile app={c.app === 'instagram' ? 'instagram' : c.app === 'tiktok' ? 'tiktok' : 'imessage'} size={28} />}
+                label={<span>{chatTitle(c, charMap) || 'Chat'}<span className="ml-2 text-[15px] text-black/40">{c.app === 'instagram' ? 'Instagram' : c.app === 'tiktok' ? 'TikTok' : 'iMessage'}</span></span>}
+                right={l.bannerChatId === c.id ? <span className="text-[#007aff]">✓</span> : undefined}
+                onClick={() => set({ bannerChatId: c.id })}
+              />
+            ))
+          ) : (
+            <Row
+              icon={<Photo assetId={l.bgAssetId} className="h-[44px] w-[22px] rounded-[5px] object-top" />}
+              label={l.bgAssetId ? 'Change Screen Image' : 'Choose Screen Image'}
+              tone="action"
+              onClick={async () => { const f = await pickFile('image/*'); if (f) set({ bgAssetId: await saveImage(f, l.bgAssetId, 3000) }) }}
+            />
+          )}
           <Choice label="Banner" value={l.bannerStyle ?? 'light'} options={[['light', 'Light'], ['dark', 'Dark']] as const} onChange={(v) => set({ bannerStyle: v })} />
           <div className="flex min-h-[50px] items-center gap-3 px-4">
             <span className="w-[104px] shrink-0 text-[17px]">Position</span>
             <input type="range" min={0} max={160} value={l.bannerTop ?? 9} onChange={(e) => set({ bannerTop: Number(e.target.value) })} className="flex-1 accent-[#007aff]" />
             <span className="w-10 text-right text-[15px] text-black/50">{l.bannerTop ?? 9}</span>
           </div>
-          <Choice label="Width" value={l.screen.device ?? 'pro'} options={[['pro', 'iPhone Pro'], ['max', 'Pro Max']] as const} onChange={(v) => updateLockScreen(l.id, { device: v })} />
+          {!l.bannerChatId && <Choice label="Width" value={l.screen.device ?? 'pro'} options={[['pro', 'iPhone Pro'], ['max', 'Pro Max']] as const} onChange={(v) => updateLockScreen(l.id, { device: v })} />}
         </Section>
       )}
 

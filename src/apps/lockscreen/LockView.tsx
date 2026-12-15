@@ -4,6 +4,9 @@ import { useAsset, useAssetUrl } from '../../lib/useAssetUrl'
 import Avatar from '../../ui/Avatar'
 import StatusBar from '../messages/StatusBar'
 import { DEVICES } from '../messages/PhoneScreen'
+import { ChatShot, useChatSize } from '../messages/ChatShot'
+import { db } from '../../db/schema'
+import { useLiveQuery } from 'dexie-react-hooks'
 import { displayName } from '../drafting/common'
 import {
   AppTile, CameraIcon, DeleteKeyIcon, EmojiIcon, FlashlightIcon, MicIcon, PhoneOutline, ReturnIcon, ShiftIcon, SunsetIcon, lockAppName,
@@ -13,9 +16,12 @@ export const lockSize = (l: LockScreen) => DEVICES[l.screen.device ?? 'pro']
 
 /** Export size: a phone screen, or for a pop-up banner the screenshot's own shape at phone width. */
 export function useLockSize(l: LockScreen) {
-  const asset = useAsset(l.mode === 'banner' ? l.bgAssetId : undefined)
+  const banner = l.mode === 'banner'
+  const asset = useAsset(banner && !l.bannerChatId ? l.bgAssetId : undefined)
+  const chatSize = useChatSize(banner ? l.bannerChatId : undefined)
   const d = lockSize(l)
-  if (l.mode !== 'banner' || !asset) return d
+  if (chatSize) return chatSize
+  if (!banner || !asset) return d
   return { w: d.w, h: Math.round((d.w * asset.height) / asset.width) }
 }
 
@@ -25,7 +31,7 @@ const FALLBACK = 'linear-gradient(165deg, #9aa7b4 0%, #56606c 55%, #2c333b 100%)
  * backdrop-filter does not survive the PNG export, so each glass shape draws its own
  * pre-blurred copy of the wallpaper, shifted to where the shape sits on the screen. */
 
-type Wall = { w: number; h: number; blur?: string; bright: boolean }
+type Wall = { w: number; h: number; blur?: string; plain?: string; bright: boolean }
 const WallCtx = createContext<Wall>({ w: 393, h: 852, bright: false })
 
 function boxBlur(d: Uint8ClampedArray, w: number, h: number) {
@@ -105,7 +111,7 @@ function Glass({ tint, className = '', style, inFlow, children }: { tint: string
       {wall.blur ? (
         <img src={wall.blur} alt="" draggable={false} className="absolute max-w-none" style={{ left: -o.x, top: -o.y, width: wall.w, height: wall.h }} />
       ) : (
-        <div className="absolute" style={{ left: -o.x, top: -o.y, width: wall.w, height: wall.h, background: FALLBACK, filter: 'brightness(1.05)' }} />
+        <div className="absolute" style={{ left: -o.x, top: -o.y, width: wall.w, height: wall.h, background: wall.plain ?? FALLBACK, filter: wall.plain ? undefined : 'brightness(1.05)' }} />
       )}
       <div className="absolute inset-0" style={{ background: tint, borderRadius: 'inherit' }} />
       <div className="relative h-full">{children}</div>
@@ -361,23 +367,26 @@ export function LockView({ l, chars }: { l: LockScreen; chars: Character[] }) {
 /** A pop-up notification banner at the top of any screenshot (a chat, a feed, …). */
 function BannerView({ l, chars }: { l: LockScreen; chars: Character[] }) {
   const { w, h } = useLockSize(l)
-  const url = useAssetUrl(l.bgAssetId)
+  const chat = useLiveQuery(() => (l.bannerChatId ? db.chats.get(l.bannerChatId) : undefined), [l.bannerChatId])
+  const url = useAssetUrl(chat ? undefined : l.bgAssetId)
   const blurred = useBlurred(url, w, h)
   const dark = l.bannerStyle === 'dark'
   return (
-    <WallCtx.Provider value={{ w, h, blur: url ? blurred?.src : undefined, bright: true }}>
+    <WallCtx.Provider value={{ w, h, blur: url ? blurred?.src : undefined, plain: chat ? (chat.screen.darkMode ? '#000' : '#fff') : undefined, bright: true }}>
       <div data-lock-root="" className="relative overflow-hidden bg-white" style={{ width: w, height: h, fontFamily: '-apple-system, "SF Pro Text", Inter, system-ui, sans-serif' }}>
-        {url ? (
+        {chat ? (
+          <div className="absolute inset-0"><ChatShot chatId={chat.id} /></div>
+        ) : url ? (
           <img src={url} alt="" draggable={false} className="absolute inset-0 h-full w-full object-cover" />
         ) : (
           <div className="absolute inset-0 flex items-center justify-center bg-[#f2f2f7] px-10 text-center text-[17px] text-black/35">Choose a screen image (a chat, a feed, any screenshot)</div>
         )}
-        <div className="absolute left-[9px] right-[9px] flex flex-col gap-[8px]" style={{ top: l.bannerTop ?? 9 }}>
+        <div className="absolute left-[9px] right-[9px] z-50 flex flex-col gap-[8px]" style={{ top: l.bannerTop ?? 9 }}>
           {l.notifs.map((n) => (
             <Glass
               key={n.id}
               inFlow
-              tint={dark ? 'rgb(28 28 30 / 0.66)' : 'rgb(252 252 252 / 0.74)'}
+              tint={dark ? `rgb(28 28 30 / ${chat ? 0.84 : 0.66})` : `rgb(252 252 252 / ${chat ? 0.9 : 0.74})`}
               className={`rounded-[30px] border ${dark ? 'border-white/15' : 'border-white/70'}`}
               style={{ boxShadow: '0 10px 32px rgb(0 0 0 / 0.16)' }}
             >

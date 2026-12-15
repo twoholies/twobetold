@@ -275,7 +275,7 @@ public/
 - [x] Notifikasi sebanyak apa pun (urut dengan drag): app iMessage/WhatsApp/Instagram/X/TikTok/BeReal, pengirim atau foto sendiri, judul, pesan, waktu
 - [x] Widget baterai, suhu, sunset; tombol senter dan kamera; efek kaca buram yang ikut ter-export
 - [x] Tampilan Reply + Keyboard: notifikasi putih, kolom Message (bisa diisi teks), keyboard iOS
-- [x] Pop-up Banner: notifikasi muncul di atas screenshot apa pun (ukuran bebas, mis. room chat iMessage), gaya Light/Dark, posisi bisa digeser
+- [x] Pop-up Banner: notifikasi muncul di atas room chat (iMessage/Instagram/TikTok langsung dari data app) atau screenshot apa pun (ukuran bebas), gaya Light/Dark, posisi bisa digeser
 
 ### Fase 5 — Integrasi (dilewati untuk sekarang)
 - [ ] Hitung kata per chapter & story

@@ -76,6 +76,7 @@ export interface LockScreen {
   mode: 'lock' | 'reply' | 'banner' // reply = notification + Message field + keyboard; banner = pop-up over any screenshot
   bannerTop?: number // banner: distance from the top of the image
   bannerStyle?: 'light' | 'dark'
+  bannerChatId?: string // banner over a chat from Messages / Instagram / TikTok instead of an image
   bgAssetId?: string
   carrier: string
   date: string
