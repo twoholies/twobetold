@@ -15,6 +15,7 @@ const I = {
   backup: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 15V3M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" /></svg>,
   restore: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" /></svg>,
   bell: <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1z" /></svg>,
+  font: <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M9.6 4h2.8l6.1 16h-2.9l-1.5-4.2H7.8L6.3 20H3.5zm-1 9.4h5.4L11 6.9z" /></svg>,
   grid: <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="2.5" /><rect x="13" y="3" width="8" height="8" rx="2.5" /><rect x="3" y="13" width="8" height="8" rx="2.5" /><rect x="13" y="13" width="8" height="8" rx="2.5" /></svg>,
 }
 
@@ -22,6 +23,7 @@ export default function SettingsHome() {
   const { busy, toast, flash, backUp, restore } = useBackupActions()
   const reminder = useBackupReminder()
   const mode = useMode()
+  const fontCount = useLiveQuery(() => db.fonts.count(), [])
   const dt = useDateTime()
   const counts = useLiveQuery(async () => ({
     projects: await db.projects.count(),
@@ -72,6 +74,7 @@ export default function SettingsHome() {
           <Segmented options={[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} value={mode} onChange={(v) => setGlobalMode(v)} />
         </div>
         <Row icon={<Glyph bg="#4d0c12">{I.grid}</Glyph>} label="Home Screen Icons" to="/settings/icons" />
+        <Row icon={<Glyph bg="#1c1c1e">{I.font}</Glyph>} label="Fonts" detail={fontCount ? String(fontCount) : undefined} to="/settings/fonts" />
       </Section>
 
       <Section

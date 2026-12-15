@@ -69,6 +69,18 @@ export interface LockNotif {
   text: string
   time: string // "now", "2m ago"
 }
+/** A font file the user added (Settings → Fonts). */
+export interface UserFont {
+  id: string
+  slot: 'ios' | 'instagram'
+  name: string // file name
+  weight: number // 100–900
+  italic: boolean
+  display?: boolean // SF Pro Display (large text such as the lock screen clock)
+  blob: Blob
+  createdAt: number
+}
+
 /** A finished image waiting in Batch Export. */
 export interface BatchItem {
   id: string
@@ -495,6 +507,7 @@ export class TwoBeToldDB extends Dexie {
   brPosts!: EntityTable<BrPost, 'id'>
   lockScreens!: EntityTable<LockScreen, 'id'>
   batch!: EntityTable<BatchItem, 'id'>
+  fonts!: EntityTable<UserFont, 'id'>
   assets!: EntityTable<Asset, 'id'>
   appIcons!: EntityTable<AppIconOverride, 'appKey'>
   meta!: EntityTable<MetaEntry, 'key'>
@@ -561,6 +574,10 @@ export class TwoBeToldDB extends Dexie {
     // v10: images waiting in Batch Export (not part of backups)
     this.version(10).stores({
       batch: 'id, createdAt',
+    })
+    // v11: the user's own font files (not part of backups)
+    this.version(11).stores({
+      fonts: 'id, slot',
     })
   }
 }

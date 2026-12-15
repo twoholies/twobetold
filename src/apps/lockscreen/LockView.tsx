@@ -291,7 +291,7 @@ function ClassicClock({ text, w }: { text: string; w: number }) {
       <text
         x={w / 2} y="100" textAnchor="middle" fontSize="116" fontWeight="600" letterSpacing="-2.5"
         fill="url(#lk-classic)" stroke="rgb(255 255 255 / 0.55)" strokeWidth="1.1"
-        style={{ fontFamily: '-apple-system, "SF Pro Display", Inter, system-ui, sans-serif', fontVariantNumeric: 'tabular-nums' }}
+        style={{ fontFamily: 'var(--font-display)', fontVariantNumeric: 'tabular-nums' }}
       >
         {text}
       </text>
@@ -376,7 +376,7 @@ function BannerView({ l, chars }: { l: LockScreen; chars: Character[] }) {
   const dark = l.bannerStyle === 'dark'
   return (
     <WallCtx.Provider value={{ w, h, blur: url ? blurred?.src : undefined, plain: chat ? (chat.screen.darkMode ? '#000' : '#fff') : undefined, bright: true }}>
-      <div data-lock-root="" className="relative overflow-hidden bg-white" style={{ width: w, height: h, fontFamily: '-apple-system, "SF Pro Text", Inter, system-ui, sans-serif' }}>
+      <div data-lock-root="" className="relative overflow-hidden bg-white" style={{ width: w, height: h, fontFamily: 'var(--font-sans)' }}>
         {chat ? (
           <div className="absolute inset-0"><ChatShot chatId={chat.id} /></div>
         ) : url ? (
@@ -416,7 +416,7 @@ function LockScreenView({ l, chars }: { l: LockScreen; chars: Character[] }) {
 
   return (
     <WallCtx.Provider value={wall}>
-      <div data-lock-root="" className="relative overflow-hidden bg-black" style={{ width: w, height: h, fontFamily: '-apple-system, "SF Pro Text", Inter, system-ui, sans-serif' }}>
+      <div data-lock-root="" className="relative overflow-hidden bg-black" style={{ width: w, height: h, fontFamily: 'var(--font-sans)' }}>
         {url ? <img src={url} alt="" draggable={false} className="absolute inset-0 h-full w-full object-cover" /> : <div className="absolute inset-0" style={{ background: FALLBACK }} />}
         <div className="absolute inset-x-0 top-0 z-10"><StatusBar s={{ ...l.screen, time: l.carrier, statusIcon: 'none' }} color="#ffffff" fixedText /></div>
         <div className="absolute z-10 h-[1.6px] w-[45px] rounded-full bg-white/45" style={{ right: 47 * k, top: 47 }} />

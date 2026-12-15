@@ -118,7 +118,7 @@ export function TabBar({ t, me, active, badge }: { t: IgTheme; me?: IgUser; acti
 export function IgPhone({ s, t, children, statusColor, homeColor }: { s: ScreenSettings; t: IgTheme; children: ReactNode; statusColor?: string; homeColor?: string }) {
   const { w, h } = useShaped(DEVICES[s.device ?? 'pro'])
   return (
-    <div className="relative overflow-hidden" style={{ width: w, height: h, background: t.bg, color: t.text, fontFamily: 'var(--font-sans)' }}>
+    <div className="relative overflow-hidden" style={{ width: w, height: h, background: t.bg, color: t.text, fontFamily: 'var(--font-ig)' }}>
       {children}
       <div className="absolute inset-x-0 top-0 z-30"><StatusBar s={s} color={statusColor ?? (t.dark ? '#ffffff' : '#000000')} /></div>
       <div className="absolute bottom-[8px] left-1/2 z-30 h-[5px] w-[139px] -translate-x-1/2 rounded-full" style={{ background: homeColor ?? t.text }} />
