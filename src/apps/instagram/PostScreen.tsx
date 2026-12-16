@@ -4,14 +4,14 @@ import { Ig } from './icons'
 import { IgAvatar, Photo, Username, formatCount, type People } from './common'
 import type { IgTheme } from './theme'
 
-/** Photos sit inset from the screen edges; the first one decides the height (between 1.91:1 and 3:4). */
+/** Photos fill the screen width edge to edge; the first one decides the height (between 1.91:1 and 3:4). */
 function Carousel({ ids, t, width }: { ids: string[]; t: IgTheme; width: number }) {
   const first = useAsset(ids[0])
-  const w = width - 24
+  const w = width
   const ratio = first ? Math.min(4 / 3, Math.max(1 / 1.91, first.height / first.width)) : 4 / 3
   return (
     <>
-      <div className="relative mx-[12px]" style={{ width: w, height: Math.round(w * ratio) }}>
+      <div className="relative" style={{ width: w, height: Math.round(w * ratio) }}>
         <Photo assetId={ids[0]} dark={t.dark} className="h-full w-full" />
         {ids.length > 1 && (
           <span className="absolute right-[12px] top-[12px] rounded-full px-[9px] py-[3px] text-[12.5px] font-medium text-white" style={{ background: 'rgb(30 34 38 / 0.75)' }}>
