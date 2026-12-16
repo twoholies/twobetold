@@ -2,8 +2,6 @@ import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../../db/schema'
 import { ago } from '../../../db/xlive'
-import { asApp } from '../../../lib/appIdentity'
-import Avatar from '../../../ui/Avatar'
 import { NameLine, XAvatar, XText } from '../common'
 import { X } from '../icons'
 import { LivePostRow } from './LivePost'
@@ -136,33 +134,6 @@ export function NotifTab() {
       ))}
       {!shown.length && <Empty title={tab === 'mentions' ? 'Nothing to see here — yet' : 'Join the conversation'} body={tab === 'mentions' ? 'When someone mentions you, you’ll find it here.' : 'When other characters like, repost or reply to your posts, you’ll see it here.'} />}
       <div className="h-[140px]" />
-    </>
-  )
-}
-
-/* ---------- Chat list (DMs come next) ---------- */
-export function ChatTab() {
-  const L = useLive()
-  const { t } = L
-  const chats = useLiveQuery(() => db.chats.where({ projectId: L.projectId }).filter((c) => c.app === 'x' && c.povCharacterId === L.me).toArray(), [L.projectId, L.me]) ?? []
-  const chars = new Map(L.people.chars.map((c) => [c.id, asApp(c, 'x')]))
-  return (
-    <>
-      <div className="sticky top-0 z-10" style={{ background: t.bg, paddingTop: SAFE_TOP }}>
-        <TopBar left={<MeButton />} right={<span className="flex items-center gap-[4px] text-[15px] font-bold">All <X.chevronDown c={t.text} s={12} /></span>}><span className="text-[17px] font-bold">Chat</span></TopBar>
-        <div className="mx-[12px] mb-[8px] mt-[4px] flex h-[36px] items-center gap-[8px] rounded-full px-[12px] text-[15px]" style={{ background: t.field, color: t.sub }}><X.search c={t.sub} s={16} /> Search</div>
-      </div>
-      {chats.map((c) => {
-        const other = chars.get(c.participantIds[0])
-        const name = c.isGroup ? c.groupName || 'Group' : L.people.user(c.participantIds[0]).name || other?.name || 'Chat'
-        return (
-          <div key={c.id} className="flex items-center gap-[12px] px-[12px] py-[9px]">
-            <Avatar assetId={c.isGroup ? c.groupAvatarAssetId : L.people.user(c.participantIds[0]).avatarAssetId} name={name} size={46} />
-            <div className="min-w-0 flex-1"><div className="text-[15px] font-bold">{name}</div><div className="truncate text-[14.5px]" style={{ color: t.sub }}>@{L.people.user(c.participantIds[0]).handle}</div></div>
-          </div>
-        )
-      })}
-      {!chats.length && <Empty title="Welcome to your inbox!" body="Chats between characters come with the X DM update." />}
     </>
   )
 }

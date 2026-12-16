@@ -442,6 +442,7 @@ export interface Message {
   reactions: { characterId: string; emoji: string }[]
   status?: 'delivered' | 'read'
   statusTime?: string
+  at?: number // when it was sent (X app)
 }
 
 /* ---------- Instagram simulator ---------- */

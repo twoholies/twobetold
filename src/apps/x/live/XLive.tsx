@@ -13,7 +13,8 @@ import { LiveCtx, SAFE_TOP, useLive, type Live, type Route, type Tab } from './c
 import { LivePostPage } from './LivePost'
 import { LiveProfile } from './LiveProfile'
 import { LiveCompose, LiveEditProfile } from './LiveCompose'
-import { ChatTab, HomeTab, LiveTabBar, NotifTab, SearchTab, SparkTab } from './LiveTabs'
+import { ChatList, LiveDM } from './LiveDM'
+import { HomeTab, LiveTabBar, NotifTab, SearchTab, SparkTab } from './LiveTabs'
 
 const ACCOUNT = (story: string) => `x.account.${story}`
 const DUR = 280
@@ -172,7 +173,7 @@ export default function XLive() {
   }
 
   const top = stack.filter((x) => !x.leaving).at(-1)?.r
-  const tabBar = !top || (top.k !== 'compose' && top.k !== 'edit')
+  const tabBar = !top || (top.k !== 'compose' && top.k !== 'edit' && top.k !== 'dm')
   const onTab = (x: Tab) => {
     if (stack.length) { setStack([]) }
     if (x === tab && !stack.length) scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
@@ -196,7 +197,7 @@ export default function XLive() {
           {tab === 'search' && <SearchTab w={w} />}
           {tab === 'spark' && <SparkTab />}
           {tab === 'bell' && <NotifTab />}
-          {tab === 'chat' && <ChatTab />}
+          {tab === 'chat' && <ChatList />}
         </div>
         {(tab === 'home' || tab === 'bell') && (
           <button type="button" aria-label="Post" onClick={() => live.push({ k: 'compose' })} className="absolute right-[14px] z-20 flex h-[56px] w-[56px] items-center justify-center rounded-full"
@@ -211,6 +212,7 @@ export default function XLive() {
               {r.k === 'profile' && <div className="absolute inset-0 overflow-y-auto overscroll-contain"><LiveProfile id={r.id} w={w} /></div>}
               {r.k === 'compose' && <LiveCompose replyTo={r.replyTo} quote={r.quote} w={w} />}
               {r.k === 'edit' && <LiveEditProfile />}
+              {r.k === 'dm' && <LiveDM id={r.id} />}
             </Layer>
           )
         })}

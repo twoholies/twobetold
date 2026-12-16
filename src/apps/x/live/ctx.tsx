@@ -9,6 +9,7 @@ export type Route =
   | { k: 'profile'; id: string }
   | { k: 'edit' }
   | { k: 'compose'; replyTo?: string; quote?: string }
+  | { k: 'dm'; id: string }
 
 export type Tab = 'home' | 'search' | 'spark' | 'bell' | 'chat'
 

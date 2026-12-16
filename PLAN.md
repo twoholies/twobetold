@@ -274,7 +274,7 @@ public/
 - [x] Profil X per karakter (nama, bio, lokasi, link, Joined, following/followers, header, centang biru, gembok)
 - [x] Layar: Post + replies (quote, foto carousel, Show translation, X.com), Profile, Notifications, New post (dengan keyboard), Side menu — dark (default) & light
 - [x] Open X: app yang bisa dipakai langsung (splash, For you/Following, post/reply/quote/repost/like/bookmark, profil + Follow, Edit profile, compose + Drafts, menu samping + ganti akun, Notifications otomatis, Search) — semua tersimpan ke story
-- [ ] Tahap 2: Chat list + DM (reaksi, reply, Seen)
+- [x] Chat + DM di Open X: chat list (All ▾, Unread, Direct, Groups, Mark All Read, search), DM dengan intro profil, pembatas tanggal, bubble biru/abu, Seen, long-press (emoji + Reply/Edit/Copy/Delete), mode reply, foto, dialogue dari story
 
 ### Fase 4f — Lockscreen UI
 - [x] App Lockscreen UI (ikon orisinal) dengan pemilih story dan pemilik HP
