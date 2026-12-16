@@ -2,9 +2,6 @@ import type { ReactNode } from 'react'
 import type { XLivePost } from '../../../db/schema'
 import { ago, clock, count, deleteLive, parseWhen, shortDate, toggleLive, updateLive, views } from '../../../db/xlive'
 import { ask } from '../../instagram/editor'
-import { toBlob } from 'html-to-image'
-import { bestRatio, cleanName } from '../../../ui/PhonePreview'
-import { saveFile } from '../../../lib/files'
 import { NameLine, XAvatar, XMedia, XText } from '../common'
 import { X } from '../icons'
 import { useLive } from './ctx'
@@ -23,18 +20,6 @@ export function useStats(p: XLivePost) {
     reposted: p.repostedBy.includes(me),
     bookmarked: p.bookmarkedBy.includes(me),
   }
-}
-
-/** Save one post (as it looks on screen) as a PNG. */
-export async function savePostImage(id: string, bg: string, filename: string) {
-  const el = document.querySelector<HTMLElement>(`[data-xpost="${id}"]`)
-  if (!el) return
-  const w = el.offsetWidth
-  const h = el.offsetHeight
-  const opts = { pixelRatio: bestRatio(w, h), width: w, height: h, backgroundColor: bg, cacheBust: false }
-  await toBlob(el, opts)
-  const blob = await toBlob(el, opts)
-  if (blob) await saveFile(blob, cleanName(filename))
 }
 
 const tap = (f: () => void) => (e: React.MouseEvent) => { e.stopPropagation(); f() }
@@ -64,7 +49,7 @@ export function usePostActions(p: XLivePost) {
     const u = L.people.user(c.id)
     return { label: `@${u.handle}`, selected: c.id === p.authorId, icon: <XAvatar u={u} size={28} />, onClick: () => updateLive(p.id, { authorId: c.id }) }
   }))
-  const save = () => savePostImage(p.id, L.t.bg, `${L.people.user(p.authorId).handle} post.png`)
+  const save = () => L.shot(p.id)
   const share = () => L.sheet(undefined, [
     { label: 'Save image', onClick: save },
     { label: p.bookmarkedBy.includes(L.me) ? 'Remove from Bookmarks' : 'Bookmark', onClick: () => toggleLive(p.id, 'bookmarkedBy', L.me) },
@@ -170,7 +155,7 @@ export function LivePostRow({ p, w, logo, by }: { p: XLivePost; w: number; logo?
 }
 
 /** The post page body: the post big, then its replies. */
-export function LivePostPage({ id, w }: { id: string; w: number }) {
+export function LivePostPage({ id, w, shot }: { id: string; w: number; shot?: boolean }) {
   const L = useLive()
   const { t } = L
   const p = L.byId.get(id)
@@ -189,7 +174,7 @@ export function LivePostPage({ id, w }: { id: string; w: number }) {
           <div><NameLine u={u} t={t} /></div>
           <div className="truncate text-[15px]" style={{ color: t.sub }}>@{u.handle}</div>
         </div>
-        <button type="button" onClick={menu} className="mr-[6px]"><X.dots c={t.sub} s={18} /></button>
+        {!shot && <button type="button" onClick={menu} className="mr-[6px]"><X.dots c={t.sub} s={18} /></button>}
       </div>
       {parent && <div className="px-[8.5px] pt-[10px] text-[15px]" style={{ color: t.sub }}>Replying to <span style={{ color: t.blue }}>@{L.people.user(parent.authorId).handle}</span></div>}
       {p.text && <div className="mt-[12px] px-[8.5px] text-[16.5px] leading-[22px]"><XText text={p.text} t={t} /></div>}

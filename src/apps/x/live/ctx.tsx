@@ -26,6 +26,7 @@ export type Live = {
   pop: () => void
   setTab: (t: Tab) => void
   openDrawer: () => void
+  shot: (postId: string) => void // Save image: a phone screenshot of the post
   sheet: (title: string | undefined, actions: SheetAction[]) => void
 }
 

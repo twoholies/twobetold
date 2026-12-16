@@ -1,4 +1,9 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { PhonePreview } from '../../../ui/PhonePreview'
+import { ShapeCtx } from '../../../ui/shape'
+import { DEVICES } from '../../messages/PhoneScreen'
+import { DEFAULT_SCREEN } from '../../../db/messages'
+import type { ScreenSettings } from '../../../db/schema'
 import { useNavigate } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../../db/schema'
@@ -8,7 +13,7 @@ import { setAppIdentity } from '../../../lib/appIdentity'
 import { useActiveStory } from '../../../lib/activeStory'
 import { setAppMode, useMode } from '../../../lib/appearance'
 import { ActionSheet, type SheetAction } from '../../../ui/sheets'
-import { NameLine, XAvatar, useXPeople } from '../common'
+import { NameLine, XAvatar, XPhone, XTabBar, useXPeople } from '../common'
 import { X } from '../icons'
 import { xTheme } from '../theme'
 import { LiveCtx, SAFE_TOP, useLive, type Live, type Route, type Tab } from './ctx'
@@ -129,6 +134,36 @@ function Drawer({ open, onClose, onAccounts, onSettings, onAdd, onExit }: { open
   )
 }
 
+/** Save image: the post page as a phone screenshot (status bar, header, the post, its replies). */
+function PostShot({ id }: { id: string }) {
+  const L = useLive()
+  const { t } = L
+  const shape = useContext(ShapeCtx)
+  const settings = { ...DEFAULT_SCREEN, darkMode: t.dark } as ScreenSettings
+  const w = DEVICES.pro.w
+  return (
+    <XPhone s={settings} t={t}>
+      <div className="absolute inset-x-0 top-0" style={{ paddingTop: 47 }}>
+        <div className="relative flex h-[44px] items-center justify-center">
+          <span className="absolute left-[16px]"><X.back c={t.text} s={22} /></span>
+          <span className="text-[17px] font-bold">Post</span>
+          <span className="absolute right-[18px]"><X.dots c={t.text} s={20} /></span>
+        </div>
+        <LivePostPage id={id} w={w} shot />
+      </div>
+      {shape === 'screen' && (
+        <>
+          <div className="absolute inset-x-0 z-20 flex h-[50px] items-center gap-[9px] px-[9px]" style={{ bottom: 81, background: t.bg, borderTop: `0.5px solid ${t.line}` }}>
+            <XAvatar u={L.people.user(L.me)} size={32} />
+            <span className="flex h-[34px] flex-1 items-center rounded-full px-[12px] text-[15px]" style={{ background: t.field, color: t.sub }}>Post your reply</span>
+          </div>
+          <XTabBar t={t} active="home" />
+        </>
+      )}
+    </XPhone>
+  )
+}
+
 function SubPage({ title, children }: { title: string; children: React.ReactNode }) {
   const L = useLive()
   const { t } = L
@@ -182,6 +217,7 @@ export default function XLive() {
   const sheetId = useRef(0)
   const setSheet = (v: { title?: string; actions: SheetAction[] } | null) => setSheetRaw(v ? { ...v, id: ++sheetId.current } : null)
   const [splash, setSplash] = useState(true)
+  const [shot, setShot] = useState<string | null>(null)
   const keyRef = useRef(1)
   const scrollRef = useRef<HTMLDivElement>(null)
 
@@ -205,6 +241,7 @@ export default function XLive() {
       },
       setTab: (x) => setTabState(x),
       openDrawer: () => setDrawer(true),
+      shot: (id) => setShot(id),
       sheet: (title, actions) => setSheet({ title, actions }),
     }
   }, [storyId, people, posts, me, t])
@@ -296,6 +333,11 @@ export default function XLive() {
         <div className="pointer-events-none absolute inset-0 z-50 flex items-center justify-center" style={{ background: t.bg, opacity: splash ? 1 : 0, transition: 'opacity .35s' }}>
           <X.logo c={t.text} s={74} />
         </div>
+        {shot && (
+          <PhonePreview w={DEVICES.pro.w} h={DEVICES.pro.h} filename={`${people.user(live.byId.get(shot)?.authorId ?? me ?? '').handle} post.png`} onClose={() => setShot(null)}>
+            <PostShot id={shot} />
+          </PhonePreview>
+        )}
         <ActionSheet open={!!sheet} onClose={() => { const id = sheet?.id; setSheetRaw((cur) => (cur?.id === id ? null : cur)) }} title={sheet?.title} actions={sheet?.actions ?? []} />
       </div>
     </LiveCtx.Provider>
