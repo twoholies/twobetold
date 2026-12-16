@@ -4,6 +4,7 @@ import { lockAssets } from './lockscreen'
 import { deleteTiktokOfStory } from './tiktok'
 import { messageAssets } from './messages'
 import { instagramAssets } from './instagram'
+import { deleteLive } from './xlive'
 import { db, newId, type Asset, type Chapter, type Character, type Project } from './schema'
 import { compressImage } from '../lib/image'
 
@@ -115,6 +116,23 @@ export async function deleteCharacter(id: string) {
     })
     await db.characters.delete(id)
   })
+  await deleteXAccount(id)
+}
+
+/** A deleted character's X account goes too: profile, posts (with their replies), likes and follows. */
+async function deleteXAccount(id: string) {
+  const prof = await db.xProfiles.where({ characterId: id }).first()
+  if (prof) {
+    await db.assets.bulkDelete([prof.bannerAssetId, ...(prof.drafts ?? []).flatMap((d) => d.assetIds)].filter(Boolean) as string[])
+    await db.xProfiles.delete(prof.id)
+  }
+  const posts = await db.xPosts.where({ authorId: id }).toArray()
+  for (const p of posts) await deleteLive(p.id)
+  const strip = (xs: string[]) => xs.filter((x) => x !== id)
+  await db.xPosts.toCollection().modify((p) => {
+    p.likedBy = strip(p.likedBy); p.repostedBy = strip(p.repostedBy); p.bookmarkedBy = strip(p.bookmarkedBy)
+  })
+  await db.xProfiles.toCollection().modify((p) => { if (p.followingIds) p.followingIds = strip(p.followingIds) })
 }
 
 /* ---------- chapters ---------- */

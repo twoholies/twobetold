@@ -221,6 +221,12 @@ export function LivePostPage({ id, w, shot, limit }: { id: string; w: number; sh
   const { t } = L
   const p = L.byId.get(id)
   if (!p) return <div className="px-4 pt-10 text-center text-[15px]" style={{ color: t.sub }}>This post was deleted.</div>
+  return <PostPageBody p={p} w={w} shot={shot} limit={limit} />
+}
+
+function PostPageBody({ p, w, shot, limit }: { p: XLivePost; w: number; shot?: boolean; limit?: number }) {
+  const L = useLive()
+  const { t } = L
   const u = L.people.user(p.authorId)
   const above = ancestors(p, L.byId)
   const parent = above.at(-1)

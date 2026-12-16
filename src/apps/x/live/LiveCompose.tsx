@@ -64,10 +64,16 @@ export function LiveCompose({ replyTo, quote, edit, w }: { replyTo?: string; quo
   const can = !!text.trim() || ids.length > 0
   useEffect(() => { const id = setTimeout(() => ref.current?.focus(), 350); return () => clearTimeout(id) }, [])
 
-  const close = () => (can && !editing ? setCancel(true) : L.pop())
+  const close = () => {
+    if (editing) { db.assets.bulkDelete(ids.filter((x) => !editing.assetIds.includes(x))); L.pop(); return }
+    if (can) setCancel(true); else L.pop()
+  }
   const post = async () => {
     if (!can) return
-    if (editing) { await updateLive(editing.id, { text: text.trim(), assetIds: ids }); L.pop(); return }
+    if (editing) {
+      await db.assets.bulkDelete(editing.assetIds.filter((x) => !ids.includes(x)))
+      await updateLive(editing.id, { text: text.trim(), assetIds: ids }); L.pop(); return
+    }
     await postLive(L.projectId, L.me, text.trim(), ids, { replyToId: replyTo, quoteId: quote })
     L.pop()
   }
@@ -99,7 +105,7 @@ export function LiveCompose({ replyTo, quote, edit, w }: { replyTo?: string; quo
           <div className="ml-[9px] min-w-0 flex-1">
             <textarea ref={ref} value={text} onChange={(e) => setText(e.target.value)} placeholder={replyTo ? 'Post your reply' : 'What’s happening?'} rows={3}
               className="block w-full resize-none bg-transparent pt-[4px] text-[18px] leading-[24px] outline-none [field-sizing:content]" style={{ color: t.text, caretColor: t.blue }} />
-            {ids.length > 0 && <div className="mt-[10px] flex gap-[8px] overflow-x-auto">{ids.map((id) => <Thumb key={id} id={id} onRemove={() => { db.assets.delete(id); setIds(ids.filter((x) => x !== id)) }} />)}</div>}
+            {ids.length > 0 && <div className="mt-[10px] flex gap-[8px] overflow-x-auto">{ids.map((id) => <Thumb key={id} id={id} onRemove={() => { if (!editing?.assetIds.includes(id)) db.assets.delete(id); setIds(ids.filter((x) => x !== id)) }} />)}</div>}
             {quote && <div className="mt-[12px]"><LiveQuote id={quote} width={w - 67} /></div>}
           </div>
         </div>
