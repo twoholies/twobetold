@@ -100,6 +100,26 @@ export function EdgeFade({ t, side, height, solid }: { t: Theme; side: 'top' | '
   )
 }
 
+/** Backdrop blur only (no tint), fading out towards the content — for chats with a wallpaper. */
+export function EdgeBlur({ side, height }: { side: 'top' | 'bottom'; height: number | string }) {
+  const dir = side === 'top' ? 'to bottom' : 'to top'
+  const layer = (blur: number, stop: string) => (
+    <div
+      className="absolute inset-0"
+      style={{
+        backdropFilter: `blur(${blur}px)`, WebkitBackdropFilter: `blur(${blur}px)`,
+        maskImage: `linear-gradient(${dir}, black ${stop}, transparent)`, WebkitMaskImage: `linear-gradient(${dir}, black ${stop}, transparent)`,
+      }}
+    />
+  )
+  return (
+    <div className={`pointer-events-none absolute inset-x-0 ${side === 'top' ? 'top-0' : 'bottom-0'}`} style={{ height }}>
+      {layer(3, '75%')}
+      {layer(8, '45%')}
+    </div>
+  )
+}
+
 /** iOS 26 Messages header: glass back pill, avatar + name pill, glass video button. */
 export function ChatHeader({ chat, chars, t, topInset, left, right, onTitle }: {
   chat: Chat
@@ -113,7 +133,7 @@ export function ChatHeader({ chat, chars, t, topInset, left, right, onTitle }: {
   const title = chatTitle(chat, chars)
   return (
     <div className="pointer-events-none absolute inset-x-0 top-0 z-10">
-      {!t.wallpaper && <EdgeFade t={t} side="top" height="100%" />}
+      {t.wallpaper ? <EdgeBlur side="top" height="100%" /> : <EdgeFade t={t} side="top" height="100%" />}
       <div className="relative">
         {topInset}
         <div className="relative flex items-start justify-between px-[18px] pb-[18px]">
@@ -143,7 +163,7 @@ export function StaticComposer({ t, bottomInset = 30 }: { t: Theme; bottomInset?
   const g = glassStyle(t)
   return (
     <div className="absolute inset-x-0 bottom-0 z-10" style={{ paddingBottom: bottomInset }}>
-      {!t.wallpaper && <EdgeFade t={t} side="bottom" height="100%" />}
+      {t.wallpaper ? <EdgeBlur side="bottom" height="100%" /> : <EdgeFade t={t} side="bottom" height="100%" />}
       <div className="relative flex items-center gap-[10px] px-[18px] pt-[14px]">
         <span className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full" style={g}>{Icons.plus(t.icon)}</span>
         <span className="flex h-[40px] flex-1 items-center justify-between rounded-full pl-[15px] pr-[3px] text-[17px]" style={{ ...g, color: t.dark || t.wallpaper ? 'rgb(235 235 245 / 0.6)' : t.sub }}>
@@ -173,6 +193,32 @@ export const DEVICES = { pro: { w: 393, h: 852 }, max: { w: 430, h: 932 } }
 const HEADER_SPACE = 142
 const COMPOSER_SPACE = 88
 
+/**
+ * Messages that pass under the header or the composer go blurry, more the further in they are.
+ * Exports can't use backdrop-filter, so the column is drawn again in thin clipped bands,
+ * each with a stronger CSS blur; the sharp copy only shows between the bars.
+ */
+const TOP_BANDS = [[0, 72, 9], [72, 100, 6], [100, 120, 3.5], [120, 134, 1.5]] as const
+const BOTTOM_BANDS = [[96, 84, 1.5], [84, 70, 3.5], [70, 50, 6], [50, 0, 9]] as const // distances from the bottom
+function BlurredColumn({ top, h, inner, children }: { top: number; h: number; inner: React.RefObject<HTMLDivElement | null>; children: ReactNode }) {
+  const sharpTop = TOP_BANDS[TOP_BANDS.length - 1][1]
+  const sharpBottom = h - BOTTOM_BANDS[0][0]
+  const band = (y0: number, y1: number, blur: number) => (
+    <div key={`${y0}-${blur}`} aria-hidden className="pointer-events-none absolute inset-x-0 overflow-hidden" style={{ top: y0, height: y1 - y0 }}>
+      <div className="absolute inset-x-0 px-[18px]" style={{ top: top - y0, filter: `blur(${blur}px)` }}>{children}</div>
+    </div>
+  )
+  return (
+    <>
+      <div className="absolute inset-x-0 overflow-hidden" style={{ top: sharpTop, height: sharpBottom - sharpTop }}>
+        <div ref={inner} className="absolute inset-x-0 px-[18px]" style={{ top: top - sharpTop }}>{children}</div>
+      </div>
+      {TOP_BANDS.map(([a, b, blur]) => band(a, b, blur))}
+      {BOTTOM_BANDS.map(([a, b, blur]) => band(h - a, h - b, blur))}
+    </>
+  )
+}
+
 /** A complete phone screen (393×852, or 430×932 for Pro Max), for preview / export. */
 export function PhoneFrame({ chat, chars, t, wallpaperUrl, children }: {
   chat: Chat; chars: Map<string, Character>; t: Theme; wallpaperUrl?: string; children: ReactNode
@@ -183,7 +229,7 @@ export function PhoneFrame({ chat, chars, t, wallpaperUrl, children }: {
   return (
     <div className="relative overflow-hidden" {...handlers} style={{ width: W, height: H, background: t.bg, fontFamily: 'var(--font-sans)', color: t.text, ...dragStyle }}>
       <Wallpaper url={wallpaperUrl} />
-      <div ref={inner} className="absolute inset-x-0 px-[18px]" style={{ top }}>{children}</div>
+      <BlurredColumn top={top} h={H} inner={inner}>{children}</BlurredColumn>
       <ChatHeader chat={chat} chars={chars} t={t} topInset={<StatusBar s={chat.screen} color={t.text} />} />
       <StaticComposer t={t} />
       {/* home indicator */}
