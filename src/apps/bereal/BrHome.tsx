@@ -1,3 +1,4 @@
+import { useActiveStory } from '../../lib/activeStory'
 import { AppIdentitySection } from '../../ui/AppIdentity'
 import { useEffect, useState } from 'react'
 import { AppModeButton } from '../../ui/AppMode'
@@ -12,20 +13,12 @@ import { displayName } from '../drafting/common'
 import { Photo } from '../instagram/common'
 import { LAYOUTS } from './BrEditor'
 
-const KEY = 'br.story'
 
 export default function BrHome() {
   const navigate = useNavigate()
-  const stories = useLiveQuery(() => db.projects.orderBy('updatedAt').reverse().toArray())
-  const [storyId, setStoryId] = useState(() => localStorage.getItem(KEY) ?? localStorage.getItem('ig.story') ?? '')
+  const { stories, storyId, setStoryId } = useActiveStory()
   const [pickStory, setPickStory] = useState(false)
   const [layout, setLayout] = useState<BrPost['layout'] | null>(null)
-  useEffect(() => {
-    if (stories?.length && !stories.some((s) => s.id === storyId)) setStoryId(stories[0].id)
-  }, [stories, storyId])
-  useEffect(() => {
-    if (storyId) localStorage.setItem(KEY, storyId)
-  }, [storyId])
   const chars = useLiveQuery(() => (storyId ? db.characters.where({ projectId: storyId }).sortBy('createdAt') : []), [storyId])
   const posts = useLiveQuery(() => (storyId ? db.brPosts.where({ projectId: storyId }).reverse().sortBy('updatedAt') : []), [storyId]) ?? []
   const story = stories?.find((s) => s.id === storyId)

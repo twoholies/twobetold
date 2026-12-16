@@ -1,3 +1,4 @@
+import { useActiveStory } from '../../lib/activeStory'
 import { asApp } from '../../lib/appIdentity'
 import { useState } from 'react'
 import { setAppMode, useMode } from '../../lib/appearance'
@@ -47,7 +48,7 @@ export default function ChatList() {
   const g = glassStyle(t)
   const [editing, setEditing] = useState(false)
   const [filterOpen, setFilterOpen] = useState(false)
-  const [storyId, setStoryId] = useState<string | null>(null)
+  const { stories, storyId, story, setStoryId } = useActiveStory()
   const [query, setQuery] = useState('')
 
   const data = useLiveQuery(async () => {
@@ -66,9 +67,8 @@ export default function ChatList() {
   const q = query.trim().toLowerCase()
   const rows = (data?.chats ?? [])
     .map((chat, i) => ({ chat, last: data!.last[i] }))
-    .filter(({ chat }) => !storyId || chat.projectId === storyId)
+    .filter(({ chat }) => chat.projectId === storyId)
     .filter(({ chat, last }) => !q || `${chatTitle(chat, data!.chars)} ${last?.text ?? ''}`.toLowerCase().includes(q))
-  const storyIds = [...new Set((data?.chats ?? []).map((c) => c.projectId))]
 
   const remove = (id: string, name: string) => {
     if (confirm(`Delete the chat with ${name}? Its messages and photos are removed too.`)) deleteChat(id)
@@ -78,16 +78,16 @@ export default function ChatList() {
     <div className="relative h-full overflow-hidden" style={{ background: t.bg, color: t.text }}>
       <div className="absolute inset-0 overflow-y-auto pb-[120px] pt-[calc(env(safe-area-inset-top)+64px)]">
         <h1 className="px-[20px] pb-[10px] text-[34px] font-bold tracking-tight">Messages</h1>
-        {storyId && (
-          <button onClick={() => setStoryId(null)} className="mx-[20px] mb-2 rounded-full px-3 py-1 text-[13px] font-medium" style={{ ...g, color: '#0a84ff' }}>
-            {data?.projects.get(storyId)?.title || 'Untitled Story'} ✕
+        {story && (
+          <button onClick={() => setFilterOpen(true)} className="mx-[20px] mb-2 rounded-full px-3 py-1 text-[13px] font-medium" style={{ ...g, color: '#0a84ff' }}>
+            {story.title || 'Untitled Story'} ▾
           </button>
         )}
 
-        {data && data.chats.length === 0 && (
+        {data && rows.length === 0 && !q && (
           <div className="flex flex-col items-center px-8 py-16 text-center">
             <div className="text-[20px] font-semibold">No chats yet</div>
-            <p className="mt-2 text-[15px]" style={{ color: t.sub }}>Start a chat between characters from one of your stories.</p>
+            <p className="mt-2 text-[15px]" style={{ color: t.sub }}>Start a chat between characters from this story.</p>
             <button onClick={() => navigate('/messages/new')} className="mt-5 rounded-full bg-[#0a84ff] px-6 py-2.5 text-[16px] font-semibold text-white active:scale-95">
               New Chat
             </button>
@@ -117,14 +117,14 @@ export default function ChatList() {
                     {preview(last, data.chars, chat.povCharacterId, chat.isGroup)}
                   </div>
                   <div className="mt-[2px] truncate text-[11.5px] opacity-70" style={{ color: t.sub }}>
-                    {data.projects.get(chat.projectId)?.title || 'Untitled Story'} · {data.chars.get(chat.povCharacterId)?.name || contactName(data.chars.get(chat.povCharacterId))}'s phone
+                    {data.chars.get(chat.povCharacterId)?.name || contactName(data.chars.get(chat.povCharacterId))}'s phone
                   </div>
                 </div>
               </Link>
             </div>
           )
         })}
-        {data && data.chats.length > 0 && rows.length === 0 && (
+        {data && q && rows.length === 0 && (
           <p className="px-8 py-12 text-center text-[15px]" style={{ color: t.sub }}>No results</p>
         )}
       </div>
@@ -175,11 +175,8 @@ export default function ChatList() {
       <ActionSheet
         open={filterOpen}
         onClose={() => setFilterOpen(false)}
-        title="Show chats from"
-        actions={[
-          { label: 'All Stories', selected: !storyId, onClick: () => setStoryId(null) },
-          ...storyIds.map((id) => ({ label: data?.projects.get(id)?.title || 'Untitled Story', selected: storyId === id, onClick: () => setStoryId(id) })),
-        ]}
+        title="Story (switches every app)"
+        actions={(stories ?? []).map((st) => ({ label: st.title || 'Untitled Story', selected: storyId === st.id, onClick: () => setStoryId(st.id) }))}
       />
     </div>
   )

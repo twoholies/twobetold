@@ -1,3 +1,4 @@
+import { useActiveStory } from '../../lib/activeStory'
 import { AppIdentitySection } from '../../ui/AppIdentity'
 import { useEffect, useState } from 'react'
 import { AppModeButton } from '../../ui/AppMode'
@@ -11,20 +12,12 @@ import Avatar from '../../ui/Avatar'
 import { displayName } from '../drafting/common'
 import { callName } from './CallScreen'
 
-const KEY = 'ft.story'
 
 export default function FtHome() {
   const navigate = useNavigate()
-  const stories = useLiveQuery(() => db.projects.orderBy('updatedAt').reverse().toArray())
-  const [storyId, setStoryId] = useState(() => localStorage.getItem(KEY) ?? localStorage.getItem('ig.story') ?? '')
+  const { stories, storyId, setStoryId } = useActiveStory()
   const [pickStory, setPickStory] = useState(false)
   const [newKind, setNewKind] = useState<Call['kind'] | null>(null)
-  useEffect(() => {
-    if (stories?.length && !stories.some((s) => s.id === storyId)) setStoryId(stories[0].id)
-  }, [stories, storyId])
-  useEffect(() => {
-    if (storyId) localStorage.setItem(KEY, storyId)
-  }, [storyId])
 
   const chars = useLiveQuery(() => (storyId ? db.characters.where({ projectId: storyId }).sortBy('createdAt') : []), [storyId])
   const calls = useLiveQuery(() => (storyId ? db.calls.where({ projectId: storyId }).reverse().sortBy('updatedAt') : []), [storyId]) ?? []

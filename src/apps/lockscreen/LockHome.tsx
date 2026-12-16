@@ -1,3 +1,4 @@
+import { useActiveStory } from '../../lib/activeStory'
 import { AppIdentitySection } from '../../ui/AppIdentity'
 import { useEffect, useState } from 'react'
 import { AppModeButton } from '../../ui/AppMode'
@@ -12,20 +13,12 @@ import { displayName } from '../drafting/common'
 import { Photo } from '../instagram/common'
 import { AppTile } from './icons'
 
-const KEY = 'lk.story'
 
 export default function LockHome() {
   const navigate = useNavigate()
-  const stories = useLiveQuery(() => db.projects.orderBy('updatedAt').reverse().toArray())
-  const [storyId, setStoryId] = useState(() => localStorage.getItem(KEY) ?? localStorage.getItem('ig.story') ?? '')
+  const { stories, storyId, setStoryId } = useActiveStory()
   const [pickStory, setPickStory] = useState(false)
   const [pickOwner, setPickOwner] = useState<null | 'lock' | 'banner'>(null)
-  useEffect(() => {
-    if (stories?.length && !stories.some((s) => s.id === storyId)) setStoryId(stories[0].id)
-  }, [stories, storyId])
-  useEffect(() => {
-    if (storyId) localStorage.setItem(KEY, storyId)
-  }, [storyId])
   const chars = useLiveQuery(() => (storyId ? db.characters.where({ projectId: storyId }).sortBy('createdAt') : []), [storyId])
   const posts = useLiveQuery(() => (storyId ? db.lockScreens.where({ projectId: storyId }).reverse().sortBy('updatedAt') : []), [storyId]) ?? []
   const story = stories?.find((s) => s.id === storyId)

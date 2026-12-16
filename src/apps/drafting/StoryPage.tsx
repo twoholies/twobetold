@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { setActiveStory } from '../../lib/activeStory'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../db/schema'
@@ -15,6 +16,8 @@ export default function StoryPage() {
   const navigate = useNavigate()
   const [editing, setEditing] = useState(false)
   const story = useLiveQuery(() => db.projects.get(storyId).then((s) => s ?? null), [storyId])
+  // opening a story makes it the one every app shows
+  useEffect(() => { if (story) setActiveStory(story.id) }, [story])
   const characters = useLiveQuery(() => db.characters.where({ projectId: storyId }).sortBy('createdAt'), [storyId])
   const chapters = useLiveQuery(
     () => db.chapters.where('[projectId+order]').between([storyId, -Infinity], [storyId, Infinity]).toArray(),

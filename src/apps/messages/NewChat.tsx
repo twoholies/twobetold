@@ -1,3 +1,4 @@
+import { useActiveStory } from '../../lib/activeStory'
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -20,6 +21,7 @@ export default function NewChat() {
   const ig = app !== 'imessage'
   const home = app === 'imessage' ? '/messages' : `/${app}`
   const stories = useLiveQuery(() => db.projects.orderBy('updatedAt').reverse().toArray())
+  const active = useActiveStory().storyId
   const [storyId, setStoryId] = useState('')
   const [pov, setPov] = useState('')
   const [others, setOthers] = useState<string[]>([])
@@ -27,8 +29,8 @@ export default function NewChat() {
   const characters = useLiveQuery(() => (storyId ? db.characters.where({ projectId: storyId }).sortBy('createdAt') : []), [storyId]) ?? []
 
   useEffect(() => {
-    if (!storyId && stories?.length) setStoryId(stories[0].id)
-  }, [stories, storyId])
+    if (!storyId && stories?.length) setStoryId(stories.some((x) => x.id === active) ? active : stories[0].id)
+  }, [stories, storyId, active])
   useEffect(() => {
     setPov('')
     setOthers([])

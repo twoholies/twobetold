@@ -1,3 +1,5 @@
+import { useActiveStory } from '../lib/activeStory'
+import { ActionSheet } from '../ui/sheets'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { APPS } from '../apps/registry'
@@ -37,6 +39,32 @@ function BackupBanner() {
   )
 }
 
+function StoryPill() {
+  const { stories, story, storyId, setStoryId } = useActiveStory()
+  const [open, setOpen] = useState(false)
+  if (!stories?.length) return null
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="glass mx-auto flex max-w-[80%] items-center gap-1.5 rounded-full bg-black/25 px-4 py-1.5 text-[13px] font-semibold text-cream active:scale-95"
+        aria-label="Switch story"
+      >
+        <span className="opacity-70">Story</span>
+        <span className="truncate">{story?.title || 'Untitled Story'}</span>
+        <span className="opacity-70">▾</span>
+      </button>
+      <ActionSheet
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Every app shows only this story"
+        actions={stories.map((st) => ({ label: st.title || 'Untitled Story', selected: st.id === storyId, onClick: () => setStoryId(st.id) }))}
+      />
+    </>
+  )
+}
+
 export default function Home() {
   return (
     <div className="relative flex h-full flex-col bg-black">
@@ -56,6 +84,7 @@ export default function Home() {
       </div>
       <div className="relative mt-auto pb-[calc(env(safe-area-inset-bottom)+20px)]">
         <BackupBanner />
+        <div className="mb-3 flex"><StoryPill /></div>
         <div className="flex justify-center">
           <Link to="/" className="glass rounded-full px-4 py-1.5 font-serif text-xs tracking-widest text-cream/90">
             two be told'

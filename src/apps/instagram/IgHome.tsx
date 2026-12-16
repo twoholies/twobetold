@@ -1,3 +1,4 @@
+import { useActiveStory } from '../../lib/activeStory'
 import { AppIdentitySection } from '../../ui/AppIdentity'
 import { useEffect, useState } from 'react'
 import { AppModeButton } from '../../ui/AppMode'
@@ -9,20 +10,12 @@ import { Page, Row, Section } from '../../ui/ios'
 import { ActionSheet } from '../../ui/sheets'
 import { IgAvatar, Photo, usePeople } from './common'
 
-const KEY = 'ig.story'
 
 export default function IgHome() {
   const navigate = useNavigate()
-  const stories = useLiveQuery(() => db.projects.orderBy('updatedAt').reverse().toArray())
-  const [storyId, setStoryId] = useState(() => localStorage.getItem(KEY) ?? '')
+  const { stories, storyId, setStoryId } = useActiveStory()
   const [pickStory, setPickStory] = useState(false)
   const [newWhat, setNewWhat] = useState<'post' | 'story' | 'live' | 'feed' | 'inbox' | null>(null)
-  useEffect(() => {
-    if (stories?.length && !stories.some((s) => s.id === storyId)) setStoryId(stories[0].id)
-  }, [stories, storyId])
-  useEffect(() => {
-    if (storyId) localStorage.setItem(KEY, storyId)
-  }, [storyId])
 
   const people = usePeople(storyId || undefined)
   const posts = useLiveQuery(() => (storyId ? db.igPosts.where({ projectId: storyId }).reverse().sortBy('updatedAt') : []), [storyId]) ?? []
