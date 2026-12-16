@@ -1,3 +1,4 @@
+import { DialogueImport } from './DialogueImport'
 import { asApp } from '../../lib/appIdentity'
 import { shownTime } from '../../lib/datetime'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -76,6 +77,7 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
   const [senderMenuFor, setSenderMenuFor] = useState<Message | null>(null)
   const [statusMenuFor, setStatusMenuFor] = useState<Message | null>(null)
   const [plusSheet, setPlusSheet] = useState(false)
+  const [dialogueSheet, setDialogueSheet] = useState(false)
   const [moreSheet, setMoreSheet] = useState(false)
   const [arrange, setArrange] = useState(false)
   const [preview, setPreview] = useState(false)
@@ -481,11 +483,22 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
           { label: 'None', selected: !statusMenuFor?.status, onClick: () => statusMenuFor && history.commit(() => updateMessage(statusMenuFor.id, { status: undefined, statusTime: undefined })) },
         ]}
       />
+      <DialogueImport
+        chat={chat}
+        chars={chars}
+        messages={messages}
+        open={dialogueSheet}
+        onClose={() => setDialogueSheet(false)}
+        afterId={insertAfterId}
+        commit={history.commit}
+        onAdded={(id) => { if (insertAfterId) setInsertAfterId(id) }}
+      />
       <ActionSheet
         open={plusSheet}
         onClose={() => setPlusSheet(false)}
         title={`Insert${insertAfter ? ' after selected message' : ' at the end'}`}
         actions={([
+          { label: 'Dialogue from Story…', onClick: () => setDialogueSheet(true) },
           {
             label: 'Photos…',
             onClick: async () => {
@@ -566,6 +579,7 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
         actions={[
           { label: 'Preview Screen', onClick: () => setPreview(true) },
           { label: 'Arrange Messages', onClick: () => setArrange(true) },
+          { label: 'Add Dialogue from Story…', onClick: () => setDialogueSheet(true) },
           { label: 'Chat & Screen Settings', onClick: () => navigate(`${base}/${chat.id}/info`) },
         ]}
       />
