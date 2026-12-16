@@ -202,7 +202,7 @@ export function FormatBar() {
                 document.activeElement?.dispatchEvent(new Event('input', { bubbles: true }))
                 setActive((a) => ({ ...a, [f.cmd]: document.queryCommandState(f.cmd) }))
               }}
-              className={`fade-up h-10 w-12 rounded-full text-[19px] ${active[f.cmd] ? 'bg-[#007aff] text-white' : 'active:bg-black/10'}`}
+              className={`fade-up h-10 w-12 rounded-full text-[19px] ${active[f.cmd] ? 'bg-[var(--ui-ink)] text-[var(--ui-on-ink)]' : 'active:bg-black/10'}`}
             >
               {f.label}
             </button>

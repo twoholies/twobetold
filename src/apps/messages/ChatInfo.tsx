@@ -70,7 +70,7 @@ function InfoForm({ chat }: { chat: Chat }) {
         </button>
         <div className="text-[20px] font-semibold">{chatTitle(chat, chars)}</div>
         {chat.isGroup && (
-          <button onClick={() => (chat.groupAvatarAssetId ? setPhotoSheet(true) : choosePhoto())} className="text-[15px] text-[#007aff]">
+          <button onClick={() => (chat.groupAvatarAssetId ? setPhotoSheet(true) : choosePhoto())} className="text-[15px] text-[var(--ui-ink)]">
             {chat.groupAvatarAssetId ? 'Edit Group Photo' : 'Add Group Photo'}
           </button>
         )}
@@ -89,7 +89,7 @@ function InfoForm({ chat }: { chat: Chat }) {
             icon={<Avatar assetId={c.avatarAssetId} name={contactName(c)} size={30} />}
             label={c.name || contactName(c)}
             onClick={() => updateChat(chat.id, { povCharacterId: c.id, participantIds: chat.participantIds.filter((x) => x !== c.id).length ? chat.participantIds.filter((x) => x !== c.id) : chat.participantIds })}
-            right={chat.povCharacterId === c.id ? <span className="text-[#007aff]">✓</span> : undefined}
+            right={chat.povCharacterId === c.id ? <span className="text-[var(--ui-ink)]">✓</span> : undefined}
           />
         ))}
       </Section>
@@ -101,7 +101,7 @@ function InfoForm({ chat }: { chat: Chat }) {
             icon={<Avatar assetId={c.avatarAssetId} name={contactName(c)} size={30} />}
             label={contactName(c)}
             onClick={() => toggleMember(c.id)}
-            right={chat.participantIds.includes(c.id) ? <span className="text-[#007aff]">✓</span> : undefined}
+            right={chat.participantIds.includes(c.id) ? <span className="text-[var(--ui-ink)]">✓</span> : undefined}
           />
         ))}
       </Section>

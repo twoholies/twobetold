@@ -11,7 +11,7 @@ function Choice<T extends string | number>({ label, value, options, onChange }: 
       <span className="w-[104px] shrink-0 text-[17px]">{label}</span>
       <div className="flex flex-1 gap-1">
         {options.map(([v, text]) => (
-          <button key={String(v)} type="button" onClick={() => onChange(v)} className={`h-8 flex-1 rounded-full text-[14px] ${value === v ? 'bg-[#007aff] text-white' : 'bg-black/[0.06]'}`}>
+          <button key={String(v)} type="button" onClick={() => onChange(v)} className={`h-8 flex-1 rounded-full text-[14px] ${value === v ? 'bg-[var(--ui-ink)] text-[var(--ui-on-ink)]' : 'bg-black/[0.06]'}`}>
             {text}
           </button>
         ))}

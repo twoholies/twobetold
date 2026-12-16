@@ -77,7 +77,7 @@ function CharacterForm({ c }: { c: Character }) {
         <button onClick={() => (c.avatarAssetId ? setPhotoSheet(true) : choosePhoto())} className="active:opacity-70">
           <Avatar assetId={c.avatarAssetId} name={name || contact} size={110} />
         </button>
-        <button onClick={() => (c.avatarAssetId ? setPhotoSheet(true) : choosePhoto())} className="mt-2 text-[15px] text-[#007aff]">
+        <button onClick={() => (c.avatarAssetId ? setPhotoSheet(true) : choosePhoto())} className="mt-2 text-[15px] text-[var(--ui-ink)]">
           {c.avatarAssetId ? 'Edit Photo' : 'Add Photo'}
         </button>
       </div>

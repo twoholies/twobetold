@@ -9,7 +9,7 @@ export function CharChips({ people, value, onChange, none }: { people: People; v
   return (
     <div className="flex gap-1.5 overflow-x-auto px-4 py-3">
       {none && (
-        <button type="button" onClick={() => onChange(undefined)} className={`shrink-0 rounded-full px-3 py-1.5 text-[14px] font-medium ${!value ? 'bg-[#007aff] text-white' : 'bg-black/[0.06]'}`}>
+        <button type="button" onClick={() => onChange(undefined)} className={`shrink-0 rounded-full px-3 py-1.5 text-[14px] font-medium ${!value ? 'bg-[var(--ui-ink)] text-[var(--ui-on-ink)]' : 'bg-black/[0.06]'}`}>
           {none}
         </button>
       )}
@@ -23,7 +23,7 @@ export function CharChips({ people, value, onChange, none }: { people: People; v
             aria-pressed={on}
             aria-label={`Choose ${u.username}`}
             onClick={() => onChange(c.id)}
-            className={`flex shrink-0 items-center gap-1.5 rounded-full py-1 pl-1 pr-3 text-[14px] font-medium ${on ? 'bg-[#007aff] text-white' : 'bg-black/[0.06]'}`}
+            className={`flex shrink-0 items-center gap-1.5 rounded-full py-1 pl-1 pr-3 text-[14px] font-medium ${on ? 'bg-[var(--ui-ink)] text-[var(--ui-on-ink)]' : 'bg-black/[0.06]'}`}
           >
             <IgAvatar user={u} size={26} />
             {u.username}
@@ -55,7 +55,7 @@ export function Choice<T extends string>({ label, value, options, onChange }: { 
       <span className="w-[104px] shrink-0 text-[17px]">{label}</span>
       <div className="flex flex-1 gap-1">
         {options.map(([v, text]) => (
-          <button key={v} type="button" onClick={() => onChange(v)} className={`h-8 flex-1 rounded-full px-1 text-[14px] ${value === v ? 'bg-[#007aff] text-white' : 'bg-black/[0.06]'}`}>
+          <button key={v} type="button" onClick={() => onChange(v)} className={`h-8 flex-1 rounded-full px-1 text-[14px] ${value === v ? 'bg-[var(--ui-ink)] text-[var(--ui-on-ink)]' : 'bg-black/[0.06]'}`}>
             {text}
           </button>
         ))}

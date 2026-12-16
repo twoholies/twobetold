@@ -135,7 +135,7 @@ export function MiniPhone({ w, h, height = 440, onOpen, children }: { w: number;
           {children}
         </div>
       </div>
-      <span className="mt-2 block text-center text-[13px] text-[#007aff]">Tap to preview & save image</span>
+      <span className="mt-2 block text-center text-[13px] text-[var(--ui-ink)]">Tap to preview & save image</span>
     </button>
   )
 }

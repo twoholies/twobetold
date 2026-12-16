@@ -93,7 +93,7 @@ export default function BlueprintTab({ chapter, editing }: { chapter: Chapter; e
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder={`${chapter.title} — …`}
-            className="min-w-0 flex-1 rounded-[12px] border border-black/10 px-3 py-2.5 text-[16px] outline-none focus:border-[#007aff] placeholder:text-black/25"
+            className="min-w-0 flex-1 rounded-[12px] border border-black/10 px-3 py-2.5 text-[16px] outline-none focus:border-[var(--ui-ink)] placeholder:text-black/25"
           />
         </label>
         <label className="flex items-start gap-3">
@@ -103,7 +103,7 @@ export default function BlueprintTab({ chapter, editing }: { chapter: Chapter; e
             rows={3}
             onChange={(e) => setPlot(e.target.value)}
             placeholder="What happens in this chapter?"
-            className="min-w-0 flex-1 resize-none rounded-[12px] border border-black/10 px-3 py-2.5 text-[16px] leading-snug outline-none [field-sizing:content] focus:border-[#007aff] placeholder:text-black/25"
+            className="min-w-0 flex-1 resize-none rounded-[12px] border border-black/10 px-3 py-2.5 text-[16px] leading-snug outline-none [field-sizing:content] focus:border-[var(--ui-ink)] placeholder:text-black/25"
           />
         </label>
       </div>
@@ -174,11 +174,11 @@ export default function BlueprintTab({ chapter, editing }: { chapter: Chapter; e
             <button key={c.id} type="button" onClick={() => toggleCast(c.id)} className="flex min-h-[54px] w-full items-center gap-3 px-4 text-left text-[17px] active:bg-black/[0.06]">
               <Avatar assetId={c.avatarAssetId} name={displayName(c)} size={32} />
               <span className="flex-1">{displayName(c)}</span>
-              {bp.characterIds.includes(c.id) && <span className="text-[#007aff]">✓</span>}
+              {bp.characterIds.includes(c.id) && <span className="text-[var(--ui-ink)]">✓</span>}
             </button>
           ))}
         </div>
-        <button type="button" onClick={() => setCastSheet(false)} className="mt-2 min-h-[54px] w-full rounded-[18px] bg-white text-[17px] font-semibold text-[#007aff]">
+        <button type="button" onClick={() => setCastSheet(false)} className="mt-2 min-h-[54px] w-full rounded-[18px] bg-white text-[17px] font-semibold text-[var(--ui-ink)]">
           Done
         </button>
       </Sheet>

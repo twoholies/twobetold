@@ -46,7 +46,7 @@ export default function SettingsHome() {
   }
 
   return (
-    <Page title="Settings" back="/home" backLabel="Home">
+    <Page app="settings" title="Settings" back="/home" backLabel="Home">
       <Section
         header="Backup"
         footer={

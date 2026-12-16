@@ -60,7 +60,7 @@ export default function IconSettings() {
                   Reset
                 </button>
               )}
-              <button onClick={() => change(app)} className="rounded-full bg-[#007aff]/10 px-4 py-1.5 text-[15px] font-medium text-[#007aff] active:bg-[#007aff]/20">
+              <button onClick={() => change(app)} className="rounded-full bg-[var(--ui-ink)]/10 px-4 py-1.5 text-[15px] font-medium text-[var(--ui-ink)] active:bg-[var(--ui-ink)]/20">
                 Change
               </button>
             </div>

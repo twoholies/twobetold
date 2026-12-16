@@ -63,9 +63,9 @@ export default function DialogueTab({ chapter, editing }: { chapter: Chapter; ed
   return (
     <>
       {characters.length === 0 && (
-        <div className="mx-4 mb-3 rounded-[18px] bg-[#007aff]/10 px-4 py-3 text-[15px] text-black/70">
+        <div className="mx-4 mb-3 rounded-[18px] bg-[var(--ui-ink)]/10 px-4 py-3 text-[15px] text-black/70">
           No characters yet.{' '}
-          <Link to={`/drafting/${chapter.projectId}/info?section=characters`} className="font-semibold text-[#007aff]">
+          <Link to={`/drafting/${chapter.projectId}/info?section=characters`} className="font-semibold text-[var(--ui-ink)]">
             Add characters
           </Link>{' '}
           to pick who's speaking.
@@ -89,7 +89,7 @@ export default function DialogueTab({ chapter, editing }: { chapter: Chapter; ed
                   type="button"
                   disabled={editing}
                   onClick={() => setPickFor(line)}
-                  className={`w-[88px] shrink-0 truncate pt-px text-left text-[17px] font-semibold ${speaker ? 'text-black' : 'text-[#007aff]'}`}
+                  className={`w-[88px] shrink-0 truncate pt-px text-left text-[17px] font-semibold ${speaker ? 'text-black' : 'text-[var(--ui-ink)]'}`}
                 >
                   {speaker ? `${displayName(speaker)}:` : 'Speaker'}
                 </button>
@@ -166,7 +166,7 @@ function SpeakerSheet({ line, characters, onClose, onPick, onAddCharacter }: {
           selected: line?.characterId === c.id,
           onClick: () => line && onPick(line, c.id),
         })),
-        { label: <span className="text-[#007aff]">New Character…</span>, onClick: onAddCharacter },
+        { label: <span className="text-[var(--ui-ink)]">New Character…</span>, onClick: onAddCharacter },
       ]}
     />
   )

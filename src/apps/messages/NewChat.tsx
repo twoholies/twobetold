@@ -48,7 +48,7 @@ export default function NewChat() {
       <Page title={ig ? 'New Message' : 'New Chat'} back={home} backLabel={app === 'instagram' ? 'Instagram' : app === 'tiktok' ? 'TikTok' : 'Messages'}>
         <div className="mx-4 rounded-[22px] bg-white px-6 py-8 text-center">
           <p className="text-[16px] text-black/60">Chats use the characters from a story. Create a story and add characters first.</p>
-          <Link to="/drafting" className="mt-4 inline-block rounded-full bg-maroon px-5 py-2.5 font-semibold text-cream">Open Drafting Kit</Link>
+          <Link to="/drafting" className="mt-4 inline-block rounded-full bg-[var(--ui-ink)] px-5 py-2.5 font-semibold text-[var(--ui-on-ink)]">Open Drafting Kit</Link>
         </div>
       </Page>
     )
@@ -66,9 +66,9 @@ export default function NewChat() {
       </Section>
 
       {storyId && characters.length < 2 && (
-        <div className="mx-4 mb-7 rounded-[18px] bg-[#007aff]/10 px-4 py-3 text-[15px] text-black/70">
+        <div className="mx-4 mb-7 rounded-[18px] bg-[var(--ui-ink)]/10 px-4 py-3 text-[15px] text-black/70">
           This story needs at least two characters.{' '}
-          <Link to={`/drafting/${storyId}/info?section=characters`} className="font-semibold text-[#007aff]">Add characters</Link>
+          <Link to={`/drafting/${storyId}/info?section=characters`} className="font-semibold text-[var(--ui-ink)]">Add characters</Link>
         </div>
       )}
 

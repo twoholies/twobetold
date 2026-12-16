@@ -51,7 +51,7 @@ function RowSheet({ sc, people, r, onClose }: { sc: TtInbox; people: TtPeople; r
         <Field label="Unread" value={r.unread ? String(r.unread) : ''} onChange={(v) => save({ unread: num(v) })} placeholder="0" inputMode="numeric" />
         <Row label="Online" right={<Toggle checked={r.online} onChange={(v) => save({ online: v })} />} />
       </div>
-      <button type="button" onClick={() => { updateTt('ttInboxes', sc.id, { rows: [r, ...sc.rows.filter((x) => x.id !== r.id)] }); onClose() }} className="mt-2 min-h-[54px] w-full rounded-[18px] bg-white text-[17px] text-[#007aff]">Move to Top</button>
+      <button type="button" onClick={() => { updateTt('ttInboxes', sc.id, { rows: [r, ...sc.rows.filter((x) => x.id !== r.id)] }); onClose() }} className="mt-2 min-h-[54px] w-full rounded-[18px] bg-white text-[17px] text-[var(--ui-ink)]">Move to Top</button>
       <button type="button" onClick={() => { updateTt('ttInboxes', sc.id, { rows: sc.rows.filter((x) => x.id !== r.id) }); onClose() }} className="mt-2 min-h-[54px] w-full rounded-[18px] bg-white text-[17px] text-[#ff3b30]">Delete</button>
     </Sheet>
   )

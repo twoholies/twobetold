@@ -138,7 +138,7 @@ function Form({ s, people }: { s: IgStory; people: People }) {
             </div>
             <Row label="Delete Text" tone="danger" onClick={() => { set({ texts: s.texts.filter((x) => x.id !== text.id) }); setEditing(null) }} />
           </div>
-          <button onClick={() => setEditing(null)} className="mt-3 h-[54px] w-full rounded-[18px] bg-white text-[17px] font-semibold text-[#007aff]">Done</button>
+          <button onClick={() => setEditing(null)} className="mt-3 h-[54px] w-full rounded-[18px] bg-white text-[17px] font-semibold text-[var(--ui-ink)]">Done</button>
         </Sheet>
       )}
     </Page>

@@ -89,9 +89,11 @@ input, textarea, [contenteditable] { user-select: text; -webkit-user-select: tex
 /* ---------- light / dark mode of the editor pages ----------
  * Tailwind's white/black utilities read --color-white / --color-black, so flipping those two
  * turns the grouped iOS pages dark. Phone screens are wrapped in .ui-light and keep their own look. */
-:root { --ui-bg: #f2f2f7; }
+:root { --ui-bg: #f5f5f5; --ui-ink: #000; --ui-on-ink: #fff; }
 .ui-dark {
   --ui-bg: #000;
+  --ui-ink: #fff;
+  --ui-on-ink: #000;
   --color-white: #1c1c1e;
   --color-black: #fff;
   color-scheme: dark;
@@ -99,7 +101,9 @@ input, textarea, [contenteditable] { user-select: text; -webkit-user-select: tex
 .ui-dark .text-white { color: #fff; }
 .ui-dark .glass { background-image: linear-gradient(135deg, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.03)); border-color: rgb(255 255 255 / 0.14); }
 .ui-light {
-  --ui-bg: #f2f2f7;
+  --ui-bg: #f5f5f5;
+  --ui-ink: #000;
+  --ui-on-ink: #fff;
   --color-white: #fff;
   --color-black: #000;
   color-scheme: light;

@@ -84,7 +84,7 @@ export default function StoryPage() {
             ))}
           </Link>
         ) : (
-          <Link to={`/drafting/${storyId}/info?section=characters`} className="block px-4 py-3.5 text-[17px] text-[#007aff] active:bg-black/[0.04]">
+          <Link to={`/drafting/${storyId}/info?section=characters`} className="block px-4 py-3.5 text-[17px] text-[var(--ui-ink)] active:bg-black/[0.04]">
             Add characters
           </Link>
         )}
@@ -92,9 +92,9 @@ export default function StoryPage() {
 
       <section className="mb-7 px-4">
         <div className="flex items-end justify-between px-4 pb-1.5">
-          <h2 className="text-[13px] uppercase tracking-wide text-black/45">Chapters</h2>
+          <h2 className="text-[17px] font-semibold tracking-tight text-black">Chapters</h2>
           {!!chapters?.length && (
-            <button onClick={() => setEditing((v) => !v)} className="text-[15px] text-[#007aff]">
+            <button onClick={() => setEditing((v) => !v)} className="text-[15px] text-[var(--ui-ink)]">
               {editing ? 'Done' : 'Edit'}
             </button>
           )}
@@ -125,7 +125,7 @@ export default function StoryPage() {
               </div>
             )}
           />
-          <button onClick={addChapter} className="flex min-h-[52px] w-full items-center gap-2 px-4 text-[17px] text-[#007aff] active:bg-black/[0.06]">
+          <button onClick={addChapter} className="flex min-h-[52px] w-full items-center gap-2 px-4 text-[17px] text-[var(--ui-ink)] active:bg-black/[0.06]">
             <span className="text-[22px] leading-none">+</span> New Chapter
           </button>
         </div>

@@ -85,7 +85,7 @@ export default function BatchApp() {
 
   const btn = 'flex-1 rounded-[14px] py-3 text-[16px] font-semibold disabled:opacity-40'
   return (
-    <Page title="Batch Export" back="/home" backLabel="Home" right={list.length ? <button onClick={clear} className="px-2 text-[17px] text-[#ff3b30]">Clear</button> : undefined}>
+    <Page app="batch" title="Batch Export" back="/home" backLabel="Home" right={list.length ? <button onClick={clear} className="px-2 text-[17px] text-[#ff3b30]">Clear</button> : undefined}>
       {list.length === 0 ? (
         <div className="px-8 pt-16 text-center text-[15px] leading-[21px] text-black/50">
           No images yet.<br />Open any screen's preview (Messages, Instagram, TikTok, BeReal, Lockscreen UI, FaceTime) and tap <b className="font-semibold text-black/70">+ Add to Batch</b>, then save them all here at once.
@@ -93,8 +93,8 @@ export default function BatchApp() {
       ) : (
         <>
           <div className="flex gap-2 px-4 pb-4 pt-1">
-            <button onClick={saveAll} disabled={!!busy} className={`${btn} bg-[#007aff] text-white`}>{busy === 'save' ? 'Preparing…' : `Save All (${list.length})`}</button>
-            <button onClick={saveZip} disabled={!!busy} className={`${btn} bg-black/[0.07] text-[#007aff]`}>{busy === 'zip' ? 'Zipping…' : 'Download ZIP'}</button>
+            <button onClick={saveAll} disabled={!!busy} className={`${btn} bg-[var(--ui-ink)] text-[var(--ui-on-ink)]`}>{busy === 'save' ? 'Preparing…' : `Save All (${list.length})`}</button>
+            <button onClick={saveZip} disabled={!!busy} className={`${btn} bg-black/[0.07] text-[var(--ui-ink)]`}>{busy === 'zip' ? 'Zipping…' : 'Download ZIP'}</button>
           </div>
           <Section footer={`${list.length} image${list.length > 1 ? 's' : ''} · ${formatBytes(size)}. Hold and drag a picture to change the order. Save All opens the share sheet (Save Images puts them in Photos). Images stay here until you remove them; they are not part of backups.`}>
             <div className="grid grid-cols-3 gap-x-3 gap-y-4 p-3">

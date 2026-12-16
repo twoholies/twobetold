@@ -54,7 +54,7 @@ function CommentSheet({ l, people, c, onClose }: { l: IgLive; people: People; c:
       >
         Delete Comment
       </button>
-      <button type="button" onClick={onClose} className="mt-2 min-h-[54px] w-full rounded-[18px] bg-white text-[17px] font-semibold text-[#007aff]">Done</button>
+      <button type="button" onClick={onClose} className="mt-2 min-h-[54px] w-full rounded-[18px] bg-white text-[17px] font-semibold text-[var(--ui-ink)]">Done</button>
     </Sheet>
   )
 }

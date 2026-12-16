@@ -149,7 +149,7 @@ function Form({ sc, people }: { sc: IgScreen; people: People }) {
             <Row label="Move to Top" onClick={() => { set({ rows: [row, ...sc.rows.filter((r) => r.id !== row.id)] }); setRowId(null) }} />
             <Row label="Delete" tone="danger" onClick={() => { set({ rows: sc.rows.filter((r) => r.id !== row.id) }); setRowId(null) }} />
           </div>
-          <button onClick={() => setRowId(null)} className="mt-3 h-[54px] w-full rounded-[18px] bg-white text-[17px] font-semibold text-[#007aff]">Done</button>
+          <button onClick={() => setRowId(null)} className="mt-3 h-[54px] w-full rounded-[18px] bg-white text-[17px] font-semibold text-[var(--ui-ink)]">Done</button>
         </Sheet>
       )}
     </Page>

@@ -32,14 +32,14 @@ export function XChips({ people, value, onChange, none }: { people: XPeople; val
   return (
     <div className="flex gap-1.5 overflow-x-auto px-4 py-3">
       {none && (
-        <button type="button" onClick={() => onChange(undefined)} className={`shrink-0 rounded-full px-3 py-1.5 text-[14px] font-medium ${!value ? 'bg-[#007aff] text-white' : 'bg-black/[0.06]'}`}>{none}</button>
+        <button type="button" onClick={() => onChange(undefined)} className={`shrink-0 rounded-full px-3 py-1.5 text-[14px] font-medium ${!value ? 'bg-[var(--ui-ink)] text-[var(--ui-on-ink)]' : 'bg-black/[0.06]'}`}>{none}</button>
       )}
       {people.chars.map((c) => {
         const u = people.user(c.id)
         const on = value === c.id
         return (
           <button key={c.id} type="button" aria-pressed={on} aria-label={`Choose ${u.handle}`} onClick={() => onChange(c.id)}
-            className={`flex shrink-0 items-center gap-1.5 rounded-full py-1 pl-1 pr-3 text-[14px] font-medium ${on ? 'bg-[#007aff] text-white' : 'bg-black/[0.06]'}`}>
+            className={`flex shrink-0 items-center gap-1.5 rounded-full py-1 pl-1 pr-3 text-[14px] font-medium ${on ? 'bg-[var(--ui-ink)] text-[var(--ui-on-ink)]' : 'bg-black/[0.06]'}`}>
             <Avatar assetId={u.avatarAssetId} name={u.name || u.handle} size={26} />@{u.handle}
           </button>
         )
@@ -306,7 +306,7 @@ function Form({ s }: { s: XScreen }) {
 
       <ScreenSection s={s.screen} onChange={(c) => updateXScreenSettings(s.id, c)} />
 
-      <Section footer={<>Names and photos come from <Link to="/x" className="text-[#007aff]">X › Names & Photos</Link>.</>}>
+      <Section footer={<>Names and photos come from <Link to="/x" className="text-[var(--ui-ink)]">X › Names & Photos</Link>.</>}>
         <Row label="Delete" tone="danger" onClick={async () => { if (!confirm('Delete this screen?')) return; await deleteXScreen(s.id); navigate('/x', { replace: true }) }} />
       </Section>
     </Page>

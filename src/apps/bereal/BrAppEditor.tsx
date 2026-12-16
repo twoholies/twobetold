@@ -48,7 +48,7 @@ function EmojiSheet({ open, onClose, onPick }: { open: boolean; onClose: () => v
           <button key={e} type="button" aria-label={`Emoji ${e}`} onClick={() => { onPick(e); onClose() }} className="flex h-14 items-center justify-center rounded-[14px] bg-black/[0.05] text-[30px]">{e}</button>
         ))}
       </div>
-      <button type="button" className="mx-4 mb-4 h-12 w-[calc(100%-2rem)] rounded-[14px] bg-black/[0.05] text-[17px] font-semibold text-[#007aff]" onClick={() => { const v = ask('Type or paste any emoji'); if (v) { onPick(v); onClose() } }}>
+      <button type="button" className="mx-4 mb-4 h-12 w-[calc(100%-2rem)] rounded-[14px] bg-black/[0.05] text-[17px] font-semibold text-[var(--ui-ink)]" onClick={() => { const v = ask('Type or paste any emoji'); if (v) { onPick(v); onClose() } }}>
         Other Emoji…
       </button>
     </Sheet>

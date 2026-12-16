@@ -46,7 +46,7 @@ export default function LinkedChats({ chapter }: { chapter: Chapter }) {
             <svg width="8" height="14" viewBox="0 0 8 14" className="shrink-0 text-black/25"><path d="m1 1 6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </Link>
         ))}
-        <button type="button" onClick={() => setSheet(true)} className="flex min-h-[50px] w-full items-center gap-2 px-4 text-[15px] text-[#007aff] active:bg-black/[0.05]">
+        <button type="button" onClick={() => setSheet(true)} className="flex min-h-[50px] w-full items-center gap-2 px-4 text-[15px] text-[var(--ui-ink)] active:bg-black/[0.05]">
           {linked.length ? 'Link or Unlink Chats' : '+ Link a Chat'}
         </button>
       </div>
@@ -60,12 +60,12 @@ export default function LinkedChats({ chapter }: { chapter: Chapter }) {
             return (
               <button key={c.id} type="button" onClick={() => linkChat(c.id, on ? undefined : chapter.id)} className="flex min-h-[56px] w-full items-center gap-3 px-3 text-left active:bg-black/[0.06]">
                 {row(c)}
-                {on && <span className="text-[#007aff]">✓</span>}
+                {on && <span className="text-[var(--ui-ink)]">✓</span>}
               </button>
             )
           })}
         </div>
-        <button type="button" onClick={() => setSheet(false)} className="mt-2 min-h-[54px] w-full rounded-[18px] bg-white text-[17px] font-semibold text-[#007aff]">Done</button>
+        <button type="button" onClick={() => setSheet(false)} className="mt-2 min-h-[54px] w-full rounded-[18px] bg-white text-[17px] font-semibold text-[var(--ui-ink)]">Done</button>
       </Sheet>
     </>
   )

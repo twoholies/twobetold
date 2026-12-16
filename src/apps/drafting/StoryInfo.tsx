@@ -64,7 +64,7 @@ function StoryInfoForm({ story }: { story: Project }) {
         <button onClick={() => (story.coverAssetId ? setCoverSheet(true) : chooseCover())} className="active:opacity-70">
           <Cover story={story} size={96} />
         </button>
-        <button onClick={() => (story.coverAssetId ? setCoverSheet(true) : chooseCover())} className="mt-2 text-[15px] text-[#007aff]">
+        <button onClick={() => (story.coverAssetId ? setCoverSheet(true) : chooseCover())} className="mt-2 text-[15px] text-[var(--ui-ink)]">
           {story.coverAssetId ? 'Edit Cover' : 'Add Cover'}
         </button>
       </div>
@@ -104,7 +104,7 @@ function StoryInfoForm({ story }: { story: Project }) {
               }
             />
           ))}
-          <Row label="Add Character" tone="action" onClick={addCharacter} icon={<span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#007aff]/10 text-[22px] text-[#007aff]">+</span>} />
+          <Row label="Add Character" tone="action" onClick={addCharacter} icon={<span className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--ui-ink)]/10 text-[22px] text-[var(--ui-ink)]">+</span>} />
         </Section>
       </div>
 
@@ -157,6 +157,6 @@ function StoryInfoForm({ story }: { story: Project }) {
 
 function WallpaperThumb({ assetId }: { assetId?: string }) {
   const url = useAssetUrl(assetId)
-  if (!url) return <span className="text-[15px] text-[#007aff]">Add</span>
+  if (!url) return <span className="text-[15px] text-[var(--ui-ink)]">Add</span>
   return <img src={url} alt="" className="h-[52px] w-[30px] rounded-[6px] object-cover ring-1 ring-black/10" />
 }

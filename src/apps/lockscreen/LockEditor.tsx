@@ -86,7 +86,7 @@ function Form({ l, chars }: { l: LockScreen; chars: Character[] }) {
                 key={c.id}
                 icon={<AppTile app={c.app === 'instagram' ? 'instagram' : c.app === 'tiktok' ? 'tiktok' : 'imessage'} size={28} />}
                 label={<span>{chatTitle(c, charMap) || 'Chat'}<span className="ml-2 text-[15px] text-black/40">{c.app === 'instagram' ? 'Instagram' : c.app === 'tiktok' ? 'TikTok' : 'iMessage'}</span></span>}
-                right={l.bannerChatId === c.id ? <span className="text-[#007aff]">✓</span> : undefined}
+                right={l.bannerChatId === c.id ? <span className="text-[var(--ui-ink)]">✓</span> : undefined}
                 onClick={() => set({ bannerChatId: c.id })}
               />
             ))
@@ -101,7 +101,7 @@ function Form({ l, chars }: { l: LockScreen; chars: Character[] }) {
           <Choice label="Banner" value={l.bannerStyle ?? 'light'} options={[['light', 'Light'], ['dark', 'Dark']] as const} onChange={(v) => set({ bannerStyle: v })} />
           <div className="flex min-h-[50px] items-center gap-3 px-4">
             <span className="w-[104px] shrink-0 text-[17px]">Position</span>
-            <input type="range" min={0} max={160} value={l.bannerTop ?? 9} onChange={(e) => set({ bannerTop: Number(e.target.value) })} className="flex-1 accent-[#007aff]" />
+            <input type="range" min={0} max={160} value={l.bannerTop ?? 9} onChange={(e) => set({ bannerTop: Number(e.target.value) })} className="flex-1 accent-[var(--ui-ink)]" />
             <span className="w-10 text-right text-[15px] text-black/50">{l.bannerTop ?? 9}</span>
           </div>
           {!l.bannerChatId && <Choice label="Width" value={l.screen.device ?? 'pro'} options={[['pro', 'iPhone Pro'], ['max', 'Pro Max']] as const} onChange={(v) => updateLockScreen(l.id, { device: v })} />}
@@ -150,7 +150,7 @@ function Form({ l, chars }: { l: LockScreen; chars: Character[] }) {
       {l.mode === 'reply' && (
         <Section header="Reply" footer="Leave empty for the gray “Message”.">
           {l.notifs.map((n) => (
-            <Row key={n.id} icon={<AppTile app={n.app} size={28} />} label={<span className="block truncate">{notifTitle(n, chars)}: {n.text}</span>} right={replyTo?.id === n.id ? <span className="text-[#007aff]">✓</span> : undefined} onClick={() => set({ replyId: n.id })} />
+            <Row key={n.id} icon={<AppTile app={n.app} size={28} />} label={<span className="block truncate">{notifTitle(n, chars)}: {n.text}</span>} right={replyTo?.id === n.id ? <span className="text-[var(--ui-ink)]">✓</span> : undefined} onClick={() => set({ replyId: n.id })} />
           ))}
           <Field label="Typed Text" value={typed} onChange={setTyped} placeholder="Message" />
         </Section>

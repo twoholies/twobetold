@@ -39,7 +39,7 @@ function People({ chars, value, onChange, exclude }: { chars: Character[]; value
             aria-pressed={on}
             aria-label={`Choose ${displayName(c)}`}
             onClick={() => onChange(c.id)}
-            className={`flex shrink-0 items-center gap-1.5 rounded-full py-1 pl-1 pr-3 text-[14px] font-medium ${on ? 'bg-[#007aff] text-white' : 'bg-black/[0.06]'}`}
+            className={`flex shrink-0 items-center gap-1.5 rounded-full py-1 pl-1 pr-3 text-[14px] font-medium ${on ? 'bg-[var(--ui-ink)] text-[var(--ui-on-ink)]' : 'bg-black/[0.06]'}`}
           >
             <Avatar assetId={c.avatarAssetId} name={displayName(c)} size={26} />
             {displayName(c)}
@@ -64,7 +64,7 @@ function SpeakerSwitch({ call, chars, value, onChange }: { call: Call; chars: Ch
             type="button"
             aria-pressed={on}
             onClick={() => onChange(id)}
-            className={`flex flex-1 items-center justify-center gap-1.5 rounded-full py-1 pl-1 pr-3 text-[14px] font-medium ${on ? 'bg-[#007aff] text-white' : 'bg-black/[0.06]'}`}
+            className={`flex flex-1 items-center justify-center gap-1.5 rounded-full py-1 pl-1 pr-3 text-[14px] font-medium ${on ? 'bg-[var(--ui-ink)] text-[var(--ui-on-ink)]' : 'bg-black/[0.06]'}`}
           >
             <Avatar assetId={c?.avatarAssetId} name={displayName(c)} size={26} />
             <span className="truncate">{displayName(c)}{id === call.ownerId ? ' (phone)' : ''}</span>
@@ -91,7 +91,7 @@ function LineSheet({ call, chars, line, onClose }: { call: Call; chars: Characte
       >
         Delete Line
       </button>
-      <button type="button" onClick={onClose} className="mt-2 min-h-[54px] w-full rounded-[18px] bg-white text-[17px] font-semibold text-[#007aff]">Done</button>
+      <button type="button" onClick={onClose} className="mt-2 min-h-[54px] w-full rounded-[18px] bg-white text-[17px] font-semibold text-[var(--ui-ink)]">Done</button>
     </Sheet>
   )
 }

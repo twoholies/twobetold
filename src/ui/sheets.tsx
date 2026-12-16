@@ -46,14 +46,14 @@ export function ActionSheet({ open, onClose, title, actions }: { open: boolean; 
           >
             {a.icon}
             <span className="flex-1">{a.label}</span>
-            {a.selected && <span className="text-[#007aff]">✓</span>}
+            {a.selected && <span className="text-[var(--ui-ink)]">✓</span>}
           </button>
         ))}
       </div>
       <button
         type="button"
         onClick={onClose}
-        className="mt-2 min-h-[54px] w-full rounded-[18px] bg-white text-[17px] font-semibold text-[#007aff] active:bg-black/[0.06]"
+        className="mt-2 min-h-[54px] w-full rounded-[18px] bg-white text-[17px] font-semibold text-[var(--ui-ink)] active:bg-black/[0.06]"
       >
         Cancel
       </button>

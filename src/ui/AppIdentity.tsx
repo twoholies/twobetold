@@ -33,7 +33,7 @@ export function AppIdentitySection({ projectId, app, ids, header = 'Names & Phot
           <Row
             key={c.id}
             icon={<Avatar assetId={appAvatar(c, app)} name={name ?? defaultAppName(c, app)} size={32} />}
-            label={<span>{name ?? defaultAppName(c, app)}{custom && <span className="ml-2 text-[13px] text-[#007aff]">custom</span>}</span>}
+            label={<span>{name ?? defaultAppName(c, app)}{custom && <span className="ml-2 text-[13px] text-[var(--ui-ink)]">custom</span>}</span>}
             detail={c.name}
             onClick={() => setOpen(c)}
           />

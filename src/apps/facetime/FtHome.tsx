@@ -6,11 +6,12 @@ import { Link, useNavigate } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Call } from '../../db/schema'
 import { createCall } from '../../db/facetime'
-import { Page, Row, Section } from '../../ui/ios'
+import { Note, Page, Row, Section } from '../../ui/ios'
 import { ActionSheet } from '../../ui/sheets'
 import Avatar from '../../ui/Avatar'
 import { displayName } from '../drafting/common'
 import { callName } from './CallScreen'
+import { Li } from '../../ui/lineIcons'
 
 
 export default function FtHome() {
@@ -32,31 +33,31 @@ export default function FtHome() {
 
   if (stories?.length === 0) {
     return (
-      <Page title="FaceTime" back="/home" backLabel="Home" right={<AppModeButton app="facetime" />}>
+      <Page app="facetime" title="FaceTime" back="/home" backLabel="Home" right={<AppModeButton app="facetime" />}>
         <div className="mx-4 rounded-[22px] bg-white px-6 py-8 text-center">
           <p className="text-[16px] text-black/60">FaceTime uses the characters from a story. Create a story and add characters first.</p>
-          <Link to="/drafting" className="mt-4 inline-block rounded-full bg-maroon px-5 py-2.5 font-semibold text-cream">Open Drafting Kit</Link>
+          <Link to="/drafting" className="mt-4 inline-block rounded-full bg-[var(--ui-ink)] px-5 py-2.5 font-semibold text-[var(--ui-on-ink)]">Open Drafting Kit</Link>
         </div>
       </Page>
     )
   }
 
   return (
-    <Page title="FaceTime" back="/home" backLabel="Home" right={<AppModeButton app="facetime" />}>
+    <Page app="facetime" title="FaceTime" back="/home" backLabel="Home" right={<AppModeButton app="facetime" />}>
       <Section header="Story">
-        <Row label={story?.title || 'Untitled Story'} detail={stories && stories.length > 1 ? 'Change' : undefined} onClick={stories && stories.length > 1 ? () => setPickStory(true) : undefined} />
+        <Row icon={Li.sparkle()} label={story?.title || 'Untitled Story'} detail={stories && stories.length > 1 ? 'Change' : undefined} onClick={stories && stories.length > 1 ? () => setPickStory(true) : undefined} />
       </Section>
       <AppIdentitySection projectId={storyId} app="facetime" />
 
       {chars && chars.length === 0 && (
-        <div className="mx-4 mb-7 rounded-[18px] bg-[#007aff]/10 px-4 py-3 text-[15px] text-black/70">
+        <div className="mx-4 mb-7 rounded-[18px] bg-[var(--ui-ink)]/10 px-4 py-3 text-[15px] text-black/70">
           This story has no characters yet.{' '}
-          <Link to={`/drafting/${storyId}/info?section=characters`} className="font-semibold text-[#007aff]">Add characters</Link>
+          <Link to={`/drafting/${storyId}/info?section=characters`} className="font-semibold text-[var(--ui-ink)]">Add characters</Link>
         </div>
       )}
 
       {chars && chars.length > 0 && (
-        <Section header="Calls" footer="Voice and video calls with subtitles for what both characters say.">
+        <><Section header="Calls">
           {calls.map((c) => {
             const other = char(c.otherId)
             return (
@@ -73,9 +74,10 @@ export default function FtHome() {
               />
             )
           })}
-          <Row label="New Voice Call" tone="action" onClick={() => setNewKind('voice')} />
-          <Row label="New Video Call" tone="action" onClick={() => setNewKind('video')} />
+          <Row label="New Voice Call" icon={Li.call(20)} tone="action" onClick={() => setNewKind('voice')} />
+          <Row label="New Video Call" icon={Li.video(20)} tone="action" onClick={() => setNewKind('video')} />
         </Section>
+        <Note>Voice and video calls with subtitles for what both characters say.</Note></>
       )}
 
       <ActionSheet

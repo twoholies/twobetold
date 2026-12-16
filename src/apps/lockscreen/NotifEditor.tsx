@@ -31,7 +31,7 @@ function Form({ l, n, chars }: { l: LockScreen; n: LockNotif; chars: Character[]
   const [time, setTime] = useDraft(n.time, (v) => set({ time: v }))
   const sender = chars.find((c) => c.id === n.senderId)
   const back = `/lockscreen/screen/${l.id}`
-  const chip = (on: boolean) => `flex shrink-0 items-center gap-1.5 rounded-full py-1 pl-1 pr-3 text-[14px] font-medium ${on ? 'bg-[#007aff] text-white' : 'bg-black/[0.06]'}`
+  const chip = (on: boolean) => `flex shrink-0 items-center gap-1.5 rounded-full py-1 pl-1 pr-3 text-[14px] font-medium ${on ? 'bg-[var(--ui-ink)] text-[var(--ui-on-ink)]' : 'bg-black/[0.06]'}`
 
   return (
     <Page title="Notification" back={back} backLabel="Lock Screen">
@@ -43,7 +43,7 @@ function Form({ l, n, chars }: { l: LockScreen; n: LockNotif; chars: Character[]
               type="button"
               aria-pressed={n.app === a.key}
               onClick={() => set({ app: a.key })}
-              className={`flex flex-col items-center gap-1.5 rounded-[14px] py-2.5 text-[13px] ${n.app === a.key ? 'bg-[#007aff]/12 font-semibold text-[#007aff] ring-2 ring-[#007aff]' : 'bg-black/[0.04]'}`}
+              className={`flex flex-col items-center gap-1.5 rounded-[14px] py-2.5 text-[13px] ${n.app === a.key ? 'bg-[var(--ui-ink)]/12 font-semibold text-[var(--ui-ink)] ring-2 ring-[var(--ui-ink)]' : 'bg-black/[0.04]'}`}
             >
               <AppTile app={a.key} size={40} />
               {a.name}

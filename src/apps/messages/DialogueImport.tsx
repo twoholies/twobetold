@@ -80,7 +80,7 @@ export function DialogueImport({ chat, chars, messages, open, onClose, afterId, 
                 key={c.id}
                 type="button"
                 onClick={() => setChapterId(c.id)}
-                className={`shrink-0 rounded-full px-3 py-1.5 text-[14px] font-medium ${chapterId === c.id ? 'bg-[#007aff] text-white' : 'bg-black/[0.06]'}`}
+                className={`shrink-0 rounded-full px-3 py-1.5 text-[14px] font-medium ${chapterId === c.id ? 'bg-[var(--ui-ink)] text-[var(--ui-on-ink)]' : 'bg-black/[0.06]'}`}
               >
                 {c.title.trim() || `Chapter ${i + 1}`}{c.id === chat.chapterId ? ' · linked' : ''}
               </button>
@@ -91,8 +91,8 @@ export function DialogueImport({ chat, chars, messages, open, onClose, afterId, 
             <div className="mb-3 flex items-center justify-between px-3 text-[13px] font-medium text-black/50">
               <span>{picked.size} of {rows.filter((r) => r.usable).length} lines</span>
               <span className="flex gap-3">
-                <button type="button" className="text-[#007aff]" onClick={() => setPicked(new Set(rows.filter((r) => r.usable).map((r) => r.l.id)))}>All</button>
-                <button type="button" className="text-[#007aff]" onClick={() => setPicked(new Set())}>None</button>
+                <button type="button" className="text-[var(--ui-ink)]" onClick={() => setPicked(new Set(rows.filter((r) => r.usable).map((r) => r.l.id)))}>All</button>
+                <button type="button" className="text-[var(--ui-ink)]" onClick={() => setPicked(new Set())}>None</button>
               </span>
             </div>
           )}
@@ -109,7 +109,7 @@ export function DialogueImport({ chat, chars, messages, open, onClose, afterId, 
                   aria-pressed={on}
                   className="flex w-full items-start gap-3 border-b border-black/[0.06] px-3 py-2.5 text-left last:border-0 disabled:opacity-40"
                 >
-                  <span className={`mt-1 flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border-2 ${on ? 'border-[#007aff] bg-[#007aff]' : 'border-black/20'}`}>
+                  <span className={`mt-1 flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border-2 ${on ? 'border-[var(--ui-ink)] bg-[var(--ui-ink)]' : 'border-black/20'}`}>
                     {on && <svg width="12" height="12" viewBox="0 0 12 12"><path d="m2.5 6.2 2.4 2.4 4.6-5" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>}
                   </span>
                   <Avatar assetId={who ? who(r.l.characterId).avatarAssetId : c?.avatarAssetId} name={r.l.characterId ? base(r.l.characterId) : '?'} size={28} />
@@ -129,7 +129,7 @@ export function DialogueImport({ chat, chars, messages, open, onClose, afterId, 
             type="button"
             disabled={!count}
             onClick={addAll}
-            className="mt-3 h-12 w-full rounded-[14px] bg-[#007aff] text-[17px] font-semibold text-white disabled:opacity-40"
+            className="mt-3 h-12 w-full rounded-[14px] bg-[var(--ui-ink)] text-[17px] font-semibold text-white disabled:opacity-40"
           >
             Add {count} Message{count === 1 ? '' : 's'}
           </button>

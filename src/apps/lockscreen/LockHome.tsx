@@ -6,12 +6,13 @@ import { Link, useNavigate } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../db/schema'
 import { createLock } from '../../db/lockscreen'
-import { Page, Row, Section } from '../../ui/ios'
+import { Note, Page, Row, Section } from '../../ui/ios'
 import { ActionSheet } from '../../ui/sheets'
 import Avatar from '../../ui/Avatar'
 import { displayName } from '../drafting/common'
 import { Photo } from '../instagram/common'
 import { AppTile } from './icons'
+import { Li } from '../../ui/lineIcons'
 
 
 export default function LockHome() {
@@ -25,29 +26,29 @@ export default function LockHome() {
 
   if (stories?.length === 0) {
     return (
-      <Page title="Lockscreen UI" back="/home" backLabel="Home" right={<AppModeButton app="lockscreen" />}>
+      <Page app="lockscreen" title="Lockscreen UI" back="/home" backLabel="Home" right={<AppModeButton app="lockscreen" />}>
         <div className="mx-4 rounded-[22px] bg-white px-6 py-8 text-center">
           <p className="text-[16px] text-black/60">Lockscreen UI uses the characters from a story. Create a story and add characters first.</p>
-          <Link to="/drafting" className="mt-4 inline-block rounded-full bg-maroon px-5 py-2.5 font-semibold text-cream">Open Drafting Kit</Link>
+          <Link to="/drafting" className="mt-4 inline-block rounded-full bg-[var(--ui-ink)] px-5 py-2.5 font-semibold text-[var(--ui-on-ink)]">Open Drafting Kit</Link>
         </div>
       </Page>
     )
   }
 
   return (
-    <Page title="Lockscreen UI" back="/home" backLabel="Home" right={<AppModeButton app="lockscreen" />}>
+    <Page app="lockscreen" title="Lockscreen UI" back="/home" backLabel="Home" right={<AppModeButton app="lockscreen" />}>
       <Section header="Story">
-        <Row label={story?.title || 'Untitled Story'} detail={stories && stories.length > 1 ? 'Change' : undefined} onClick={stories && stories.length > 1 ? () => setPickStory(true) : undefined} />
+        <Row icon={Li.sparkle()} label={story?.title || 'Untitled Story'} detail={stories && stories.length > 1 ? 'Change' : undefined} onClick={stories && stories.length > 1 ? () => setPickStory(true) : undefined} />
       </Section>
       <AppIdentitySection projectId={storyId} app="lockscreen" />
       {chars && chars.length === 0 && (
-        <div className="mx-4 mb-7 rounded-[18px] bg-[#007aff]/10 px-4 py-3 text-[15px] text-black/70">
+        <div className="mx-4 mb-7 rounded-[18px] bg-[var(--ui-ink)]/10 px-4 py-3 text-[15px] text-black/70">
           This story has no characters yet.{' '}
-          <Link to={`/drafting/${storyId}/info?section=characters`} className="font-semibold text-[#007aff]">Add characters</Link>
+          <Link to={`/drafting/${storyId}/info?section=characters`} className="font-semibold text-[var(--ui-ink)]">Add characters</Link>
         </div>
       )}
       {chars && chars.length > 0 && (
-        <Section header="Lock Screens" footer="Notifications from iMessage, WhatsApp, Instagram, X and more: on the lock screen, with the reply keyboard, or popping up over any screenshot.">
+        <><Section header="Lock Screens">
           {posts.map((p) => {
             const c = chars.find((x) => x.id === p.ownerId)
             return (
@@ -66,8 +67,9 @@ export default function LockHome() {
             )
           })}
           <Row label="New Lock Screen" tone="action" onClick={() => setPickOwner('lock')} />
-          <Row label="New Pop-up Banner" tone="action" onClick={() => setPickOwner('banner')} />
+          <Row label="New Pop-up Banner" icon={Li.banner(20)} tone="action" onClick={() => setPickOwner('banner')} />
         </Section>
+        <Note>Notifications from iMessage, WhatsApp, Instagram, X and more: on the lock screen, with the reply keyboard, or popping up over any screenshot.</Note></>
       )}
       <ActionSheet
         open={pickStory}

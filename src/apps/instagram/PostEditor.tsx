@@ -136,7 +136,7 @@ function Form({ p, people }: { p: IgPost; people: People }) {
         {replyTo && (
           <div className="flex items-center gap-2 px-4 py-2 text-[14px] text-black/60">
             <span className="flex-1 truncate">Replying to {people.user(replyTo.authorId).username}</span>
-            <button className="font-semibold text-[#007aff]" onClick={() => setReplyTo(null)}>Cancel</button>
+            <button className="font-semibold text-[var(--ui-ink)]" onClick={() => setReplyTo(null)}>Cancel</button>
           </div>
         )}
         <div className="flex items-center gap-2 px-4 py-2">
@@ -148,7 +148,7 @@ function Form({ p, people }: { p: IgPost; people: People }) {
             aria-label="New comment"
             className="min-w-0 flex-1 rounded-full bg-black/[0.05] px-4 py-2 text-[16px] outline-none"
           />
-          <button type="button" onClick={addComment} disabled={!draft.trim()} className="font-semibold text-[#007aff] disabled:opacity-40">Post</button>
+          <button type="button" onClick={addComment} disabled={!draft.trim()} className="font-semibold text-[var(--ui-ink)] disabled:opacity-40">Post</button>
         </div>
       </Section>
 

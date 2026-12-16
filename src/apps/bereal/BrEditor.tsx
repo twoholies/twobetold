@@ -65,13 +65,13 @@ function Form({ b }: { b: BrPost }) {
       {app ? (
         <Section header="Layout">
           {LAYOUTS.filter(([k]) => APP_LAYOUTS.includes(k)).map(([k, label]) => (
-            <Row key={k} label={label} right={b.layout === k ? <span className="text-[#007aff]">✓</span> : undefined} onClick={() => set({ layout: k })} />
+            <Row key={k} label={label} right={b.layout === k ? <span className="text-[var(--ui-ink)]">✓</span> : undefined} onClick={() => set({ layout: k })} />
           ))}
         </Section>
       ) : (<>
       <Section header="Layout" footer="Posting screen is the phone screen before SEND. The others are the picture itself: 3:4 with buttons, 4:5 with the logo, or 3:4 with a faded logo.">
         {LAYOUTS.filter(([k]) => !APP_LAYOUTS.includes(k)).map(([k, label]) => (
-          <Row key={k} label={label} right={b.layout === k ? <span className="text-[#007aff]">✓</span> : undefined} onClick={() => set({ layout: k })} />
+          <Row key={k} label={label} right={b.layout === k ? <span className="text-[var(--ui-ink)]">✓</span> : undefined} onClick={() => set({ layout: k })} />
         ))}
       </Section>
 
