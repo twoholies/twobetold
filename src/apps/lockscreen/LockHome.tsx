@@ -1,3 +1,4 @@
+import { AppIdentitySection } from '../../ui/AppIdentity'
 import { useEffect, useState } from 'react'
 import { AppModeButton } from '../../ui/AppMode'
 import { Link, useNavigate } from 'react-router'
@@ -45,6 +46,7 @@ export default function LockHome() {
       <Section header="Story">
         <Row label={story?.title || 'Untitled Story'} detail={stories && stories.length > 1 ? 'Change' : undefined} onClick={stories && stories.length > 1 ? () => setPickStory(true) : undefined} />
       </Section>
+      <AppIdentitySection projectId={storyId} app="lockscreen" />
       {chars && chars.length === 0 && (
         <div className="mx-4 mb-7 rounded-[18px] bg-[#007aff]/10 px-4 py-3 text-[15px] text-black/70">
           This story has no characters yet.{' '}

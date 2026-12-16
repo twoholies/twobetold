@@ -2,6 +2,7 @@ import { useMemo, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type TtProfile } from '../../db/schema'
 import { suggestUsername } from '../../db/instagram'
+import { appAvatar, appNameOverride } from '../../lib/appIdentity'
 import type { People } from '../instagram/common'
 import type { IgTheme } from '../instagram/theme'
 import { Tt } from './icons'
@@ -23,7 +24,7 @@ export function useTtPeople(projectId: string | undefined): TtPeople | undefined
       user: (id: string) => {
         const c = byChar.get(id)
         const p = byProfile.get(id)
-        return { id, username: p?.username || suggestUsername(c), name: p?.name || c?.name || '', avatarAssetId: c?.avatarAssetId, verified: !!p?.verified, character: c }
+        return { id, username: appNameOverride(c, 'tiktok') || p?.username || suggestUsername(c), name: p?.name || c?.name || '', avatarAssetId: appAvatar(c, 'tiktok'), verified: !!p?.verified, character: c }
       },
     }
   }, [chars, profiles])

@@ -1,3 +1,4 @@
+import { asApp } from '../../lib/appIdentity'
 import { useNavigate, useParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Character, type LockNotif, type LockScreen } from '../../db/schema'
@@ -14,7 +15,7 @@ import { AppTile, LOCK_APPS, lockAppName } from './icons'
 export default function NotifEditor() {
   const { id = '', nid = '' } = useParams()
   const l = useLiveQuery(() => db.lockScreens.get(id).then((x) => x ?? null), [id])
-  const chars = useLiveQuery(async () => (l ? await db.characters.where({ projectId: l.projectId }).sortBy('createdAt') : undefined), [l?.projectId])
+  const chars = useLiveQuery(async () => (l ? (await db.characters.where({ projectId: l.projectId }).sortBy('createdAt')).map((c) => asApp(c, 'lockscreen')) : undefined), [l?.projectId])
   if (l === null) return <Missing what="Lock Screen" />
   if (!l || !chars) return null
   const n = l.notifs.find((x) => x.id === nid)

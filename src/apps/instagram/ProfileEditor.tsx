@@ -1,8 +1,10 @@
+import Avatar from '../../ui/Avatar'
+import { setAppIdentity } from '../../lib/appIdentity'
 import { useState } from 'react'
 import { useParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, newId, type IgProfile } from '../../db/schema'
-import { cleanUsername, setCharacterUsername, updateIgScreen, updateProfile } from '../../db/instagram'
+import { cleanUsername, updateIgScreen, updateProfile } from '../../db/instagram'
 import { saveImage } from '../../db/drafting'
 import { pickFile, pickFiles } from '../../lib/files'
 import { useDraft } from '../../lib/useDraft'
@@ -28,7 +30,12 @@ function Form({ p, people }: { p: IgProfile; people: People }) {
   const t = igTheme(p.screen.darkMode)
   const posts = useLiveQuery(() => db.igPosts.where({ authorId: p.characterId }).reverse().sortBy('createdAt'), [p.characterId]) ?? []
   const set = (c: Partial<IgProfile>) => updateProfile(p.id, c)
-  const [username, setUsername] = useDraft(p.username, (v) => { if (cleanUsername(v)) setCharacterUsername(p.characterId, v) })
+  const shownUsername = people.user(p.characterId).username
+  const [username, setUsername] = useDraft(shownUsername, (v) => { if (cleanUsername(v)) setAppIdentity(p.characterId, 'instagram', { name: cleanUsername(v) }) })
+  const changePhoto = async () => {
+    const f = await pickFile('image/*')
+    if (f) setAppIdentity(p.characterId, 'instagram', { avatarAssetId: await saveImage(f, undefined, 600) })
+  }
   const [name, setName] = useDraft(p.name, (v) => set({ name: v }))
   const [pronouns, setPronouns] = useDraft(p.pronouns ?? '', (v) => set({ pronouns: v.trim() || undefined }))
   const [bio, setBio] = useDraft(p.bio, (v) => set({ bio: v }))
@@ -50,8 +57,8 @@ function Form({ p, people }: { p: IgProfile; people: People }) {
   const highlight = p.highlights.find((h) => h.id === hl)
 
   return (
-    <Page title={p.username} back="/instagram" backLabel="Instagram">
-      <ScreenPreview s={p.screen} t={t} filename={`${p.username} profile.png`}>
+    <Page title={shownUsername} back="/instagram" backLabel="Instagram">
+      <ScreenPreview s={p.screen} t={t} filename={`${shownUsername} profile.png`}>
         {() => <ProfileView p={p} posts={posts} people={people} t={t} />}
       </ScreenPreview>
 
@@ -60,6 +67,8 @@ function Form({ p, people }: { p: IgProfile; people: People }) {
       </Section>
 
       <Section header="Account">
+        <Row icon={<Avatar assetId={people.user(p.characterId).avatarAssetId} name={shownUsername} size={32} />} label="Change Profile Photo" tone="action" onClick={changePhoto} />
+        {people.user(p.characterId).character?.apps?.instagram?.avatarAssetId && <Row label="Use Character Photo" onClick={() => setAppIdentity(p.characterId, 'instagram', { avatarAssetId: null })} />}
         <Field label="Username" value={username} onChange={setUsername} />
         <Field label="Name" value={name} onChange={setName} />
         <Field label="Pronouns" value={pronouns} onChange={setPronouns} placeholder="optional" />

@@ -52,7 +52,7 @@ function Form({ b }: { b: BrPost }) {
   }
   const pills = b.layout === 'compose' || b.layout === 'buttons'
   const app = APP_LAYOUTS.includes(b.layout)
-  const people = usePeople(b.projectId)
+  const people = usePeople(b.projectId, 'bereal')
   const phone = b.layout === 'compose' || app
 
   return (

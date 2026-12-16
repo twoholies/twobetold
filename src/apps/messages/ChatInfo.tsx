@@ -1,3 +1,5 @@
+import { AppIdentitySection } from '../../ui/AppIdentity'
+import { asApp } from '../../lib/appIdentity'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -26,7 +28,7 @@ export default function ChatInfo() {
 function InfoForm({ chat }: { chat: Chat }) {
   const navigate = useNavigate()
   const characters = useLiveQuery(() => db.characters.where({ projectId: chat.projectId }).sortBy('createdAt'), [chat.projectId]) ?? []
-  const chars = new Map(characters.map((c) => [c.id, c]))
+  const chars = new Map(characters.map((c) => [c.id, asApp(c, 'messages')]))
   const [groupName, setGroupName] = useDraft(chat.groupName ?? '', (v) => updateChat(chat.id, { groupName: v.trim() || undefined }))
   const [photoSheet, setPhotoSheet] = useState(false)
   const ig = chat.ig ?? {}
@@ -122,6 +124,7 @@ function InfoForm({ chat }: { chat: Chat }) {
         </Section>
       )}
 
+      {!chat.app || chat.app === 'imessage' ? <AppIdentitySection projectId={chat.projectId} app="messages" ids={[chat.povCharacterId, ...chat.participantIds]} header="Names & Photos in Messages" /> : null}
       <Section header="Story" footer="The chapter this chat happens in. It shows in that chapter's Blueprint (Drafting Kit).">
         <Row label="Chapter" detail={chapter?.title ?? 'None'} onClick={() => setChapterSheet(true)} chevron />
         {chapter && <Row label="Open Chapter" tone="action" to={`/drafting/${chat.projectId}/chapters/${chapter.id}?tab=blueprint`} />}

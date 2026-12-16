@@ -1,3 +1,4 @@
+import { asApp } from '../../lib/appIdentity'
 import { shownTime } from '../../lib/datetime'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ChatScrollProvider, ScrollBar, useChatScroll } from './chatScroll'
@@ -46,7 +47,7 @@ const UndoIcon = ({ flip }: { flip?: boolean }) => (
 
 function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Message[]; characters: Character[] }) {
   const navigate = useNavigate()
-  const chars = useMemo(() => new Map(characters.map((c) => [c.id, c])), [characters])
+  const chars = useMemo(() => new Map(characters.map((c) => [c.id, asApp(c, 'messages')])), [characters])
   // the background follows whose phone this is
   // Instagram and TikTok chats share the DM editor; `ig` means "a DM app, not iMessage"
   const tt = chat.app === 'tiktok'

@@ -1,3 +1,4 @@
+import { asApp } from '../../lib/appIdentity'
 import { useMemo } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../db/schema'
@@ -23,7 +24,7 @@ export function ChatShot({ chatId }: { chatId: string }) {
   const chat = useLiveQuery(() => db.chats.get(chatId), [chatId])
   const messages = useLiveQuery(() => chatMessages(chatId), [chatId])
   const characters = useLiveQuery(async () => (chat ? await db.characters.where({ projectId: chat.projectId }).toArray() : undefined), [chat?.projectId])
-  const chars = useMemo(() => new Map((characters ?? []).map((c) => [c.id, c])), [characters])
+  const chars = useMemo(() => new Map((characters ?? []).map((c) => [c.id, asApp(c, 'messages')])), [characters])
   const igPeople = usePeople(chat?.projectId)
   const ttPeople = useTtPeople(chat?.projectId)
   const wallpaperUrl = useAssetUrl(chat ? chars.get(chat.povCharacterId)?.chatWallpaperAssetId : undefined)

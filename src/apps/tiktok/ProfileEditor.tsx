@@ -1,11 +1,13 @@
+import Avatar from '../../ui/Avatar'
+import { setAppIdentity } from '../../lib/appIdentity'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, newId, type TtProfile } from '../../db/schema'
-import { cleanUsername, setCharacterUsername } from '../../db/instagram'
+import { cleanUsername } from '../../db/instagram'
 import { deleteTt, updateTt, updateTtScreen } from '../../db/tiktok'
 import { saveImage } from '../../db/drafting'
-import { pickFiles } from '../../lib/files'
+import { pickFile, pickFiles } from '../../lib/files'
 import { useDraft } from '../../lib/useDraft'
 import { Field, Page, Row, Section, TextArea, Toggle } from '../../ui/ios'
 import { ActionSheet } from '../../ui/sheets'
@@ -30,7 +32,12 @@ function Form({ p, people }: { p: TtProfile; people: TtPeople }) {
   const navigate = useNavigate()
   const t = ttTheme(p.screen.darkMode)
   const set = (c: Partial<TtProfile>) => updateTt('ttProfiles', p.id, c)
-  const [username, setUsername] = useDraft(p.username, (v) => { if (cleanUsername(v)) setCharacterUsername(p.characterId, v) })
+  const shownUsername = people.user(p.characterId).username
+  const [username, setUsername] = useDraft(shownUsername, (v) => { if (cleanUsername(v)) setAppIdentity(p.characterId, 'tiktok', { name: cleanUsername(v) }) })
+  const changePhoto = async () => {
+    const f = await pickFile('image/*')
+    if (f) setAppIdentity(p.characterId, 'tiktok', { avatarAssetId: await saveImage(f, undefined, 600) })
+  }
   const [name, setName] = useDraft(p.name, (v) => set({ name: v }))
   const [bio, setBio] = useDraft(p.bio, (v) => set({ bio: v }))
   const [link, setLink] = useDraft(p.link ?? '', (v) => set({ link: v.trim() || undefined }))
@@ -43,8 +50,8 @@ function Form({ p, people }: { p: TtProfile; people: TtPeople }) {
   const patch = (id: string, c: Partial<TtProfile['grid'][number]>) => set({ grid: p.grid.map((x) => (x.id === id ? { ...x, ...c } : x)) })
 
   return (
-    <Page title={`@${p.username}`} back="/tiktok" backLabel="TikTok">
-      <ScreenPreview font="var(--font-tt)" s={p.screen} t={t} filename={`${p.username} tiktok profile.png`}>
+    <Page title={`@${shownUsername}`} back="/tiktok" backLabel="TikTok">
+      <ScreenPreview font="var(--font-tt)" s={p.screen} t={t} filename={`${shownUsername} tiktok profile.png`}>
         {() => <ProfileView p={p} people={people} t={t} />}
       </ScreenPreview>
 
@@ -53,6 +60,8 @@ function Form({ p, people }: { p: TtProfile; people: TtPeople }) {
       </Section>
 
       <Section header="Account" footer="The username is shared with the character (Story Info) and Instagram.">
+        <Row icon={<Avatar assetId={people.user(p.characterId).avatarAssetId} name={shownUsername} size={32} />} label="Change Profile Photo" tone="action" onClick={changePhoto} />
+        {people.user(p.characterId).character?.apps?.tiktok?.avatarAssetId && <Row label="Use Character Photo" onClick={() => setAppIdentity(p.characterId, 'tiktok', { avatarAssetId: null })} />}
         <Field label="Username" value={username} onChange={setUsername} />
         <Field label="Name" value={name} onChange={setName} />
         <TextArea label="Bio" value={bio} onChange={setBio} minRows={2} placeholder="Write a bio" />

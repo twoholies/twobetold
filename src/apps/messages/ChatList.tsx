@@ -1,3 +1,4 @@
+import { asApp } from '../../lib/appIdentity'
 import { useState } from 'react'
 import { setAppMode, useMode } from '../../lib/appearance'
 import { MoonIcon, SunIcon } from '../../ui/AppMode'
@@ -52,7 +53,7 @@ export default function ChatList() {
   const data = useLiveQuery(async () => {
     const chats = await db.chats.orderBy('updatedAt').reverse().filter((c) => (c.app ?? 'imessage') === 'imessage').toArray()
     const projects = new Map((await db.projects.toArray()).map((p) => [p.id, p]))
-    const chars = new Map((await db.characters.toArray()).map((c) => [c.id, c]))
+    const chars = new Map((await db.characters.toArray()).map((c) => [c.id, asApp(c, 'messages')]))
     const last = await Promise.all(
       chats.map(async (c) => {
         const list = await db.messages.where('[chatId+order]').between([c.id, -Infinity], [c.id, Infinity]).toArray()

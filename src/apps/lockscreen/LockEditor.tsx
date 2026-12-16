@@ -1,3 +1,4 @@
+import { asApp } from '../../lib/appIdentity'
 import { useDateTime } from '../../lib/datetime'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
@@ -21,7 +22,7 @@ import { chatTitle } from '../messages/names'
 export default function LockEditor() {
   const { id = '' } = useParams()
   const l = useLiveQuery(() => db.lockScreens.get(id).then((x) => x ?? null), [id])
-  const chars = useLiveQuery(async () => (l ? await db.characters.where({ projectId: l.projectId }).sortBy('createdAt') : undefined), [l?.projectId])
+  const chars = useLiveQuery(async () => (l ? (await db.characters.where({ projectId: l.projectId }).sortBy('createdAt')).map((c) => asApp(c, 'lockscreen')) : undefined), [l?.projectId])
   if (l === null) return <Missing what="Lock Screen" />
   if (!l || !chars) return null
   return <Form l={l} chars={chars} />

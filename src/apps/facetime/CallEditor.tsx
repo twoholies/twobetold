@@ -1,3 +1,4 @@
+import { asApp } from '../../lib/appIdentity'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -20,7 +21,7 @@ import { CallPhone, callName, callSize } from './CallScreen'
 export default function CallEditor() {
   const { id = '' } = useParams()
   const call = useLiveQuery(() => db.calls.get(id).then((x) => x ?? null), [id])
-  const chars = useLiveQuery(async () => (call ? await db.characters.where({ projectId: call.projectId }).sortBy('createdAt') : undefined), [call?.projectId])
+  const chars = useLiveQuery(async () => (call ? (await db.characters.where({ projectId: call.projectId }).sortBy('createdAt')).map((c) => asApp(c, 'facetime')) : undefined), [call?.projectId])
   if (call === null) return <Missing what="Call" />
   if (!call || !chars) return null
   return <Form call={call} chars={chars} />

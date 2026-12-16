@@ -3,6 +3,7 @@ import { useMemo, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Character, type IgProfile, type ScreenSettings } from '../../db/schema'
 import { suggestUsername } from '../../db/instagram'
+import { appAvatar, appNameOverride } from '../../lib/appIdentity'
 import { useAsset } from '../../lib/useAssetUrl'
 import Avatar from '../../ui/Avatar'
 import StatusBar from '../messages/StatusBar'
@@ -14,7 +15,7 @@ export type IgUser = { id: string; username: string; name: string; avatarAssetId
 export type People = { chars: Character[]; user: (id: string) => IgUser }
 
 /** Characters of a story with their Instagram usernames. */
-export function usePeople(projectId: string | undefined): People | undefined {
+export function usePeople(projectId: string | undefined, app: 'instagram' | 'bereal' = 'instagram'): People | undefined {
   const chars = useLiveQuery(() => (projectId ? db.characters.where({ projectId }).sortBy('createdAt') : []), [projectId])
   const profiles = useLiveQuery(() => (projectId ? db.igProfiles.where({ projectId }).toArray() : []), [projectId])
   return useMemo(() => {
@@ -26,10 +27,10 @@ export function usePeople(projectId: string | undefined): People | undefined {
       user: (id: string) => {
         const c = byChar.get(id)
         const p = byProfile.get(id)
-        return { id, username: p?.username || suggestUsername(c), name: p?.name ?? c?.name ?? '', avatarAssetId: c?.avatarAssetId, verified: !!p?.verified, character: c, profile: p }
+        return { id, username: appNameOverride(c, app) || appNameOverride(c, 'instagram') || p?.username || suggestUsername(c), name: p?.name ?? c?.name ?? '', avatarAssetId: appAvatar(c, app), verified: !!p?.verified, character: c, profile: p }
       },
     }
-  }, [chars, profiles])
+  }, [chars, profiles, app])
 }
 
 export const RING_STORY = 'linear-gradient(45deg,#fdc468,#fa7e1e 30%,#d62976 60%,#962fbf 85%,#4f5bd5)'

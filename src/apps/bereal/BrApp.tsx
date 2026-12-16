@@ -377,7 +377,7 @@ function Activity({ b, people }: { b: BrPost; people: People }) {
 }
 
 export function BrAppView({ b }: { b: BrPost }) {
-  const people = usePeople(b.projectId)
+  const people = usePeople(b.projectId, 'bereal')
   if (!people) return null
   if (b.layout === 'feed') return <Feed b={b} people={people} />
   if (b.layout === 'detail') return <Detail b={b} people={people} />

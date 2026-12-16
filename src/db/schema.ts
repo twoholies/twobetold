@@ -13,6 +13,7 @@ export interface Project {
   createdAt: number
   updatedAt: number
 }
+export type AppKey = 'messages' | 'instagram' | 'tiktok' | 'bereal' | 'facetime' | 'lockscreen'
 export interface Character {
   id: string
   projectId: string
@@ -21,6 +22,8 @@ export interface Character {
   username?: string // Instagram username, shared with the IG profile
   avatarAssetId?: string
   chatWallpaperAssetId?: string // background of chats on this character's phone
+  /** per-app name (username on IG/TikTok/BeReal) and photo, instead of the ones above */
+  apps?: Partial<Record<AppKey, { name?: string; avatarAssetId?: string }>>
   age?: string
   description: string
   relations: { characterId: string; label: string }[]

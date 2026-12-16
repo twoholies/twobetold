@@ -98,7 +98,7 @@ export async function deleteCharacter(id: string) {
   await db.transaction('rw', [db.characters, db.chapters, db.dialogue, db.assets], async () => {
     const c = await db.characters.get(id)
     if (!c) return
-    await db.assets.bulkDelete([c.avatarAssetId, c.chatWallpaperAssetId].filter(Boolean) as string[])
+    await db.assets.bulkDelete([c.avatarAssetId, c.chatWallpaperAssetId, ...Object.values(c.apps ?? {}).map((o) => o?.avatarAssetId)].filter(Boolean) as string[])
     await db.dialogue.where({ characterId: id }).modify({ characterId: '' })
     await db.chapters.where({ projectId: c.projectId }).modify((ch) => {
       ch.blueprint.characterIds = ch.blueprint.characterIds.filter((x) => x !== id)
