@@ -4,7 +4,7 @@ import { db } from '../../../db/schema'
 import { ago } from '../../../db/xlive'
 import { NameLine, XAvatar, XText } from '../common'
 import { X } from '../icons'
-import { LivePostRow } from './LivePost'
+import { LivePostRow, ThreadRows } from './LivePost'
 import { SAFE_TOP, useLive, type Tab } from './ctx'
 
 function TopBar({ children, left, right }: { children: React.ReactNode; left?: React.ReactNode; right?: React.ReactNode }) {
@@ -72,7 +72,7 @@ export function HomeTab({ w }: { w: number }) {
         <TopBar left={<MeButton />} right={<button type="button" aria-label="Options" onClick={L.openDrawer}><X.dots c={t.text} s={20} /></button>}><X.logo c={t.text} s={26} /></TopBar>
         <Tabs items={[['foryou', <>For you <X.chevronDown c={feed === 'foryou' ? t.text : t.sub} s={12} /></>], ['following', 'Following']]} value={feed} onChange={setFeed} />
       </div>
-      {items.map((it) => <LivePostRow key={it.key} p={it.post} w={w} by={it.by} />)}
+      {items.map((it) => <ThreadRows key={it.key} p={it.post} w={w} by={it.by} />)}
       {!items.length && <Empty title={feed === 'following' ? 'Nothing from people you follow' : 'Welcome to X!'} body={feed === 'following' ? 'Follow accounts from their profile to see their posts here.' : 'Tap the + button to post. Switch accounts from the menu (your photo, top left) to post as other characters.'} />}
       <div className="h-[140px]" />
     </>

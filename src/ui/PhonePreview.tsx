@@ -5,7 +5,7 @@ import { toBlob } from 'html-to-image'
 import { saveFile } from '../lib/files'
 import { db, newId } from '../db/schema'
 import { appOfPath } from '../lib/appearance'
-import { SHAPES, ShapeCtx, savedShape, saveShape, shapeH, type Shape } from './shape'
+import { FitHCtx, SHAPES, ShapeCtx, savedShape, saveShape, shapeH, type Shape } from './shape'
 
 /** Biggest pixel ratio that stays under Safari's canvas limit (16.7 MP), at most 4×. */
 export const bestRatio = (w: number, h: number) => Math.max(1, Math.min(4, Math.floor(Math.sqrt(16_000_000 / (w * h)) * 10) / 10))
@@ -44,11 +44,14 @@ export function useFitScale(w: number, h: number, pad = 24) {
 }
 
 /** Full-screen preview of a phone screen: shape (4:5 / Screen / 1:1), Save Image and Add to Batch. */
-export function PhonePreview({ w, h: screenH, filename, onClose, children, footer }: { w: number; h: number; filename: string; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
+export function PhonePreview({ w, h: screenH, filename, onClose, children, footer, fitH }: { w: number; h: number; filename: string; onClose: () => void; children: ReactNode; footer?: ReactNode; fitH?: number }) {
   const phone = useRef<HTMLDivElement>(null)
-  const [shape, setShapeState] = useState<Shape>(savedShape)
+  const [picked, setShapeState] = useState<Shape>(savedShape)
   const setShape = (s: Shape) => { setShapeState(s); saveShape(s) }
-  const h = shapeH(w, screenH, shape)
+  // "Fit" only where the screen can measure its content; elsewhere it falls back to Screen
+  const shape: Shape = picked === 'fit' && !fitH ? 'screen' : picked
+  const h = shape === 'fit' ? Math.max(200, Math.round(fitH!)) : shapeH(w, screenH, shape)
+  const shapes = fitH ? [...SHAPES, { value: 'fit' as Shape, label: 'Fit' }] : SHAPES
   const [box, scale] = useFitScale(w, h)
   const [busy, setBusy] = useState<'save' | 'batch' | null>(null)
   const [toast, setToast] = useState('')
@@ -95,7 +98,9 @@ export function PhonePreview({ w, h: screenH, filename, onClose, children, foote
           style={{ width: w, height: h, transform: `translate(-50%, -50%) scale(${scale})` }}
         >
           <ShapeCtx.Provider value={shape}>
-            <div ref={phone} className="ui-light" onClick={(e) => e.stopPropagation()}>{children}</div>
+            <FitHCtx.Provider value={h}>
+              <div ref={phone} className="ui-light" onClick={(e) => e.stopPropagation()}>{children}</div>
+            </FitHCtx.Provider>
           </ShapeCtx.Provider>
         </div>
         {toast && <div className="pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 rounded-full bg-[rgb(0_0_0/0.75)] px-4 py-2 text-[14px] font-medium text-white">{toast}</div>}
@@ -104,7 +109,7 @@ export function PhonePreview({ w, h: screenH, filename, onClose, children, foote
         {footer}
         <div className="flex items-center gap-2">
           <div className="flex flex-1 rounded-full bg-[rgb(255_255_255/0.1)] p-1" role="radiogroup" aria-label="Image size">
-            {SHAPES.map((o) => (
+            {shapes.map((o) => (
               <button key={o.value} type="button" role="radio" aria-checked={shape === o.value} onClick={() => setShape(o.value)}
                 className={`flex-1 rounded-full py-1.5 text-[14px] ${shape === o.value ? 'bg-white font-semibold text-black' : 'text-white/70'}`}>
                 {o.label}

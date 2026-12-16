@@ -121,29 +121,61 @@ export function LiveQuote({ id, width }: { id: string; width: number }) {
 }
 
 /** A post in a list (timeline, profile, replies). */
-export function LivePostRow({ p, w, logo, by }: { p: XLivePost; w: number; logo?: boolean; by?: string }) {
+/** The author's own replies under a post, one after another (a thread). */
+export function selfThread(p: XLivePost, posts: XLivePost[]) {
+  const out: XLivePost[] = []
+  let cur = p
+  for (;;) {
+    const next = posts.filter((x) => x.replyToId === cur.id && x.authorId === p.authorId).sort((a, b) => a.createdAt - b.createdAt)[0]
+    if (!next || out.includes(next)) return out
+    out.push(next)
+    cur = next
+  }
+}
+
+/** Posts above this one, from the first post of the conversation down to its parent. */
+export function ancestors(p: XLivePost, byId: Map<string, XLivePost>) {
+  const out: XLivePost[] = []
+  let cur = p.replyToId ? byId.get(p.replyToId) : undefined
+  while (cur && out.length < 30) { out.unshift(cur); cur = cur.replyToId ? byId.get(cur.replyToId) : undefined }
+  return out
+}
+
+export const lineColor = (dark: boolean) => (dark ? '#333639' : '#cfd9de')
+
+/** A post in a list (timeline, profile, replies). lineAbove / lineBelow join it to the posts around it. */
+export function LivePostRow({ p, w, logo, by, lineAbove, lineBelow, divider = true, hideReplying }: {
+  p: XLivePost; w: number; logo?: boolean; by?: string; lineAbove?: boolean; lineBelow?: boolean; divider?: boolean; hideReplying?: boolean
+}) {
   const L = useLive()
   const { t } = L
   const u = L.people.user(p.authorId)
   const parent = p.replyToId ? L.byId.get(p.replyToId) : undefined
   const { menu } = usePostActions(p)
   const inner = w - 62 - 9
+  const label = (p.pinned && logo) || by
+  const top = label ? 4 : lineAbove ? 4 : 11
+  const lc = lineColor(t.dark)
   return (
-    <div role="button" data-xpost={p.id} onClick={() => L.push({ k: 'post', id: p.id })} style={{ borderBottom: `0.5px solid ${t.line}` }}>
-      {(p.pinned && logo) || by ? (
+    <div role="button" data-xpost={p.id} onClick={() => L.push({ k: 'post', id: p.id })} style={{ borderBottom: divider && !lineBelow ? `0.5px solid ${t.line}` : undefined }}>
+      {label ? (
         <div className="flex items-center gap-[8px] pl-[34px] pt-[10px] text-[13.5px] font-bold" style={{ color: t.sub }}>
           {by ? <><X.repost c={t.sub} s={15} /> {by}</> : <><X.pin c={t.sub} s={14} /> Pinned</>}
         </div>
       ) : null}
-      <div className={`flex pl-[8.5px] pr-[9px] ${(p.pinned && logo) || by ? 'pt-[4px]' : 'pt-[11px]'} pb-[11px]`}>
-        <button type="button" className="h-fit shrink-0" onClick={tap(() => L.push({ k: 'profile', id: p.authorId }))}><XAvatar u={u} size={40} /></button>
-        <div className="ml-[8.5px] min-w-0 flex-1">
+      <div className="flex pl-[8.5px] pr-[9px]" style={{ paddingTop: top, paddingBottom: lineBelow ? 0 : 11 }}>
+        <div className="relative flex w-[40px] shrink-0 flex-col items-center">
+          {lineAbove && <span className="absolute left-1/2 w-[2px] -translate-x-1/2" style={{ top: -top, height: top - 2, background: lc }} />}
+          <button type="button" className="shrink-0" onClick={tap(() => L.push({ k: 'profile', id: p.authorId }))}><XAvatar u={u} size={40} /></button>
+          {lineBelow && <span className="mt-[4px] w-[2px] flex-1" style={{ background: lc, minHeight: 12 }} />}
+        </div>
+        <div className="ml-[8.5px] min-w-0 flex-1" style={{ paddingBottom: lineBelow ? 14 : 0 }}>
           <div className="flex items-center gap-[4px] text-[15px] leading-[20px]">
             <NameLine u={u} t={t} size={15} className="max-w-[55%]" />
             <span className="min-w-0 truncate" style={{ color: t.sub }}>@{u.handle} · {ago(p.createdAt)}</span>
             <button type="button" className="ml-auto shrink-0 pl-2" onClick={tap(menu)}>{logo ? <X.logo c={t.text} s={18} /> : <X.dots c={t.sub} s={17} />}</button>
           </div>
-          {parent && <div className="text-[15px] leading-[20px]" style={{ color: t.sub }}>Replying to <span style={{ color: t.blue }}>@{L.people.user(parent.authorId).handle}</span></div>}
+          {parent && !hideReplying && !lineAbove && <div className="text-[15px] leading-[20px]" style={{ color: t.sub }}>Replying to <span style={{ color: t.blue }}>@{L.people.user(parent.authorId).handle}</span></div>}
           {p.text && <div className="mt-[1px] text-[15px] leading-[20px]"><XText text={p.text} t={t} /></div>}
           {p.assetIds.length > 0 && <div className="mt-[9px]"><XMedia ids={p.assetIds} t={t} width={inner} maxH={320} /></div>}
           {p.quoteId && <div className="mt-[9px]"><LiveQuote id={p.quoteId} width={inner} /></div>}
@@ -154,21 +186,56 @@ export function LivePostRow({ p, w, logo, by }: { p: XLivePost; w: number; logo?
   )
 }
 
-/** The post page body: the post big, then its replies. */
-export function LivePostPage({ id, w, shot }: { id: string; w: number; shot?: boolean }) {
+/** A post with its thread (the author's own replies) joined underneath, as the timeline shows it. */
+export function ThreadRows({ p, w, by, logo, max = 3 }: { p: XLivePost; w: number; by?: string; logo?: boolean; max?: number }) {
+  const L = useLive()
+  const thread = selfThread(p, L.posts)
+  const shown = thread.slice(0, max)
+  const more = thread.length > shown.length
+  return (
+    <>
+      <LivePostRow p={p} w={w} by={by} logo={logo} lineBelow={shown.length > 0} />
+      {shown.map((x, i) => <LivePostRow key={x.id} p={x} w={w} lineAbove lineBelow={i < shown.length - 1} hideReplying />)}
+      {more && (
+        <button type="button" onClick={() => L.push({ k: 'post', id: p.id })} className="block w-full pb-[12px] pl-[57px] text-left text-[15px]" style={{ color: L.t.blue, borderBottom: `0.5px solid ${L.t.line}` }}>Show this thread</button>
+      )}
+    </>
+  )
+}
+
+/** A reply with the post it answers shown above it, joined by a line (profile Replies tab). */
+export function ReplyWithParent({ p, w }: { p: XLivePost; w: number }) {
+  const L = useLive()
+  const parent = p.replyToId ? L.byId.get(p.replyToId) : undefined
+  return (
+    <>
+      {parent && <LivePostRow p={parent} w={w} lineBelow />}
+      <LivePostRow p={p} w={w} lineAbove={!!parent} />
+    </>
+  )
+}
+
+/** The post page body: the conversation above, the post big, its thread, then the replies. */
+export function LivePostPage({ id, w, shot, limit }: { id: string; w: number; shot?: boolean; limit?: number }) {
   const L = useLive()
   const { t } = L
   const p = L.byId.get(id)
   if (!p) return <div className="px-4 pt-10 text-center text-[15px]" style={{ color: t.sub }}>This post was deleted.</div>
   const u = L.people.user(p.authorId)
-  const parent = p.replyToId ? L.byId.get(p.replyToId) : undefined
-  const replies = L.posts.filter((x) => x.replyToId === p.id).sort((a, b) => a.createdAt - b.createdAt)
+  const above = ancestors(p, L.byId)
+  const parent = above.at(-1)
+  const thread = selfThread(p, L.posts)
+  const inThread = new Set(thread.map((x) => x.id))
+  const replies = L.posts.filter((x) => x.replyToId === p.id && !inThread.has(x.id)).sort((a, b) => a.createdAt - b.createdAt)
+  const shownReplies = limit === undefined ? replies : replies.slice(0, limit)
   const { menu } = usePostActions(p)
+  const lc = lineColor(t.dark)
   return (
     <div>
-      {parent && <LivePostRow p={parent} w={w} />}
+      {above.map((x, i) => <LivePostRow key={x.id} p={x} w={w} lineAbove={i > 0} lineBelow hideReplying />)}
       <div data-xpost={p.id}>
-      <div className="flex items-center px-[8.5px] pt-[12px]">
+      <div className="relative flex items-center px-[8.5px]" style={{ paddingTop: above.length ? 4 : 12 }}>
+        {above.length > 0 && <span className="absolute w-[2px]" style={{ left: 8.5 + 20, top: 0, height: 4, background: lc }} />}
         <button type="button" onClick={() => L.push({ k: 'profile', id: p.authorId })}><XAvatar u={u} size={42} /></button>
         <div className="ml-[8.5px] min-w-0 flex-1 leading-[20px]">
           <div><NameLine u={u} t={t} /></div>
@@ -176,7 +243,7 @@ export function LivePostPage({ id, w, shot }: { id: string; w: number; shot?: bo
         </div>
         {!shot && <button type="button" onClick={menu} className="mr-[6px]"><X.dots c={t.sub} s={18} /></button>}
       </div>
-      {parent && <div className="px-[8.5px] pt-[10px] text-[15px]" style={{ color: t.sub }}>Replying to <span style={{ color: t.blue }}>@{L.people.user(parent.authorId).handle}</span></div>}
+      {parent && parent.authorId !== p.authorId && <div className="px-[8.5px] pt-[10px] text-[15px]" style={{ color: t.sub }}>Replying to <span style={{ color: t.blue }}>@{L.people.user(parent.authorId).handle}</span></div>}
       {p.text && <div className="mt-[12px] px-[8.5px] text-[16.5px] leading-[22px]"><XText text={p.text} t={t} /></div>}
       {p.assetIds.length > 0 && <div className="mt-[14px] pl-[8.5px]"><XMedia ids={p.assetIds} t={t} width={w - 25} maxH={460} radius={8} /></div>}
       {p.quoteId && <div className="mt-[14px] px-[8.5px]"><LiveQuote id={p.quoteId} width={w - 17} /></div>}
@@ -185,13 +252,23 @@ export function LivePostPage({ id, w, shot }: { id: string; w: number; shot?: bo
       </div>
       <div className="mt-[14px] pb-[14px]" style={{ borderBottom: `0.5px solid ${t.line}` }}><Actions p={p} size={20} big /></div>
       </div>
-      {replies.length > 0 && (
+      {thread.map((x, i) => <LivePostRow key={x.id} p={x} w={w} lineAbove={i > 0} lineBelow={i < thread.length - 1} hideReplying />)}
+      {shownReplies.length > 0 && (
         <div className="flex items-center justify-between px-[8.5px] py-[12px] text-[14.5px] font-bold" style={{ color: t.sub, borderBottom: `0.5px solid ${t.line}` }}>
           <span className="flex items-center gap-[3px]">Relevant <X.chevronDown c={t.sub} s={13} /></span>
         </div>
       )}
-      {replies.map((r) => <LivePostRow key={r.id} p={r} w={w} />)}
-      <div className="h-[140px]" />
+      {shownReplies.map((r) => {
+        // a reply that got an answer shows the first answer joined underneath
+        const child = L.posts.filter((x) => x.replyToId === r.id).sort((a, b) => a.createdAt - b.createdAt)[0]
+        return (
+          <div key={r.id}>
+            <LivePostRow p={r} w={w} lineBelow={!!child} hideReplying />
+            {child && <LivePostRow p={child} w={w} lineAbove hideReplying />}
+          </div>
+        )
+      })}
+      {!shot && <div className="h-[140px]" />}
     </div>
   )
 }

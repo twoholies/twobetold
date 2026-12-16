@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { PhonePreview } from '../../../ui/PhonePreview'
 import { ShapeCtx } from '../../../ui/shape'
 import { DEVICES } from '../../messages/PhoneScreen'
@@ -134,22 +134,32 @@ function Drawer({ open, onClose, onAccounts, onSettings, onAdd, onExit }: { open
   )
 }
 
-/** Save image: the post page as a phone screenshot (status bar, header, the post, its replies). */
-function PostShot({ id }: { id: string }) {
+/** Save image: the post page as a phone screenshot (status bar, header, the post, its thread and replies). */
+function PostShot({ id, limit, onMeasure }: { id: string; limit?: number; onMeasure: (h: number) => void }) {
   const L = useLive()
   const { t } = L
   const shape = useContext(ShapeCtx)
   const settings = { ...DEFAULT_SCREEN, darkMode: t.dark } as ScreenSettings
   const w = DEVICES.pro.w
+  const body = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = body.current
+    if (!el) return
+    const f = () => onMeasure(el.offsetHeight + 26) // + room for the home indicator
+    f()
+    const ro = new ResizeObserver(f)
+    ro.observe(el)
+    return () => ro.disconnect()
+  })
   return (
     <XPhone s={settings} t={t}>
-      <div className="absolute inset-x-0 top-0" style={{ paddingTop: 47 }}>
+      <div ref={body} className="absolute inset-x-0 top-0" style={{ paddingTop: 47 }}>
         <div className="relative flex h-[44px] items-center justify-center">
           <span className="absolute left-[16px]"><X.back c={t.text} s={22} /></span>
           <span className="text-[17px] font-bold">Post</span>
           <span className="absolute right-[18px]"><X.dots c={t.text} s={20} /></span>
         </div>
-        <LivePostPage id={id} w={w} shot />
+        <LivePostPage id={id} w={w} shot limit={limit} />
       </div>
       {shape === 'screen' && (
         <>
@@ -161,6 +171,19 @@ function PostShot({ id }: { id: string }) {
         </>
       )}
     </XPhone>
+  )
+}
+
+/** Under the preview: how many replies go into the picture. */
+function ShotReplies({ value, onChange, total }: { value: number | undefined; onChange: (v: number | undefined) => void; total: number }) {
+  const opts: [string, number | undefined][] = [['Post only', 0], ['1 reply', 1], ['3 replies', 3], ['All', undefined]]
+  return (
+    <div className="flex rounded-full bg-[rgb(255_255_255/0.1)] p-1" role="radiogroup" aria-label="Replies in the image">
+      {opts.filter(([, n]) => n === undefined || n === 0 || n <= Math.max(1, total)).map(([label, n]) => (
+        <button key={label} type="button" role="radio" aria-checked={value === n} onClick={() => onChange(n)}
+          className={`flex-1 rounded-full py-1.5 text-[13.5px] ${value === n ? 'bg-white font-semibold text-black' : 'text-white/70'}`}>{label}</button>
+      ))}
+    </div>
   )
 }
 
@@ -218,6 +241,8 @@ export default function XLive() {
   const setSheet = (v: { title?: string; actions: SheetAction[] } | null) => setSheetRaw(v ? { ...v, id: ++sheetId.current } : null)
   const [splash, setSplash] = useState(true)
   const [shot, setShot] = useState<string | null>(null)
+  const [shotH, setShotH] = useState<number | undefined>(undefined)
+  const [shotLimit, setShotLimit] = useState<number | undefined>(0)
   const keyRef = useRef(1)
   const scrollRef = useRef<HTMLDivElement>(null)
 
@@ -334,8 +359,9 @@ export default function XLive() {
           <X.logo c={t.text} s={74} />
         </div>
         {shot && (
-          <PhonePreview w={DEVICES.pro.w} h={DEVICES.pro.h} filename={`${people.user(live.byId.get(shot)?.authorId ?? me ?? '').handle} post.png`} onClose={() => setShot(null)}>
-            <PostShot id={shot} />
+          <PhonePreview w={DEVICES.pro.w} h={DEVICES.pro.h} fitH={shotH} filename={`${people.user(live.byId.get(shot)?.authorId ?? me ?? '').handle} post.png`} onClose={() => setShot(null)}
+            footer={<ShotReplies value={shotLimit} onChange={setShotLimit} total={live.posts.filter((p) => p.replyToId === shot).length} />}>
+            <PostShot id={shot} limit={shotLimit} onMeasure={(h) => setShotH((cur) => (Math.abs((cur ?? 0) - h) > 1 ? h : cur))} />
           </PhonePreview>
         )}
         <ActionSheet open={!!sheet} onClose={() => { const id = sheet?.id; setSheetRaw((cur) => (cur?.id === id ? null : cur)) }} title={sheet?.title} actions={sheet?.actions ?? []} />

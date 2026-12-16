@@ -5,7 +5,7 @@ import { count, toggleFollow } from '../../../db/xlive'
 import { useAsset } from '../../../lib/useAssetUrl'
 import { NameLine, XAvatar, XText } from '../common'
 import { X } from '../icons'
-import { LivePostRow } from './LivePost'
+import { LivePostRow, ReplyWithParent, ThreadRows } from './LivePost'
 import { SAFE_TOP, useLive } from './ctx'
 
 function Banner({ id }: { id?: string }) {
@@ -86,7 +86,7 @@ export function LiveProfile({ id, w }: { id: string; w: number }) {
             </button>
           ))}
         </div>
-        {list.map((p) => <LivePostRow key={p.id} p={p} w={w} logo />)}
+        {list.map((p) => (tab === 'replies' ? <ReplyWithParent key={p.id} p={p} w={w} /> : tab === 'posts' ? <ThreadRows key={p.id} p={p} w={w} logo /> : <LivePostRow key={p.id} p={p} w={w} logo />))}
         {!list.length && (
           <div className="px-[30px] pt-[40px] text-center">
             <div className="text-[26px] font-extrabold leading-[30px]">{tab === 'posts' ? (own ? 'Say something' : `@${u.handle} hasn’t posted`) : tab === 'replies' ? 'No replies yet' : tab === 'media' ? 'No photos yet' : 'Nothing here yet'}</div>
