@@ -38,12 +38,7 @@ export function LiveProfile({ id, w }: { id: string; w: number }) {
     : L.posts.filter((p) => p.likedBy.includes(id)).sort((a, b) => b.createdAt - a.createdAt)
   const circle = 'flex h-[34px] w-[34px] items-center justify-center rounded-full'
   const btn = 'flex h-[34px] flex-1 items-center justify-center rounded-full text-[15px] font-bold'
-  const tabs: [PTab, React.ReactNode][] = [
-    ['posts', <span className="flex items-center gap-[7px] text-[15px] font-bold"><X.list c={tab === 'posts' ? t.text : t.sub} s={20} />Posts<X.chevronDown c={t.sub} s={12} /></span>],
-    ['replies', <X.reply c={tab === 'replies' ? t.text : t.sub} s={20} />],
-    ['likes', <X.repost c={tab === 'likes' ? t.text : t.sub} s={20} />],
-    ['media', <X.image c={tab === 'media' ? t.text : t.sub} s={20} />],
-  ]
+  const tabs: [PTab, string][] = [['posts', 'Posts'], ['replies', 'Replies'], ['media', 'Media'], ['likes', 'Likes']]
   return (
     <div className="relative">
       <Banner id={pr?.bannerAssetId} />
@@ -84,10 +79,10 @@ export function LiveProfile({ id, w }: { id: string; w: number }) {
           </div>
         )}
         <div className="mt-[12px] flex h-[46px] items-stretch" style={{ borderBottom: `0.5px solid ${t.line}` }}>
-          {tabs.map(([k, label], i) => (
-            <button key={k} type="button" onClick={() => setTab(k)} className={`relative flex items-center justify-center ${i === 0 ? 'w-[118px]' : 'flex-1'}`}>
+          {tabs.map(([k, label]) => (
+            <button key={k} type="button" onClick={() => setTab(k)} className="relative flex flex-1 items-center justify-center text-[15px] font-bold" style={{ color: tab === k ? t.text : t.sub }}>
               {label}
-              {tab === k && <span className="absolute bottom-0 h-[3px] rounded-full" style={{ background: t.text, width: i === 0 ? 100 : 44 }} />}
+              {tab === k && <span className="absolute bottom-0 h-[3.5px] rounded-full" style={{ background: t.blue, width: 18 + label.length * 8 }} />}
             </button>
           ))}
         </div>

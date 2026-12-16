@@ -69,7 +69,7 @@ export function HomeTab({ w }: { w: number }) {
   return (
     <>
       <div className="sticky top-0 z-10" style={{ background: t.dark ? 'rgb(0 0 0 / 0.85)' : 'rgb(255 255 255 / 0.85)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)', paddingTop: SAFE_TOP }}>
-        <TopBar left={<MeButton />}><X.logo c={t.text} s={26} /></TopBar>
+        <TopBar left={<MeButton />} right={<button type="button" aria-label="Options" onClick={L.openDrawer}><X.dots c={t.text} s={20} /></button>}><X.logo c={t.text} s={26} /></TopBar>
         <Tabs items={[['foryou', <>For you <X.chevronDown c={feed === 'foryou' ? t.text : t.sub} s={12} /></>], ['following', 'Following']]} value={feed} onChange={setFeed} />
       </div>
       {items.map((it) => <LivePostRow key={it.key} p={it.post} w={w} by={it.by} />)}

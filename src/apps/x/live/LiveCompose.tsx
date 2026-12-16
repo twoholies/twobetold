@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { db, newId, type XDraft } from '../../../db/schema'
 import { saveImage } from '../../../db/drafting'
-import { postLive } from '../../../db/xlive'
+import { postLive, updateLive } from '../../../db/xlive'
 import { updateXProfile } from '../../../db/x'
 import { setAppIdentity } from '../../../lib/appIdentity'
 import { pickFile, pickFiles } from '../../../lib/files'
@@ -48,13 +48,14 @@ function CancelCard({ onSave, onDiscard, onClose }: { onSave: () => void; onDisc
   )
 }
 
-export function LiveCompose({ replyTo, quote, w }: { replyTo?: string; quote?: string; w: number }) {
+export function LiveCompose({ replyTo, quote, edit, w }: { replyTo?: string; quote?: string; edit?: string; w: number }) {
   const L = useLive()
   const { t } = L
-  const me = L.people.user(L.me)
+  const me = L.people.user(edit ? L.byId.get(edit)?.authorId ?? L.me : L.me)
   const profile = L.people.profile(L.me)
-  const [text, setText] = useState('')
-  const [ids, setIds] = useState<string[]>([])
+  const editing = edit ? L.byId.get(edit) : undefined
+  const [text, setText] = useState(editing?.text ?? '')
+  const [ids, setIds] = useState<string[]>(editing?.assetIds ?? [])
   const [cancel, setCancel] = useState(false)
   const [drafts, setDrafts] = useState(false)
   const ref = useRef<HTMLTextAreaElement>(null)
@@ -63,9 +64,10 @@ export function LiveCompose({ replyTo, quote, w }: { replyTo?: string; quote?: s
   const can = !!text.trim() || ids.length > 0
   useEffect(() => { const id = setTimeout(() => ref.current?.focus(), 350); return () => clearTimeout(id) }, [])
 
-  const close = () => (can ? setCancel(true) : L.pop())
+  const close = () => (can && !editing ? setCancel(true) : L.pop())
   const post = async () => {
     if (!can) return
+    if (editing) { await updateLive(editing.id, { text: text.trim(), assetIds: ids }); L.pop(); return }
     await postLive(L.projectId, L.me, text.trim(), ids, { replyToId: replyTo, quoteId: quote })
     L.pop()
   }
@@ -85,8 +87,8 @@ export function LiveCompose({ replyTo, quote, w }: { replyTo?: string; quote?: s
     <div className="absolute inset-0 flex flex-col" style={{ background: t.bg }}>
       <div className="flex h-[44px] shrink-0 items-center px-[12px]" style={{ marginTop: SAFE_TOP }}>
         <button type="button" onClick={close} className="text-[16px]">Cancel</button>
-        {!replyTo && !!profile?.drafts?.length && <button type="button" onClick={() => setDrafts(true)} className="ml-auto mr-[22px] text-[15px] font-bold" style={{ color: t.blue }}>Drafts</button>}
-        <button type="button" onClick={post} className={`${!replyTo && profile?.drafts?.length ? '' : 'ml-auto'} flex h-[31px] items-center rounded-full px-[16px] text-[15px] font-bold text-white`} style={{ background: t.blue, opacity: can ? 1 : 0.5 }}>{replyTo ? 'Reply' : 'Post'}</button>
+        {!replyTo && !editing && !!profile?.drafts?.length && <button type="button" onClick={() => setDrafts(true)} className="ml-auto mr-[22px] text-[15px] font-bold" style={{ color: t.blue }}>Drafts</button>}
+        <button type="button" onClick={post} className={`${!replyTo && profile?.drafts?.length ? '' : 'ml-auto'} flex h-[31px] items-center rounded-full px-[16px] text-[15px] font-bold text-white`} style={{ background: t.blue, opacity: can ? 1 : 0.5 }}>{editing ? 'Save' : replyTo ? 'Reply' : 'Post'}</button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-[12px] pt-[8px]">
         {parent && (

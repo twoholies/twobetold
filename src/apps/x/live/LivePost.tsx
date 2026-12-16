@@ -2,6 +2,9 @@ import type { ReactNode } from 'react'
 import type { XLivePost } from '../../../db/schema'
 import { ago, clock, count, deleteLive, parseWhen, shortDate, toggleLive, updateLive, views } from '../../../db/xlive'
 import { ask } from '../../instagram/editor'
+import { toBlob } from 'html-to-image'
+import { bestRatio, cleanName } from '../../../ui/PhonePreview'
+import { saveFile } from '../../../lib/files'
 import { NameLine, XAvatar, XMedia, XText } from '../common'
 import { X } from '../icons'
 import { useLive } from './ctx'
@@ -22,6 +25,18 @@ export function useStats(p: XLivePost) {
   }
 }
 
+/** Save one post (as it looks on screen) as a PNG. */
+export async function savePostImage(id: string, bg: string, filename: string) {
+  const el = document.querySelector<HTMLElement>(`[data-xpost="${id}"]`)
+  if (!el) return
+  const w = el.offsetWidth
+  const h = el.offsetHeight
+  const opts = { pixelRatio: bestRatio(w, h), width: w, height: h, backgroundColor: bg, cacheBust: false }
+  await toBlob(el, opts)
+  const blob = await toBlob(el, opts)
+  if (blob) await saveFile(blob, cleanName(filename))
+}
+
 const tap = (f: () => void) => (e: React.MouseEvent) => { e.stopPropagation(); f() }
 
 /** Repost / Quote, then like etc. */
@@ -31,9 +46,9 @@ export function usePostActions(p: XLivePost) {
     { label: p.repostedBy.includes(L.me) ? 'Undo repost' : 'Repost', onClick: () => toggleLive(p.id, 'repostedBy', L.me) },
     { label: 'Quote', onClick: () => L.push({ k: 'compose', quote: p.id }) },
   ])
-  const menu = () => {
+  const more = () => {
     const mine = p.authorId === L.me
-    L.sheet(undefined, [
+    L.sheet('More', [
       ...(mine && !p.replyToId ? [{ label: p.pinned ? 'Unpin from profile' : 'Pin to your profile', onClick: () => updateLive(p.id, { pinned: !p.pinned }) }] : []),
       { label: `Change time (${ago(p.createdAt)})…`, onClick: () => { const v = ask('When? e.g. 5m, 2h, 3d, or 16/12/26 21.25', ''); const t = v ? parseWhen(v) : null; if (t) updateLive(p.id, { createdAt: t }) } },
       { label: 'Extra likes / reposts / views…', onClick: () => {
@@ -42,10 +57,26 @@ export function usePostActions(p: XLivePost) {
         const v = ask('Views (e.g. 35K, empty = automatic)', p.baseViews ?? ''); if (v === null) return
         updateLive(p.id, { baseLikes: l || undefined, baseReposts: r || undefined, baseViews: v || undefined })
       } },
-      { label: 'Delete post', tone: 'danger', onClick: async () => { if (confirm('Delete this post?')) { await deleteLive(p.id); if (!L.byId.has(p.id)) return } } },
+      { label: 'Delete post', tone: 'danger', onClick: async () => { if (confirm('Delete this post?')) await deleteLive(p.id) } },
     ])
   }
-  return { repost, menu }
+  const changeAccount = () => L.sheet('Posted by', L.people.chars.map((c) => {
+    const u = L.people.user(c.id)
+    return { label: `@${u.handle}`, selected: c.id === p.authorId, icon: <XAvatar u={u} size={28} />, onClick: () => updateLive(p.id, { authorId: c.id }) }
+  }))
+  const save = () => savePostImage(p.id, L.t.bg, `${L.people.user(p.authorId).handle} post.png`)
+  const share = () => L.sheet(undefined, [
+    { label: 'Save image', onClick: save },
+    { label: p.bookmarkedBy.includes(L.me) ? 'Remove from Bookmarks' : 'Bookmark', onClick: () => toggleLive(p.id, 'bookmarkedBy', L.me) },
+  ])
+  const menu = () => L.sheet(undefined, [
+    { label: 'Edit post', onClick: () => L.push({ k: 'compose', edit: p.id }) },
+    { label: 'Change account', onClick: changeAccount },
+    { label: 'Repost / Quote', onClick: repost },
+    { label: 'Save image', onClick: save },
+    { label: 'More', onClick: more },
+  ])
+  return { repost, menu, share }
 }
 
 function Stat({ icon, n, color, onClick }: { icon: ReactNode; n?: string; color: string; onClick?: () => void }) {
@@ -60,7 +91,7 @@ export function Actions({ p, size = 17, big }: { p: XLivePost; size?: number; bi
   const L = useLive()
   const { t, me } = L
   const s = useStats(p)
-  const { repost } = usePostActions(p)
+  const { repost, share } = usePostActions(p)
   return (
     <div className={`flex items-center justify-between ${big ? 'px-[9px] text-[14.5px]' : 'pr-[2px]'}`}>
       <Stat icon={<X.reply c={t.sub} s={size} />} n={s.replies} color={t.sub} onClick={() => L.push({ k: 'compose', replyTo: p.id })} />
@@ -69,14 +100,14 @@ export function Actions({ p, size = 17, big }: { p: XLivePost; size?: number; bi
       {big ? (
         <>
           <Stat icon={<X.bookmark c={s.bookmarked ? t.blue : t.sub} s={size} filled={s.bookmarked} />} n={s.bookmarks} color={s.bookmarked ? t.blue : t.sub} onClick={() => toggleLive(p.id, 'bookmarkedBy', me)} />
-          <Stat icon={<X.share c={t.sub} s={size} />} color={t.sub} />
+          <Stat icon={<X.share c={t.sub} s={size} />} color={t.sub} onClick={share} />
         </>
       ) : (
         <span className="flex items-center gap-[18px]">
           <Stat icon={<X.views c={t.sub} s={size} />} n={views(p)} color={t.sub} />
           <span className="flex items-center gap-[14px]">
             <Stat icon={<X.bookmark c={s.bookmarked ? t.blue : t.sub} s={size} filled={s.bookmarked} />} color={t.sub} onClick={() => toggleLive(p.id, 'bookmarkedBy', me)} />
-            <Stat icon={<X.share c={t.sub} s={size} />} color={t.sub} />
+            <Stat icon={<X.share c={t.sub} s={size} />} color={t.sub} onClick={share} />
           </span>
         </span>
       )}
@@ -113,7 +144,7 @@ export function LivePostRow({ p, w, logo, by }: { p: XLivePost; w: number; logo?
   const { menu } = usePostActions(p)
   const inner = w - 62 - 9
   return (
-    <div role="button" onClick={() => L.push({ k: 'post', id: p.id })} style={{ borderBottom: `0.5px solid ${t.line}` }}>
+    <div role="button" data-xpost={p.id} onClick={() => L.push({ k: 'post', id: p.id })} style={{ borderBottom: `0.5px solid ${t.line}` }}>
       {(p.pinned && logo) || by ? (
         <div className="flex items-center gap-[8px] pl-[34px] pt-[10px] text-[13.5px] font-bold" style={{ color: t.sub }}>
           {by ? <><X.repost c={t.sub} s={15} /> {by}</> : <><X.pin c={t.sub} s={14} /> Pinned</>}
@@ -151,6 +182,7 @@ export function LivePostPage({ id, w }: { id: string; w: number }) {
   return (
     <div>
       {parent && <LivePostRow p={parent} w={w} />}
+      <div data-xpost={p.id}>
       <div className="flex items-center px-[8.5px] pt-[12px]">
         <button type="button" onClick={() => L.push({ k: 'profile', id: p.authorId })}><XAvatar u={u} size={42} /></button>
         <div className="ml-[8.5px] min-w-0 flex-1 leading-[20px]">
@@ -167,6 +199,7 @@ export function LivePostPage({ id, w }: { id: string; w: number }) {
         {clock(p.createdAt)} · {shortDate(p.createdAt)} · <b className="font-bold" style={{ color: t.text }}>{views(p)}</b> Views
       </div>
       <div className="mt-[14px] pb-[14px]" style={{ borderBottom: `0.5px solid ${t.line}` }}><Actions p={p} size={20} big /></div>
+      </div>
       {replies.length > 0 && (
         <div className="flex items-center justify-between px-[8.5px] py-[12px] text-[14.5px] font-bold" style={{ color: t.sub, borderBottom: `0.5px solid ${t.line}` }}>
           <span className="flex items-center gap-[3px]">Relevant <X.chevronDown c={t.sub} s={13} /></span>

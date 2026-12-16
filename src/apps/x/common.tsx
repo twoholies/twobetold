@@ -26,7 +26,7 @@ export function useXPeople(projectId: string | undefined): XPeople | undefined {
       const c = byChar.get(id)
       const p = byProfile.get(id)
       return {
-        id, name: p?.name ?? c?.name ?? '', handle: appNameOverride(c, 'x') || suggestUsername(c), avatarAssetId: appAvatar(c, 'x'),
+        id, name: p?.name || c?.name || '', handle: appNameOverride(c, 'x') || suggestUsername(c), avatarAssetId: appAvatar(c, 'x'),
         verified: !!p?.verified, locked: !!p?.locked, profile: p, character: c,
       }
     }
