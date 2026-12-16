@@ -41,7 +41,7 @@ export const APPS: AppDef[] = [
   { key: 'tiktok', name: 'TikTok', description: 'For You, profiles, LIVE & DMs', icon: tile(tiktokSrc) },
   { key: 'bereal', name: 'BeReal', description: 'Dual-camera photos', icon: tile(berealSrc) },
   { key: 'x', name: 'X', description: 'Posts, profiles & notifications', icon: tile(xSrc) },
-  { key: 'lockscreen', name: 'Lockscreen UI', description: 'Lock screen notifications', icon: tile(lockscreenSrc) },
+  { key: 'lockscreen', name: 'Lockscreen & Notification', description: 'Lock screen notifications', icon: tile(lockscreenSrc) },
   { key: 'facetime', name: 'FaceTime', description: 'Voice & video calls with subtitles', icon: tile(facetimeSrc) },
   { key: 'drafting', name: 'Drafting Kit', description: 'Write your story', icon: tile(draftingSrc) },
   { key: 'batch', name: 'Batch Export', description: 'Save many images at once', icon: BatchIcon },

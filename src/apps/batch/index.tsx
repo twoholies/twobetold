@@ -88,7 +88,7 @@ export default function BatchApp() {
     <Page app="batch" title="Batch Export" back="/home" backLabel="Home" right={list.length ? <button onClick={clear} className="px-2 text-[17px] text-[#ff3b30]">Clear</button> : undefined}>
       {list.length === 0 ? (
         <div className="px-8 pt-16 text-center text-[15px] leading-[21px] text-black/50">
-          No images yet.<br />Open any screen's preview (Messages, Instagram, TikTok, BeReal, Lockscreen UI, FaceTime) and tap <b className="font-semibold text-black/70">+ Add to Batch</b>, then save them all here at once.
+          No images yet.<br />Open any screen's preview (Messages, Instagram, TikTok, BeReal, Lockscreen & Notification, FaceTime) and tap <b className="font-semibold text-black/70">+ Add to Batch</b>, then save them all here at once.
         </div>
       ) : (
         <>

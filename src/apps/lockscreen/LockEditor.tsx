@@ -62,7 +62,7 @@ function Form({ l, chars }: { l: LockScreen; chars: Character[] }) {
   const base = `/lockscreen/screen/${l.id}`
 
   return (
-    <Page title={banner ? "Pop-up Banner" : "Lock Screen"} subtitle={displayName(owner)} back="/lockscreen" backLabel="Lockscreen UI">
+    <Page title={banner ? "Pop-up Banner" : "Lock Screen"} subtitle={displayName(owner)} back="/lockscreen" backLabel="Lockscreen & Notification">
       <div className="mb-7">
         <MiniPhone w={w} h={h} onOpen={() => setOpen(true)}>{screen}</MiniPhone>
         {open && <PhonePreview w={w} h={h} filename={`${displayName(owner)} ${banner ? 'notification' : 'lock screen'}.png`} onClose={() => setOpen(false)}>{screen}</PhonePreview>}
