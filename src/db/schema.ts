@@ -13,7 +13,7 @@ export interface Project {
   createdAt: number
   updatedAt: number
 }
-export type AppKey = 'messages' | 'instagram' | 'tiktok' | 'bereal' | 'facetime' | 'lockscreen'
+export type AppKey = 'messages' | 'instagram' | 'tiktok' | 'bereal' | 'facetime' | 'lockscreen' | 'x'
 export interface Character {
   id: string
   projectId: string
@@ -75,7 +75,7 @@ export interface LockNotif {
 /** A font file the user added (Settings → Fonts). */
 export interface UserFont {
   id: string
-  slot: 'ios' | 'instagram' | 'tiktok'
+  slot: 'ios' | 'instagram' | 'tiktok' | 'x'
   name: string // file name
   weight: number // 100–900
   italic: boolean
@@ -156,6 +156,76 @@ export interface BrPost {
   profile?: { coverAssetId?: string; name?: string; bio: string; zodiac: string; friends: string; followers: string; following: string }
   requests?: string // friend requests line
   activity?: BrActivity[]
+  screen: ScreenSettings
+  createdAt: number
+  updatedAt: number
+}
+
+/* ---------- X ---------- */
+/** Someone on X: a character, or an extra with a typed name / handle / photo. */
+export interface XPerson { authorId?: string; name?: string; handle?: string; avatarAssetId?: string; verified?: boolean }
+export interface XPost {
+  id: string
+  who: XPerson
+  text: string
+  time: string // "13.52" on a post page, "8h" in a list
+  date?: string // "16/12/26"
+  views?: string
+  replies?: string
+  reposts?: string
+  likes?: string
+  bookmarks?: string
+  liked?: boolean
+  reposted?: boolean
+  bookmarked?: boolean
+  assetIds: string[]
+  quote?: { who: XPerson; text: string; time: string; assetIds: string[] }
+  translation?: boolean // "Show translation"
+  pinned?: boolean
+}
+export interface XNotif {
+  id: string
+  type: 'like' | 'repost' | 'follow' | 'reply' | 'mention'
+  people: XPerson[]
+  others?: string // "28" → "and 28 others"
+  action: string // "liked your post"
+  time: string
+  snippet?: string
+  thumbAssetId?: string
+}
+export interface XProfile {
+  id: string
+  projectId: string
+  characterId: string
+  name: string
+  bio: string
+  location: string
+  link: string
+  joined: string // "January 2024"
+  following: string
+  followers: string
+  verified: boolean
+  locked: boolean
+  bannerAssetId?: string
+  createdAt: number
+  updatedAt: number
+}
+export interface XScreen {
+  id: string
+  projectId: string
+  kind: 'post' | 'profile' | 'notifications' | 'compose' | 'drawer'
+  viewerId: string // whose phone
+  ownerId: string // the post's author / the profile shown
+  post?: XPost // post page
+  replies?: XPost[]
+  viewQuotes?: boolean
+  xcom?: boolean // "X.com" label on the post page
+  posts?: XPost[] // profile timeline
+  tab?: 'all' | 'priority' | 'mentions'
+  notifs?: XNotif[]
+  composeText?: string
+  composeAssetIds?: string[]
+  otherAccountId?: string // drawer: the small second account
   screen: ScreenSettings
   createdAt: number
   updatedAt: number
@@ -310,7 +380,7 @@ export interface Chat {
   groupAvatarAssetId?: string
   povCharacterId: string
   participantIds: string[] // everyone except the POV
-  app?: 'imessage' | 'instagram' | 'tiktok' // which app the chat lives in (default iMessage)
+  app?: 'imessage' | 'instagram' | 'tiktok' | 'x' // which app the chat lives in (default iMessage)
   chapterId?: string // Drafting Kit chapter this chat belongs to
   /** Instagram DM header / intro: "Active 4m ago", avatar ring, the line under the follower count, bubble color */
   ig?: { active?: string; ring?: 'none' | 'story' | 'active'; note?: string; recv?: 'dark' | 'gray' }
@@ -532,6 +602,8 @@ export class TwoBeToldDB extends Dexie {
   lockScreens!: EntityTable<LockScreen, 'id'>
   batch!: EntityTable<BatchItem, 'id'>
   fonts!: EntityTable<UserFont, 'id'>
+  xProfiles!: EntityTable<XProfile, 'id'>
+  xScreens!: EntityTable<XScreen, 'id'>
   assets!: EntityTable<Asset, 'id'>
   appIcons!: EntityTable<AppIconOverride, 'appKey'>
   meta!: EntityTable<MetaEntry, 'key'>
@@ -603,6 +675,11 @@ export class TwoBeToldDB extends Dexie {
     this.version(11).stores({
       fonts: 'id, slot',
     })
+    // v12: X
+    this.version(12).stores({
+      xProfiles: 'id, projectId, characterId',
+      xScreens: 'id, projectId, updatedAt',
+    })
   }
 }
 
@@ -611,7 +688,7 @@ export const db = new TwoBeToldDB()
 /** Tables in backup order. Assets are handled separately (binary). */
 export const DATA_TABLES = [
   'projects', 'characters', 'chapters', 'beats', 'dialogue',
-  'chats', 'messages', 'igProfiles', 'igPosts', 'igStories', 'igScreens', 'igLives', 'calls', 'ttProfiles', 'ttVideos', 'ttLives', 'ttInboxes', 'brPosts', 'lockScreens', 'appIcons', 'meta',
+  'chats', 'messages', 'igProfiles', 'igPosts', 'igStories', 'igScreens', 'igLives', 'calls', 'ttProfiles', 'ttVideos', 'ttLives', 'ttInboxes', 'brPosts', 'lockScreens', 'xProfiles', 'xScreens', 'appIcons', 'meta',
 ] as const
 
 export const newId = () => crypto.randomUUID()

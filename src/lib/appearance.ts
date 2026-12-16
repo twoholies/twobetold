@@ -14,7 +14,7 @@ const listeners = new Set<() => void>()
 let version = 0
 const emit = () => { version++; listeners.forEach((l) => l()) }
 
-export const THEMED_APPS = ['messages', 'instagram', 'tiktok', 'bereal', 'lockscreen', 'facetime', 'drafting'] as const
+export const THEMED_APPS = ['messages', 'instagram', 'tiktok', 'bereal', 'lockscreen', 'facetime', 'x', 'drafting'] as const
 
 export const globalMode = (): Mode => (localStorage.getItem(KEY) === 'dark' ? 'dark' : 'light')
 export const appOverride = (app: string): Mode | undefined => {

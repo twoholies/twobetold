@@ -5,6 +5,7 @@ import instagramSrc from '../assets/icons/instagram.webp'
 import facetimeSrc from '../assets/icons/facetime.webp'
 import tiktokSrc from '../assets/icons/tiktok.webp'
 import berealSrc from '../assets/icons/bereal.webp'
+import xSrc from '../assets/icons/x.webp'
 import lockscreenSrc from '../assets/icons/lockscreen.webp'
 import settingsSrc from '../assets/icons/settings.webp'
 
@@ -39,6 +40,7 @@ export const APPS: AppDef[] = [
   { key: 'instagram', name: 'Instagram', description: 'Profiles, posts, stories & DMs', icon: tile(instagramSrc) },
   { key: 'tiktok', name: 'TikTok', description: 'For You, profiles, LIVE & DMs', icon: tile(tiktokSrc) },
   { key: 'bereal', name: 'BeReal', description: 'Dual-camera photos', icon: tile(berealSrc) },
+  { key: 'x', name: 'X', description: 'Posts, profiles & notifications', icon: tile(xSrc) },
   { key: 'lockscreen', name: 'Lockscreen UI', description: 'Lock screen notifications', icon: tile(lockscreenSrc) },
   { key: 'facetime', name: 'FaceTime', description: 'Voice & video calls with subtitles', icon: tile(facetimeSrc) },
   { key: 'drafting', name: 'Drafting Kit', description: 'Write your story', icon: tile(draftingSrc) },

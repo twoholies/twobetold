@@ -18,6 +18,7 @@ const load = {
   tiktok: () => import('./apps/tiktok'),
   bereal: () => import('./apps/bereal'),
   lockscreen: () => import('./apps/lockscreen'),
+  x: () => import('./apps/x'),
 }
 const BatchApp = lazy(load.batch)
 const SettingsApp = lazy(load.settings)
@@ -28,6 +29,7 @@ const FaceTimeApp = lazy(load.facetime)
 const TikTokApp = lazy(load.tiktok)
 const BeRealApp = lazy(load.bereal)
 const LockscreenApp = lazy(load.lockscreen)
+const XApp = lazy(load.x)
 
 /** Fetch every app in the background (called once the splash is done). */
 export const preloadApps = () => Object.values(load).forEach((f) => f().catch(() => undefined))
@@ -62,8 +64,9 @@ export default function App() {
         <Route path="/tiktok/*" element={<TikTokApp />} />
         <Route path="/bereal/*" element={<BeRealApp />} />
         <Route path="/lockscreen/*" element={<LockscreenApp />} />
+        <Route path="/x/*" element={<XApp />} />
         <Route path="/batch/*" element={<BatchApp />} />
-        {APPS.filter((a) => !['settings', 'drafting', 'messages', 'instagram', 'facetime', 'tiktok', 'bereal', 'lockscreen', 'batch'].includes(a.key)).map((app) => (
+        {APPS.filter((a) => !['settings', 'drafting', 'messages', 'instagram', 'facetime', 'tiktok', 'bereal', 'lockscreen', 'x', 'batch'].includes(a.key)).map((app) => (
           <Route key={app.key} path={`/${app.key}/*`} element={<Placeholder app={app} />} />
         ))}
         <Route path="*" element={<Navigate to="/" replace />} />

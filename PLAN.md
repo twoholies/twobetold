@@ -269,6 +269,12 @@ public/
 - [x] Foto utama + selfie bisa ditukar
 - [x] Layar app: Home feed (tab, “Friends with”, caption, ikon samping, tab bar, post berikutnya), Post + RealMojis (emoji bisa diganti) + Comments (@mention biru), lagu dengan foto cover, Profile (foto besar, zodiak, jumlah teman, Today’s BeReal), Activity
 
+### Fase 4f — X
+- [x] App X dengan pemilih story aktif; nama/@handle & foto per app
+- [x] Profil X per karakter (nama, bio, lokasi, link, Joined, following/followers, header, centang biru, gembok)
+- [x] Layar: Post + replies (quote, foto carousel, Show translation, X.com), Profile, Notifications, New post (dengan keyboard), Side menu — dark (default) & light
+- [ ] Tahap 2: Chat list + DM (reaksi, reply, Seen)
+
 ### Fase 4f — Lockscreen UI
 - [x] App Lockscreen UI (ikon orisinal) dengan pemilih story dan pemilik HP
 - [x] Lock screen gaya Classic (default): tanggal + world clock, jam iOS glass, widget cuaca/gauge/sunset di bawah jam

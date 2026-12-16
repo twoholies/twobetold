@@ -9,7 +9,7 @@ import Avatar from './Avatar'
 import { Row, Section } from './ios'
 import { ActionSheet } from './sheets'
 
-const USERNAME_APPS: AppKey[] = ['instagram', 'tiktok', 'bereal']
+const USERNAME_APPS: AppKey[] = ['instagram', 'tiktok', 'bereal', 'x']
 
 /** The name a character has in an app when nothing is set for that app. */
 export function defaultAppName(c: Character, app: AppKey) {

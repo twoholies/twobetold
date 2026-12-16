@@ -6,7 +6,7 @@ import { db, newId, type UserFont } from '../db/schema'
  * in exported PNGs.
  */
 export type FontSlot = UserFont['slot']
-export const FAMILY: Record<FontSlot, string> = { ios: 'User iOS', instagram: 'User Instagram', tiktok: 'User TikTok' }
+export const FAMILY: Record<FontSlot, string> = { ios: 'User iOS', instagram: 'User Instagram', tiktok: 'User TikTok', x: 'User X' }
 export const DISPLAY_FAMILY = 'User iOS Display'
 
 const WEIGHTS: [RegExp, number][] = [

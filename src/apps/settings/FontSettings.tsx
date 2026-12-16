@@ -26,6 +26,11 @@ const SLOTS: { slot: FontSlot; title: string; hint: string; sample: string }[] =
     hint: 'Used on every TikTok screen: For You videos, comments, profiles, LIVE, inbox and DMs. Without it TikTok uses the iOS font.',
     sample: 'dance practice at 2am · 12.4K',
   },
+  {
+    slot: 'x', title: 'X',
+    hint: 'Used on every X screen: posts, profiles, notifications and DMs. Without it X uses the iOS font.',
+    sample: 'Post your reply · 35K Views',
+  },
 ]
 
 function FontRow({ f }: { f: UserFont }) {
