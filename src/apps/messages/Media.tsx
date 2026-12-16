@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Character, type Message } from '../../db/schema'
 import Avatar from '../../ui/Avatar'
@@ -98,6 +98,103 @@ export function PhotoStack({ assetIds, mine }: { assetIds: string[]; mine: boole
   return (
     <div className="relative" style={{ width: W + SHIFT, height }}>
       {cards.map((c) => <StackCard key={c.id + c.top} assetId={c.id} top={c.top} left={c.left} w={W} h={c.h} />)}
+    </div>
+  )
+}
+
+function DeckCard({ assetId, style, dim }: { assetId: string; style: React.CSSProperties; dim?: number }) {
+  const a = useAsset(assetId)
+  return (
+    <div className="absolute overflow-hidden rounded-[18px] bg-[#2a2a2a]" style={style}>
+      {a && <img src={a.url} alt="" draggable={false} className="absolute inset-0 h-full w-full object-cover" style={{ maxWidth: 'none' }} />}
+      {!!dim && <div className="absolute inset-0 bg-black" style={{ opacity: dim }} />}
+    </div>
+  )
+}
+
+const DECK_W = 214
+const PEEK = 6 // how much each card behind shows
+const DEPTH = 3 // cards visible behind, each side
+
+/** 4+ photos sent together: a deck you swipe through, with "N Photos" above it (iOS 18+). */
+export function PhotoDeck({ assetIds, mine, t, index, onIndex }: { assetIds: string[]; mine: boolean; t: Theme; index: number; onIndex?: (i: number) => void }) {
+  const n = assetIds.length
+  const [local, setLocal] = useState(Math.min(Math.max(0, index), n - 1))
+  useEffect(() => { setLocal(Math.min(Math.max(0, index), n - 1)) }, [index, n])
+  const [dx, setDx] = useState(0)
+  const drag = useRef<{ x: number; moved: boolean } | null>(null)
+  const suppressClick = useRef(false)
+  const top = useAsset(assetIds[local])
+  const { w, h } = fitPhoto(top ? top.width / top.height : 0.78, DECK_W, 280, DECK_W)
+  const before = Math.min(DEPTH, local)
+  const after = Math.min(DEPTH, n - 1 - local)
+  const left = before * PEEK
+  const go = (i: number) => {
+    const v = Math.min(Math.max(0, i), n - 1)
+    setLocal(v)
+    if (v !== local) onIndex?.(v)
+  }
+  const handlers = onIndex
+    ? {
+        onPointerDown: (e: React.PointerEvent<HTMLDivElement>) => {
+          e.stopPropagation()
+          drag.current = { x: e.clientX, moved: false }
+          e.currentTarget.setPointerCapture(e.pointerId)
+        },
+        onPointerMove: (e: React.PointerEvent<HTMLDivElement>) => {
+          const d = drag.current
+          if (!d) return
+          const k = e.currentTarget.getBoundingClientRect().width / e.currentTarget.offsetWidth || 1
+          const v = (e.clientX - d.x) / k
+          if (Math.abs(v) > 6) d.moved = true
+          setDx(v)
+        },
+        onPointerUp: () => {
+          const d = drag.current
+          drag.current = null
+          if (d?.moved) {
+            suppressClick.current = true
+            if (dx < -40) go(local + 1)
+            else if (dx > 40) go(local - 1)
+          }
+          setDx(0)
+        },
+        onPointerCancel: () => { drag.current = null; setDx(0) },
+        onClickCapture: (e: React.MouseEvent) => {
+          if (suppressClick.current) { e.stopPropagation(); suppressClick.current = false }
+        },
+      }
+    : {}
+  const behind = (k: number, side: -1 | 1) => {
+    const inset = k * 6
+    return {
+      left: left + side * k * PEEK, top: inset, width: w, height: h - inset * 2,
+      zIndex: DEPTH - k,
+    }
+  }
+  return (
+    <div className={mine ? 'flex flex-col items-end' : 'flex flex-col items-start'}>
+      <div className="mb-[6px] flex items-center gap-[4px] px-[4px] text-[11.5px] font-semibold" style={{ color: t.wallpaper ? '#fff' : t.sub }}>
+        <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><rect width="4.3" height="4.3" rx="1" /><rect x="5.7" width="4.3" height="4.3" rx="1" /><rect y="5.7" width="4.3" height="4.3" rx="1" /><rect x="5.7" y="5.7" width="4.3" height="4.3" rx="1" /></svg>
+        {n} Photos
+      </div>
+      <div className="relative select-none" style={{ width: w + (before + after) * PEEK, height: h, touchAction: onIndex ? 'pan-y' : undefined }} {...handlers}>
+        {Array.from({ length: before }, (_, j) => before - j).map((k) => (
+          <DeckCard key={`b${k}`} assetId={assetIds[local - k]} dim={0.15 + k * 0.08} style={behind(k, -1)} />
+        ))}
+        {Array.from({ length: after }, (_, j) => after - j).map((k) => (
+          <DeckCard key={`a${k}`} assetId={assetIds[local + k]} dim={0.15 + k * 0.08} style={behind(k, 1)} />
+        ))}
+        <DeckCard
+          key={`top${local}`}
+          assetId={assetIds[local]}
+          style={{
+            left, top: 0, width: w, height: h, zIndex: DEPTH + 1,
+            transform: dx ? `translateX(${dx}px) rotate(${dx / 40}deg)` : undefined,
+            transition: drag.current ? 'none' : 'transform 0.25s ease-out',
+          }}
+        />
+      </div>
     </div>
   )
 }

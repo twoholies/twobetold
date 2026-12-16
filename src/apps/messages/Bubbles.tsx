@@ -5,7 +5,7 @@ import Avatar from '../../ui/Avatar'
 import type { Theme } from './theme'
 import { contactName } from './names'
 import { ReplyQuote, TapbackBadges, Threaded } from './Reactions'
-import { FileContent, LocationCard, MusicCard, PhotoStack, SaveButton, SinglePhoto, SystemIcons, VoiceContent } from './Media'
+import { FileContent, LocationCard, MusicCard, PhotoDeck, PhotoStack, SaveButton, SinglePhoto, SystemIcons, VoiceContent } from './Media'
 
 export type BubbleCtx = {
   t: Theme
@@ -14,6 +14,8 @@ export type BubbleCtx = {
   chars: Map<string, Character>
   onTap?: (m: Message) => void
   selectedId?: string | null
+  /** swiping a deck of 4+ photos */
+  onPhotoIndex?: (m: Message, index: number) => void
 }
 
 const EMOJI_ONLY = /^(?:\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic}|\p{Emoji_Modifier})*\s*){1,3}$/u
@@ -114,6 +116,7 @@ function content(m: Message, mine: boolean, tail: boolean, ctx: BubbleCtx): Reac
   switch (m.kind) {
     case 'photo': {
       const ids = m.assetIds ?? []
+      if (ids.length > 3) return <PhotoDeck assetIds={ids} mine={mine} t={t} index={m.photoIndex ?? 0} onIndex={ctx.onPhotoIndex ? (i) => ctx.onPhotoIndex?.(m, i) : undefined} />
       return ids.length > 1 ? <PhotoStack assetIds={ids} mine={mine} /> : <SinglePhoto assetId={ids[0]} mine={mine} tail={tail} />
     }
     case 'voice':

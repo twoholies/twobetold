@@ -328,6 +328,7 @@ export interface Message {
   kind: MessageKind
   text?: string
   assetIds?: string[]
+  photoIndex?: number // 4+ photos: which one is on top of the deck
   voiceDuration?: number
   link?: { title: string; domain: string; imageAssetId?: string }
   file?: { name: string; detail: string } // e.g. "Audio Message.caf", "Audio Recording · 17 KB"

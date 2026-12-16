@@ -251,6 +251,7 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
     t, povId: chat.povCharacterId, isGroup: chat.isGroup, chars,
     onTap: arrange ? undefined : (m) => setMenuFor(m),
     selectedId: menuFor?.id ?? editingId,
+    onPhotoIndex: (m, i) => updateMessage(m.id, { photoIndex: i }),
   }
   const dmCtx: DmCtx | undefined = people && { t: it, chat, people, onTap: ctx.onTap, selectedId: ctx.selectedId }
   const rows = arrange ? buildRows(messages, { ...ctx, onTap: undefined }) : []
