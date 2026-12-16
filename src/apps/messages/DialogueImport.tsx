@@ -16,7 +16,7 @@ export function dialogueTexts(html: string) {
  * Pick dialogue lines from a chapter and add them to the chat as text messages,
  * sent by each line's speaker. Lines already in the chat start unticked.
  */
-export function DialogueImport({ chat, chars, messages, open, onClose, afterId, commit, onAdded }: {
+export function DialogueImport({ chat, chars, messages, open, onClose, afterId, commit, onAdded, who }: {
   chat: Chat
   chars: Map<string, Character>
   messages: Message[]
@@ -25,6 +25,8 @@ export function DialogueImport({ chat, chars, messages, open, onClose, afterId, 
   afterId?: string | null
   commit: (fn: () => Promise<unknown>) => Promise<unknown>
   onAdded?: (lastId: string) => void
+  /** Instagram / TikTok DMs: usernames and that app's photos */
+  who?: (id: string) => { name: string; avatarAssetId?: string }
 }) {
   const chapters = useLiveQuery(() => db.chapters.where({ projectId: chat.projectId }).sortBy('order'), [chat.projectId]) ?? []
   const [chapterId, setChapterId] = useState(chat.chapterId ?? '')
@@ -64,7 +66,8 @@ export function DialogueImport({ chat, chars, messages, open, onClose, afterId, 
     onClose()
   }
 
-  const name = (id: string) => (id === chat.povCharacterId ? `${contactName(chars.get(id))} (Me)` : contactName(chars.get(id)))
+  const base = (id: string) => who?.(id).name ?? contactName(chars.get(id))
+  const name = (id: string) => (id === chat.povCharacterId ? `${base(id)} (Me)` : base(id))
   return (
     <Sheet open={open} onClose={onClose} title={`Dialogue → messages${afterId ? ' (after selected message)' : ''}`}>
       {chapters.length === 0 ? (
@@ -109,7 +112,7 @@ export function DialogueImport({ chat, chars, messages, open, onClose, afterId, 
                   <span className={`mt-1 flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border-2 ${on ? 'border-[#007aff] bg-[#007aff]' : 'border-black/20'}`}>
                     {on && <svg width="12" height="12" viewBox="0 0 12 12"><path d="m2.5 6.2 2.4 2.4 4.6-5" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>}
                   </span>
-                  <Avatar assetId={c?.avatarAssetId} name={contactName(c)} size={28} />
+                  <Avatar assetId={who ? who(r.l.characterId).avatarAssetId : c?.avatarAssetId} name={r.l.characterId ? base(r.l.characterId) : '?'} size={28} />
                   <span className="min-w-0 flex-1">
                     <span className="block text-[13px] font-semibold text-black/60">
                       {r.l.characterId ? name(r.l.characterId) : 'No speaker'}

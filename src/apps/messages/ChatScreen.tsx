@@ -491,6 +491,7 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
         onClose={() => setDialogueSheet(false)}
         afterId={insertAfterId}
         commit={history.commit}
+        who={ig && people ? (id) => { const u = people.user(id); return { name: u.username, avatarAssetId: u.avatarAssetId } } : undefined}
         onAdded={(id) => { if (insertAfterId) setInsertAfterId(id) }}
       />
       <ActionSheet
