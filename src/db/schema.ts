@@ -207,9 +207,35 @@ export interface XProfile {
   verified: boolean
   locked: boolean
   bannerAssetId?: string
+  birth?: string
+  work?: string
+  followingIds?: string[] // characters this account follows (live mode)
+  drafts?: XDraft[]
   createdAt: number
   updatedAt: number
 }
+/** A post made inside the X app (live mode): the story's own timeline. */
+export interface XLivePost {
+  id: string
+  projectId: string
+  authorId: string
+  text: string
+  assetIds: string[]
+  replyToId?: string // a reply under another post
+  quoteId?: string // quoting another post
+  repostOfId?: string // a plain repost
+  likedBy: string[] // character ids
+  repostedBy: string[]
+  bookmarkedBy: string[]
+  pinned?: boolean
+  // extra numbers on top of the characters' own likes (e.g. "1,8K")
+  baseLikes?: string
+  baseReposts?: string
+  baseViews?: string
+  createdAt: number
+}
+export interface XDraft { id: string; authorId: string; text: string; assetIds: string[]; createdAt: number }
+
 export interface XScreen {
   id: string
   projectId: string
@@ -604,6 +630,7 @@ export class TwoBeToldDB extends Dexie {
   fonts!: EntityTable<UserFont, 'id'>
   xProfiles!: EntityTable<XProfile, 'id'>
   xScreens!: EntityTable<XScreen, 'id'>
+  xPosts!: EntityTable<XLivePost, 'id'>
   assets!: EntityTable<Asset, 'id'>
   appIcons!: EntityTable<AppIconOverride, 'appKey'>
   meta!: EntityTable<MetaEntry, 'key'>
@@ -680,6 +707,10 @@ export class TwoBeToldDB extends Dexie {
       xProfiles: 'id, projectId, characterId',
       xScreens: 'id, projectId, updatedAt',
     })
+    // v13: posts made inside the X app
+    this.version(13).stores({
+      xPosts: 'id, projectId, authorId, replyToId, createdAt',
+    })
   }
 }
 
@@ -688,7 +719,7 @@ export const db = new TwoBeToldDB()
 /** Tables in backup order. Assets are handled separately (binary). */
 export const DATA_TABLES = [
   'projects', 'characters', 'chapters', 'beats', 'dialogue',
-  'chats', 'messages', 'igProfiles', 'igPosts', 'igStories', 'igScreens', 'igLives', 'calls', 'ttProfiles', 'ttVideos', 'ttLives', 'ttInboxes', 'brPosts', 'lockScreens', 'xProfiles', 'xScreens', 'appIcons', 'meta',
+  'chats', 'messages', 'igProfiles', 'igPosts', 'igStories', 'igScreens', 'igLives', 'calls', 'ttProfiles', 'ttVideos', 'ttLives', 'ttInboxes', 'brPosts', 'lockScreens', 'xProfiles', 'xScreens', 'xPosts', 'appIcons', 'meta',
 ] as const
 
 export const newId = () => crypto.randomUUID()

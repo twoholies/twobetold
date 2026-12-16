@@ -45,6 +45,9 @@ export default function XHome() {
       )}
       {people && chars.length > 0 && (
         <>
+          <Section footer="Use X like the real app: post, reply, like, repost, follow, edit profiles and switch accounts (your photo, top left). Everything saves to this story. Leave from the menu › Settings and privacy.">
+            <Row label={<span className="font-semibold text-[#007aff]">Open X</span>} to="/x/app" chevron />
+          </Section>
           <Section header="Screens" footer="Post page with replies, profile, notifications, the new post screen and the side menu. Dark mode is on by default (Screen › Dark Mode).">
             {screens.map((s) => {
               const u = people.user(s.kind === 'profile' ? s.ownerId : s.viewerId)

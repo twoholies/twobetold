@@ -32,7 +32,7 @@ export function useMode(app?: string): Mode {
 async function setScreens(app: string | null, dark: boolean) {
   const flip = <T extends { screen: { darkMode: boolean } }>(r: T) => { r.screen.darkMode = dark }
   const all = app === null
-  await db.transaction('rw', [db.chats, db.igProfiles, db.igPosts, db.igStories, db.igLives, db.igScreens, db.ttProfiles, db.ttVideos, db.ttLives, db.ttInboxes], async () => {
+  await db.transaction('rw', [db.chats, db.igProfiles, db.igPosts, db.igStories, db.igLives, db.igScreens, db.ttProfiles, db.ttVideos, db.ttLives, db.ttInboxes, db.xScreens], async () => {
     if (all || app === 'messages') await db.chats.filter((c) => (c.app ?? 'imessage') === 'imessage').modify(flip)
     if (all || app === 'instagram') {
       await db.chats.filter((c) => c.app === 'instagram').modify(flip)
@@ -49,6 +49,7 @@ async function setScreens(app: string | null, dark: boolean) {
       await db.ttLives.toCollection().modify(flip)
       await db.ttInboxes.toCollection().modify(flip)
     }
+    if (all || app === 'x') await db.xScreens.toCollection().modify(flip)
   })
 }
 

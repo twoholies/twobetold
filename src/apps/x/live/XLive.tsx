@@ -1,0 +1,228 @@
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useNavigate } from 'react-router'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { db } from '../../../db/schema'
+import { ensureXProfile } from '../../../db/x'
+import { useActiveStory } from '../../../lib/activeStory'
+import { setAppMode, useMode } from '../../../lib/appearance'
+import { ActionSheet, type SheetAction } from '../../../ui/sheets'
+import { NameLine, XAvatar, useXPeople } from '../common'
+import { X } from '../icons'
+import { xTheme } from '../theme'
+import { LiveCtx, SAFE_TOP, useLive, type Live, type Route, type Tab } from './ctx'
+import { LivePostPage } from './LivePost'
+import { LiveProfile } from './LiveProfile'
+import { LiveCompose, LiveEditProfile } from './LiveCompose'
+import { ChatTab, HomeTab, LiveTabBar, NotifTab, SearchTab, SparkTab } from './LiveTabs'
+
+const ACCOUNT = (story: string) => `x.account.${story}`
+const DUR = 280
+
+function useWidth() {
+  const [w, setW] = useState(() => Math.min(window.innerWidth, 500))
+  useEffect(() => { const f = () => setW(Math.min(window.innerWidth, 500)); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f) }, [])
+  return w
+}
+
+/** A pushed page: slides in from the right (or up, for compose / edit), with swipe-from-the-edge to go back. */
+function Layer({ modal, leaving, onBack, children, bg }: { modal: boolean; leaving: boolean; onBack: () => void; children: ReactNode; bg: string }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const drag = useRef<{ x: number; dx: number } | null>(null)
+  const start = useRef<number | null>(null)
+  const [dx, setDx] = useState(0)
+  const enter = modal ? 'translateY(100%)' : 'translateX(100%)'
+  const [shown, setShown] = useState(false)
+  useEffect(() => { const id = requestAnimationFrame(() => setShown(true)); return () => cancelAnimationFrame(id) }, [])
+  const transform = leaving || !shown ? enter : dx ? `translateX(${dx}px)` : 'none'
+  return (
+    <div
+      ref={ref}
+      className="absolute inset-0 z-[25]"
+      style={{ background: bg, transform, transition: drag.current ? 'none' : `transform ${DUR}ms cubic-bezier(.2,.8,.2,1)`, boxShadow: '-8px 0 24px rgb(0 0 0 / 0.25)' }}
+      onPointerDown={(e) => { if (!modal && e.clientX < 24) start.current = e.clientX }}
+      onPointerMove={(e) => {
+        if (start.current === null) return
+        const d = e.clientX - start.current
+        if (!drag.current && d > 10) { drag.current = { x: start.current, dx: 0 }; ref.current?.setPointerCapture?.(e.pointerId) }
+        if (drag.current) { drag.current.dx = Math.max(0, d); setDx(drag.current.dx) }
+      }}
+      onPointerUp={() => { start.current = null; const d = drag.current; drag.current = null; if (!d) return; if (d.dx > (ref.current?.offsetWidth ?? 390) / 3) onBack(); else setDx(0) }}
+      onPointerCancel={() => { start.current = null; drag.current = null; setDx(0) }}
+    >
+      {children}
+    </div>
+  )
+}
+
+function PostHeader() {
+  const L = useLive()
+  const { t } = L
+  return (
+    <div className="sticky top-0 z-10" style={{ background: t.bg, paddingTop: SAFE_TOP }}>
+      <div className="relative flex h-[44px] items-center justify-center">
+        <button type="button" aria-label="Back" onClick={L.pop} className="absolute left-[12px] p-[4px]"><X.back c={t.text} s={22} /></button>
+        <span className="text-[17px] font-bold">Post</span>
+        <span className="absolute right-[14px] flex items-center gap-[22px]"><X.spark c={t.text} s={21} /><X.dots c={t.text} s={20} /></span>
+      </div>
+    </div>
+  )
+}
+
+function ReplyBar({ id }: { id: string }) {
+  const L = useLive()
+  const { t } = L
+  return (
+    <div className="absolute inset-x-0 z-20 flex h-[50px] items-center gap-[9px] px-[9px]" style={{ bottom: 'calc(max(env(safe-area-inset-bottom), 8px) + 49px)', background: t.bg, borderTop: `0.5px solid ${t.line}` }}>
+      <XAvatar u={L.people.user(L.me)} size={32} />
+      <button type="button" onClick={() => L.push({ k: 'compose', replyTo: id })} className="flex h-[34px] flex-1 items-center rounded-full px-[12px] text-left text-[15px]" style={{ background: t.field, color: t.sub }}>Post your reply</button>
+    </div>
+  )
+}
+
+function Drawer({ open, onClose, onAccounts, onSettings }: { open: boolean; onClose: () => void; onAccounts: () => void; onSettings: () => void }) {
+  const L = useLive()
+  const { t } = L
+  const me = L.people.user(L.me)
+  const others = L.people.chars.filter((c) => c.id !== L.me).slice(0, 2)
+  const items: [typeof X.person, string, (() => void)?][] = [
+    [X.person, 'Profile', () => { onClose(); L.push({ k: 'profile', id: L.me }) }], [X.badgeCheck, 'Subscription'], [X.history, 'History'], [X.phone, 'Calls'],
+    [X.people, 'Communities'], [X.list, 'Lists'], [X.spaces, 'Spaces'], [X.rocket, 'Creator Studio'],
+  ]
+  return (
+    <div className="absolute inset-0 z-[35]" style={{ pointerEvents: open ? 'auto' : 'none' }}>
+      <div className="absolute inset-0" onClick={onClose} style={{ background: t.dark ? 'rgb(91 112 131 / 0.25)' : 'rgb(0 0 0 / 0.2)', opacity: open ? 1 : 0, transition: `opacity ${DUR}ms` }} />
+      <div className="absolute inset-y-0 left-0 w-[78%] overflow-y-auto" style={{ background: t.bg, transform: open ? 'none' : 'translateX(-100%)', transition: `transform ${DUR}ms cubic-bezier(.2,.8,.2,1)`, paddingTop: `calc(${SAFE_TOP} + 10px)` }}>
+        <div className="flex items-center px-[26px]">
+          <button type="button" onClick={items[0][2]}><XAvatar u={me} size={40} /></button>
+          <span className="ml-auto flex items-center gap-[14px]">
+            {others.map((c) => <button key={c.id} type="button" aria-label="Switch account" onClick={() => { localStorage.setItem(ACCOUNT(L.projectId), c.id); window.dispatchEvent(new Event('x-account')); onClose() }}><XAvatar u={L.people.user(c.id)} size={24} /></button>)}
+            <button type="button" aria-label="Accounts" onClick={onAccounts} className="flex h-[24px] w-[24px] items-center justify-center rounded-full" style={{ border: `1.6px solid ${t.text}` }}><X.dots c={t.text} s={13} /></button>
+          </span>
+        </div>
+        <div className="mt-[10px] px-[26px]">{me.name && <NameLine u={me} t={t} size={18} />}</div>
+        <div className="px-[26px] text-[15px]" style={{ color: t.sub }}>@{me.handle}</div>
+        <div className="mt-[10px] flex gap-[12px] px-[26px] text-[15px]" style={{ color: t.sub }}>
+          <span><b className="font-normal" style={{ color: t.text }}>{me.profile?.following ?? '0'}</b> Following</span>
+          <span><b className="font-normal" style={{ color: t.text }}>{me.profile?.followers ?? '0'}</b> Followers</span>
+        </div>
+        <div className="mt-[24px]">
+          {items.map(([Ic, label, on]) => <button key={label} type="button" onClick={on} className="flex h-[52px] w-full items-center gap-[20px] px-[25px] text-[20px] font-bold"><Ic c={t.text} s={24} />{label}</button>)}
+        </div>
+        <div className="mx-[26px] mt-[14px] h-px" style={{ background: t.line }} />
+        <div className="mt-[24px] flex flex-col items-start gap-[22px] px-[26px] pb-[40px] text-[15px]">
+          <span className="flex items-center gap-[22px]"><span className="h-[19px] w-[19px] rounded-full" style={{ background: t.text }} />Try Grok Bot<span className="-ml-[10px] rounded-full px-[9px] py-[2px] text-[13px]" style={{ background: 'rgb(255 122 0 / 0.15)', color: '#ff7a00' }}>New</span></span>
+          <button type="button" onClick={onSettings} className="flex items-center gap-[22px]"><X.gear c={t.text} s={19} />Settings and privacy</button>
+          <span className="flex items-center gap-[22px]"><X.help c={t.text} s={19} />Help Center</span>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export default function XLive() {
+  const navigate = useNavigate()
+  const { storyId } = useActiveStory()
+  const people = useXPeople(storyId)
+  const mode = useMode('x')
+  const t = xTheme(mode === 'dark')
+  const w = useWidth()
+  const posts = useLiveQuery(() => (storyId ? db.xPosts.where({ projectId: storyId }).toArray() : []), [storyId])
+  const [, bump] = useState(0)
+  const [stack, setStack] = useState<{ r: Route; key: number; leaving?: boolean }[]>([])
+  const [tab, setTabState] = useState<Tab>('home')
+  const [drawer, setDrawer] = useState(false)
+  const [sheet, setSheet] = useState<{ title?: string; actions: SheetAction[] } | null>(null)
+  const [splash, setSplash] = useState(true)
+  const keyRef = useRef(1)
+  const scrollRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => { const id = setTimeout(() => setSplash(false), 900); return () => clearTimeout(id) }, [])
+  useEffect(() => { const f = () => bump((n) => n + 1); window.addEventListener('x-account', f); return () => window.removeEventListener('x-account', f) }, [])
+  // every character gets an X profile
+  useEffect(() => { people?.chars.forEach((c) => { if (!people.profile(c.id)) ensureXProfile(c) }) }, [people])
+
+  const saved = storyId ? localStorage.getItem(ACCOUNT(storyId)) : null
+  const me = people?.chars.find((c) => c.id === saved)?.id ?? people?.chars[0]?.id
+
+  const live: Live | null = useMemo(() => {
+    if (!storyId || !people || !posts || !me) return null
+    const byId = new Map(posts.map((p) => [p.id, p]))
+    return {
+      projectId: storyId, me, people, t, posts, byId,
+      push: (r) => setStack((s) => [...s, { r, key: keyRef.current++ }]),
+      pop: () => {
+        setStack((s) => { const i = s.findLastIndex((x) => !x.leaving); return i < 0 ? s : s.map((x, j) => (j === i ? { ...x, leaving: true } : x)) })
+        setTimeout(() => setStack((s) => s.filter((x) => !x.leaving)), DUR)
+      },
+      setTab: (x) => setTabState(x),
+      openDrawer: () => setDrawer(true),
+      sheet: (title, actions) => setSheet({ title, actions }),
+    }
+  }, [storyId, people, posts, me, t])
+
+  if (!storyId || !people) return <div className="h-full bg-black" />
+  if (!people.chars.length || !live) {
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-4 bg-black px-8 text-center text-[#e7e9ea]">
+        <X.logo c="#e7e9ea" s={44} />
+        <p className="text-[15px] text-[#71767b]">Add characters to this story first. Each character is an X account.</p>
+        <button type="button" onClick={() => navigate('/x')} className="rounded-full bg-[#e7e9ea] px-5 py-2 font-bold text-black">Back</button>
+      </div>
+    )
+  }
+
+  const top = stack.filter((x) => !x.leaving).at(-1)?.r
+  const tabBar = !top || (top.k !== 'compose' && top.k !== 'edit')
+  const onTab = (x: Tab) => {
+    if (stack.length) { setStack([]) }
+    if (x === tab && !stack.length) scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
+    setTabState(x)
+  }
+  const exit = () => navigate('/x')
+  const accounts = () => setSheet({ title: 'Switch account', actions: [
+    ...people.chars.map((c) => ({ label: `@${people.user(c.id).handle}`, selected: c.id === me, icon: <XAvatar u={people.user(c.id)} size={28} />, onClick: () => { localStorage.setItem(ACCOUNT(storyId), c.id); setDrawer(false); bump((n) => n + 1) } })),
+    { label: 'Leave X', tone: 'danger' as const, onClick: exit },
+  ] })
+  const settings = () => setSheet({ title: 'Settings', actions: [
+    { label: mode === 'dark' ? 'Light mode' : 'Dark mode', onClick: () => { setDrawer(false); setAppMode('x', mode === 'dark' ? 'light' : 'dark') } },
+    { label: 'Leave X (back to two be told’)', tone: 'danger' as const, onClick: exit },
+  ] })
+
+  return (
+    <LiveCtx.Provider value={live}>
+      <div className="relative mx-auto h-full overflow-hidden" style={{ width: w, background: t.bg, color: t.text, fontFamily: 'var(--font-x)' }}>
+        <div ref={scrollRef} key={tab} className="absolute inset-0 overflow-y-auto overscroll-contain">
+          {tab === 'home' && <HomeTab w={w} />}
+          {tab === 'search' && <SearchTab w={w} />}
+          {tab === 'spark' && <SparkTab />}
+          {tab === 'bell' && <NotifTab />}
+          {tab === 'chat' && <ChatTab />}
+        </div>
+        {(tab === 'home' || tab === 'bell') && (
+          <button type="button" aria-label="Post" onClick={() => live.push({ k: 'compose' })} className="absolute right-[14px] z-20 flex h-[56px] w-[56px] items-center justify-center rounded-full"
+            style={{ bottom: 'calc(max(env(safe-area-inset-bottom), 8px) + 66px)', background: t.blue, boxShadow: '0 4px 14px rgb(0 0 0 / 0.3)' }}><X.plus c="#fff" s={26} /></button>
+        )}
+
+        {stack.map(({ r, key, leaving }) => {
+          const modal = r.k === 'compose' || r.k === 'edit'
+          return (
+            <Layer key={key} modal={modal} leaving={!!leaving} onBack={live.pop} bg={t.bg}>
+              {r.k === 'post' && <><div className="absolute inset-0 overflow-y-auto overscroll-contain"><PostHeader /><LivePostPage id={r.id} w={w} /></div><ReplyBar id={r.id} /></>}
+              {r.k === 'profile' && <div className="absolute inset-0 overflow-y-auto overscroll-contain"><LiveProfile id={r.id} w={w} /></div>}
+              {r.k === 'compose' && <LiveCompose replyTo={r.replyTo} quote={r.quote} w={w} />}
+              {r.k === 'edit' && <LiveEditProfile />}
+            </Layer>
+          )
+        })}
+
+        {tabBar && <div className="absolute inset-x-0 bottom-0 z-30"><LiveTabBar tab={stack.length ? null : tab} onTab={onTab} /></div>}
+        <Drawer open={drawer} onClose={() => setDrawer(false)} onAccounts={accounts} onSettings={settings} />
+
+        <div className="pointer-events-none absolute inset-0 z-50 flex items-center justify-center" style={{ background: t.bg, opacity: splash ? 1 : 0, transition: 'opacity .35s' }}>
+          <X.logo c={t.text} s={74} />
+        </div>
+        <ActionSheet open={!!sheet} onClose={() => setSheet(null)} title={sheet?.title} actions={sheet?.actions ?? []} />
+      </div>
+    </LiveCtx.Provider>
+  )
+}

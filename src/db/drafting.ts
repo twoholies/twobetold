@@ -34,7 +34,14 @@ export async function createStory(title = 'Untitled Story') {
 
 export async function deleteStory(id: string) {
   const igAssets = await instagramAssets(id)
-  await db.transaction('rw', [db.projects, db.characters, db.chapters, db.beats, db.dialogue, db.assets, db.chats, db.messages, db.igProfiles, db.igPosts, db.igStories, db.igScreens, db.igLives, db.calls, db.ttProfiles, db.ttVideos, db.ttLives, db.ttInboxes, db.brPosts, db.lockScreens], async () => {
+  await db.transaction('rw', [db.projects, db.characters, db.chapters, db.beats, db.dialogue, db.assets, db.chats, db.messages, db.igProfiles, db.igPosts, db.igStories, db.igScreens, db.igLives, db.calls, db.ttProfiles, db.ttVideos, db.ttLives, db.ttInboxes, db.brPosts, db.lockScreens, db.xProfiles, db.xScreens, db.xPosts], async () => {
+    // …its X posts, profiles and screens
+    const xps = await db.xPosts.where({ projectId: id }).toArray()
+    const xpr = await db.xProfiles.where({ projectId: id }).toArray()
+    await db.assets.bulkDelete([...xps.flatMap((p) => p.assetIds), ...xpr.map((p) => p.bannerAssetId)].filter(Boolean) as string[])
+    await db.xPosts.where({ projectId: id }).delete()
+    await db.xProfiles.where({ projectId: id }).delete()
+    await db.xScreens.where({ projectId: id }).delete()
     // …its FaceTime calls
     const calls = await db.calls.where({ projectId: id }).toArray()
     await db.assets.bulkDelete(calls.flatMap(callAssets))
