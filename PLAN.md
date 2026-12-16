@@ -267,6 +267,7 @@ public/
 - [x] Foto 3:4 dengan pill (Everyone/My Friends, lokasi, musik)
 - [x] Foto 4:5 dengan teks logo putih, dan foto 3:4 dengan logo samar (teks bisa diubah)
 - [x] Foto utama + selfie bisa ditukar
+- [x] Layar app: Home feed (tab, “Friends with”, caption, ikon samping, tab bar, post berikutnya), Post + RealMojis (emoji bisa diganti) + Comments (@mention biru), lagu dengan foto cover, Profile (foto besar, zodiak, jumlah teman, Today’s BeReal), Activity
 
 ### Fase 4f — Lockscreen UI
 - [x] App Lockscreen UI (ikon orisinal) dengan pemilih story dan pemilik HP

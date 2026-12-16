@@ -3,13 +3,14 @@ import type { BrPost } from '../../db/schema'
 import { DEVICES } from '../messages/PhoneScreen'
 import StatusBar from '../messages/StatusBar'
 import { Photo } from '../instagram/common'
+import { BrAppView } from './BrApp'
 
 const PILL = 'rgb(22 20 19 / 0.78)'
 const WORDMARK = { fontWeight: 800, letterSpacing: '-0.035em' } as const
 
 /** Export size of each layout: the posting screen is a phone screen, the others are photo crops. */
 export function brSize(b: BrPost) {
-  if (b.layout === 'compose') return DEVICES[b.screen.device ?? 'pro']
+  if (b.layout !== 'buttons' && b.layout !== 'logo' && b.layout !== 'logoSoft') return DEVICES[b.screen.device ?? 'pro']
   if (b.layout === 'logo') return { w: 393, h: 491 } // 4:5
   return { w: 393, h: 524 } // 3:4
 }
@@ -122,5 +123,7 @@ function PhotoLayout({ b }: { b: BrPost }) {
 }
 
 export function BrView({ b }: { b: BrPost }) {
-  return b.layout === 'compose' ? <ComposeScreen b={b} /> : <PhotoLayout b={b} />
+  if (b.layout === 'compose') return <ComposeScreen b={b} />
+  if (b.layout === 'buttons' || b.layout === 'logo' || b.layout === 'logoSoft') return <PhotoLayout b={b} />
+  return <BrAppView b={b} />
 }

@@ -122,11 +122,16 @@ export interface LockScreen {
 }
 
 /* ---------- BeReal ---------- */
+/** Someone on BeReal: a character, or just a name (+ photo) for extras. */
+export interface BrPerson { authorId?: string; name?: string; avatarAssetId?: string }
+export interface BrMoji extends BrPerson { id: string; emoji: string }
+export interface BrComment extends BrPerson { id: string; text: string; time: string }
+export interface BrActivity extends BrPerson { id: string; text: string; time: string }
 export interface BrPost {
   id: string
   projectId: string
   authorId: string
-  layout: 'compose' | 'buttons' | 'logo' | 'logoSoft'
+  layout: 'compose' | 'buttons' | 'logo' | 'logoSoft' | 'feed' | 'detail' | 'profile' | 'activity'
   backAssetId?: string // main (back camera) photo
   frontAssetId?: string // the small selfie
   caption: string
@@ -134,6 +139,20 @@ export interface BrPost {
   location: string // '' = Off
   music: boolean
   wordmark: string // "BeReal."
+  // app screens (feed / detail / profile / activity)
+  time?: string // "21:14:04", "15m ago"
+  song?: { title: string; artist: string; coverAssetId?: string }
+  feedLine?: 'time' | 'location' | 'song' // under the name in the feed
+  friendsWith?: string // "jeancarlos" → "Friends with jeancarlos"
+  tab?: 'friends' | 'fof'
+  viewerId?: string // avatar in the tab bar
+  next?: { authorId?: string; line: string; backAssetId?: string; frontAssetId?: string } // the next post peeking under the tab bar
+  mojis?: BrMoji[]
+  comments?: BrComment[]
+  late?: string // "3m late"
+  profile?: { coverAssetId?: string; name?: string; bio: string; zodiac: string; friends: string; followers: string; following: string }
+  requests?: string // friend requests line
+  activity?: BrActivity[]
   screen: ScreenSettings
   createdAt: number
   updatedAt: number

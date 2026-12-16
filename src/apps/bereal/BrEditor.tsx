@@ -13,12 +13,19 @@ import { Missing, displayName } from '../drafting/common'
 import { Photo } from '../instagram/common'
 import { Choice } from '../instagram/editor'
 import { BrView, brSize } from './BrScreen'
+import { AppFields } from './BrAppEditor'
+import { APP_LAYOUTS } from '../../db/bereal'
+import { usePeople } from '../instagram/common'
 
 export const LAYOUTS = [
   ['compose', 'Posting screen'],
   ['buttons', 'Photo + buttons'],
   ['logo', 'Photo + logo'],
   ['logoSoft', 'Photo + faded logo'],
+  ['feed', 'Home feed'],
+  ['detail', 'Post + comments'],
+  ['profile', 'Profile'],
+  ['activity', 'Activity'],
 ] as const
 
 export default function BrEditor() {
@@ -44,16 +51,26 @@ function Form({ b }: { b: BrPost }) {
     if (f) set({ [key]: await saveImage(f, b[key], 1600) })
   }
   const pills = b.layout === 'compose' || b.layout === 'buttons'
+  const app = APP_LAYOUTS.includes(b.layout)
+  const people = usePeople(b.projectId)
+  const phone = b.layout === 'compose' || app
 
   return (
     <Page title="BeReal" subtitle={`${displayName(author)} · ${LAYOUTS.find(([k]) => k === b.layout)?.[1]}`} back="/bereal" backLabel="BeReal">
       <div className="mb-7">
-        <MiniPhone w={w} h={h} height={b.layout === 'compose' ? 440 : 400} onOpen={() => setOpen(true)}>{screen}</MiniPhone>
+        <MiniPhone w={w} h={h} height={phone ? 440 : 400} onOpen={() => setOpen(true)}>{screen}</MiniPhone>
         {open && <PhonePreview w={w} h={h} filename={`${displayName(author)} bereal.png`} onClose={() => setOpen(false)}>{screen}</PhonePreview>}
       </div>
 
+      {app ? (
+        <Section header="Layout">
+          {LAYOUTS.filter(([k]) => APP_LAYOUTS.includes(k)).map(([k, label]) => (
+            <Row key={k} label={label} right={b.layout === k ? <span className="text-[#007aff]">✓</span> : undefined} onClick={() => set({ layout: k })} />
+          ))}
+        </Section>
+      ) : (<>
       <Section header="Layout" footer="Posting screen is the phone screen before SEND. The others are the picture itself: 3:4 with buttons, 4:5 with the logo, or 3:4 with a faded logo.">
-        {LAYOUTS.map(([k, label]) => (
+        {LAYOUTS.filter(([k]) => !APP_LAYOUTS.includes(k)).map(([k, label]) => (
           <Row key={k} label={label} right={b.layout === k ? <span className="text-[#007aff]">✓</span> : undefined} onClick={() => set({ layout: k })} />
         ))}
       </Section>
@@ -82,7 +99,10 @@ function Form({ b }: { b: BrPost }) {
         </Section>
       )}
 
-      {b.layout === 'compose' && <ScreenSection s={b.screen} onChange={(c) => updateBrScreen(b.id, c)} noDark footer="Used for the status bar and the screen size." />}
+      </>)}
+      {app && people && <AppFields b={b} people={people} />}
+
+      {phone && <ScreenSection s={b.screen} onChange={(c) => updateBrScreen(b.id, c)} noDark footer="Used for the status bar and the screen size." />}
 
       <Section>
         <Row label="Delete" tone="danger" onClick={async () => { if (!confirm('Delete this BeReal?')) return; await deleteBr(b.id); navigate('/bereal', { replace: true }) }} />

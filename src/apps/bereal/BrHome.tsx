@@ -52,7 +52,7 @@ export default function BrHome() {
         </div>
       )}
       {chars && chars.length > 0 && (
-        <Section header="BeReals" footer="A main photo with a selfie in the corner, in 4 looks.">
+        <Section header="BeReals" footer="A main photo with a selfie in the corner, in 4 looks, plus the app screens: home feed, post with RealMojis and comments, profile, and activity.">
           {posts.map((p) => {
             const c = chars.find((x) => x.id === p.authorId)
             return (
