@@ -92,9 +92,9 @@ function Dual({ back, front, w, h, r, sx, sy, sw, sh, sr, border = 1.5, children
 }) {
   return (
     <div className="relative shrink-0 overflow-hidden bg-[#1a1a1a]" style={{ width: w, height: h, borderRadius: r }}>
-      <Photo assetId={back} className="absolute inset-0 h-full w-full" dark />
-      <div className="absolute overflow-hidden bg-[#2a2a2a]" style={{ left: sx, top: sy, width: sw, height: sh, borderRadius: sr, border: `${border}px solid #000` }}>
-        <Photo assetId={front} className="h-full w-full" dark />
+      <Photo assetId={back} className="absolute inset-0 h-full w-full object-cover" style={{ maxWidth: 'none' }} dark />
+      <div className="absolute overflow-hidden bg-black" style={{ left: sx, top: sy, width: sw, height: sh, borderRadius: sr }}>
+        <Photo assetId={front} className="absolute object-cover" style={{ left: border, top: border, width: sw - border * 2, height: sh - border * 2, borderRadius: sr - border, maxWidth: 'none' }} dark />
       </div>
       {children}
     </div>
@@ -146,7 +146,9 @@ function Feed({ b, people }: { b: BrPost; people: People }) {
   const a = who(people, { authorId: b.authorId })
   const line = b.feedLine === 'location' ? b.location : b.feedLine === 'song' && b.song?.title ? `${b.song.artist ? `${b.song.artist} - ` : ''}${b.song.title}` : b.time ?? ''
   const photoH = Math.round(w * 4 / 3)
-  const sw = Math.round(w * 0.3)
+  // fixed selfie frame (any uploaded photo is cropped to fill it)
+  const sw = 118
+  const sh = 158
   const icons = 'absolute right-[13px] flex flex-col items-center'
   const next = b.next
   const na = next?.authorId ? who(people, { authorId: next.authorId }) : undefined
@@ -171,7 +173,7 @@ function Feed({ b, people }: { b: BrPost; people: People }) {
         <div className="mt-[8px]"><PostHead a={a} line={line} /></div>
         {b.caption.trim() && <div className="mt-[6px] truncate px-[10px] text-[17px] font-medium leading-[24px]"><Mentions text={b.caption} /></div>}
         <div className="mt-[8px]">
-          <Dual back={b.backAssetId} front={b.frontAssetId} w={w} h={photoH} r={9} sx={11} sy={8} sw={sw} sh={Math.round(sw * 4 / 3)} sr={11}>
+          <Dual back={b.backAssetId} front={b.frontAssetId} w={w} h={photoH} r={9} sx={11} sy={8} sw={sw} sh={sh} sr={11}>
             <span className={icons} style={{ bottom: photoH * 0.2 }}><SendIcon s={24} /></span>
             <span className={icons} style={{ bottom: photoH * 0.13 }}><BubbleIcon s={24} /></span>
             <span className={icons} style={{ bottom: photoH * 0.045 }}><SmileIcon s={24} /></span>
@@ -181,7 +183,7 @@ function Feed({ b, people }: { b: BrPost; people: People }) {
           <div className="mt-[30px]">
             <PostHead a={na ?? { name: 'user' }} line={next.line} />
             <div className="mt-[14px] px-[0px]">
-              <Dual back={next.backAssetId} front={next.frontAssetId} w={w} h={photoH} r={9} sx={11} sy={8} sw={sw} sh={Math.round(sw * 4 / 3)} sr={11} />
+              <Dual back={next.backAssetId} front={next.frontAssetId} w={w} h={photoH} r={9} sx={11} sy={8} sw={sw} sh={sh} sr={11} />
             </div>
           </div>
         )}
