@@ -7,8 +7,8 @@ import { Sheet } from '../../ui/sheets'
 import { ChatAvatar } from '../messages/PhoneScreen'
 import { chatTitle } from '../messages/names'
 
-const APP_LABEL: Record<NonNullable<Chat['app']>, string> = { imessage: 'iMessage', instagram: 'Instagram DM', tiktok: 'TikTok DM', x: 'X DM' }
-export const chatHref = (c: Chat) => (c.app === 'instagram' ? `/instagram/dm/${c.id}` : c.app === 'tiktok' ? `/tiktok/dm/${c.id}` : c.app === 'x' ? '/x/app' : `/messages/${c.id}`)
+const APP_LABEL: Record<NonNullable<Chat['app']>, string> = { imessage: 'iMessage', instagram: 'Instagram DM', tiktok: 'TikTok DM', x: 'X DM', whatsapp: 'WhatsApp' }
+export const chatHref = (c: Chat) => (c.app === 'instagram' ? `/instagram/dm/${c.id}` : c.app === 'tiktok' ? `/tiktok/dm/${c.id}` : c.app === 'x' ? '/x/app' : c.app === 'whatsapp' ? '/whatsapp' : `/messages/${c.id}`)
 
 /** Blueprint: the chats (Messages, Instagram / TikTok DMs) that belong to this chapter. */
 export default function LinkedChats({ chapter }: { chapter: Chapter }) {

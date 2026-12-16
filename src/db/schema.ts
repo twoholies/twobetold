@@ -13,7 +13,7 @@ export interface Project {
   createdAt: number
   updatedAt: number
 }
-export type AppKey = 'messages' | 'instagram' | 'tiktok' | 'bereal' | 'facetime' | 'lockscreen' | 'x'
+export type AppKey = 'messages' | 'instagram' | 'tiktok' | 'bereal' | 'facetime' | 'lockscreen' | 'x' | 'whatsapp'
 export interface Character {
   id: string
   projectId: string
@@ -24,6 +24,8 @@ export interface Character {
   chatWallpaperAssetId?: string // background of chats on this character's phone
   /** per-app name (username on IG/TikTok/BeReal) and photo, instead of the ones above */
   apps?: Partial<Record<AppKey, { name?: string; avatarAssetId?: string }>>
+  /** WhatsApp profile: About line and phone number */
+  wa?: { about?: string; phone?: string }
   age?: string
   description: string
   relations: { characterId: string; label: string }[]
@@ -406,11 +408,13 @@ export interface Chat {
   groupAvatarAssetId?: string
   povCharacterId: string
   participantIds: string[] // everyone except the POV
-  app?: 'imessage' | 'instagram' | 'tiktok' | 'x' // which app the chat lives in (default iMessage)
+  app?: 'imessage' | 'instagram' | 'tiktok' | 'x' | 'whatsapp' // which app the chat lives in (default iMessage)
   chapterId?: string // Drafting Kit chapter this chat belongs to
   /** Instagram DM header / intro: "Active 4m ago", avatar ring, the line under the follower count, bubble color */
   ig?: { active?: string; ring?: 'none' | 'story' | 'active'; note?: string; recv?: 'dark' | 'gray' }
   tt?: { active?: string; online?: boolean; note?: string; sent?: 'blue' | 'gray' }
+  /** WhatsApp: list state, header status line and the chat's own theme / wallpaper (per account for pinned / muted / ...) */
+  wa?: WaChatPrefs
   screen: ScreenSettings
   createdAt: number
   updatedAt: number
@@ -442,7 +446,20 @@ export interface Message {
   reactions: { characterId: string; emoji: string }[]
   status?: 'delivered' | 'read'
   statusTime?: string
-  at?: number // when it was sent (X app)
+  at?: number // when it was sent (X / WhatsApp)
+  starred?: boolean // WhatsApp
+}
+
+export interface WaChatPrefs {
+  status?: string // header line under the name: "online", "last seen today at 09:41", "typing…"
+  theme?: 'default' | 'light' | 'dark'
+  wallpaper?: string // 'doodle' (default), 'none', a #hex color, or an asset id
+  doodle?: boolean // show the doodle pattern over a color wallpaper
+  pinnedBy?: string[]
+  mutedBy?: string[]
+  favBy?: string[]
+  archivedBy?: string[]
+  unreadBy?: string[] // marked as unread by hand
 }
 
 /* ---------- Instagram simulator ---------- */
