@@ -43,8 +43,8 @@ const CloseIcon = () => (
 
 function Selfie({ b, x, y, w, h, r, border }: { b: BrPost; x: number; y: number; w: number; h: number; r: number; border: number }) {
   return (
-    <div className="absolute overflow-hidden bg-[#222]" style={{ left: x, top: y, width: w, height: h, borderRadius: r, boxShadow: `0 0 0 ${border}px #000` }}>
-      <Photo assetId={b.frontAssetId} className="h-full w-full" dark />
+    <div className="absolute overflow-hidden bg-black" style={{ left: x - border, top: y - border, width: w + border * 2, height: h + border * 2, borderRadius: r + border }}>
+      <Photo assetId={b.frontAssetId} className="absolute object-cover" style={{ left: border, top: border, width: w, height: h, borderRadius: r, maxWidth: 'none' }} dark />
     </div>
   )
 }
@@ -80,7 +80,7 @@ function ComposeScreen({ b }: { b: BrPost }) {
         {b.caption || 'Add a caption...'}
       </div>
       <div className="absolute inset-x-0 overflow-hidden rounded-[18px] bg-[#1a1a1a]" style={{ top: cardTop, height: cardH }}>
-        <Photo assetId={b.backAssetId} className="h-full w-full" dark />
+        <Photo assetId={b.backAssetId} className="absolute inset-0 h-full w-full object-cover" style={{ maxWidth: 'none' }} dark />
         <Selfie b={b} x={18} y={19} w={117} h={160} r={14} border={1.5} />
         <span className="absolute right-[13px] top-[19px] flex h-[30px] w-[30px] items-center justify-center rounded-full" style={{ background: 'rgb(30 26 23 / 0.85)' }}><CloseIcon /></span>
         <div className="absolute inset-x-0 bottom-[17px]"><Pills b={b} h={33} font={16.5} icon={17} gap={11} /></div>
@@ -99,7 +99,7 @@ function PhotoLayout({ b }: { b: BrPost }) {
   const { w, h } = useShaped(brSize(b))
   return (
     <div className="relative overflow-hidden bg-[#1a1a1a] text-white" style={{ width: w, height: h, fontFamily: 'var(--font-sans)' }}>
-      <Photo assetId={b.backAssetId} className="absolute inset-0 h-full w-full" dark />
+      <Photo assetId={b.backAssetId} className="absolute inset-0 h-full w-full object-cover" style={{ maxWidth: 'none' }} dark />
       {b.layout === 'buttons' && (
         <>
           <Selfie b={b} x={15} y={15} w={118} h={159} r={14} border={2.2} />
