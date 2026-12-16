@@ -168,7 +168,7 @@ function Lists() {
 
 export default function XLive() {
   const navigate = useNavigate()
-  const { storyId } = useActiveStory()
+  const { storyId, stories } = useActiveStory()
   const people = useXPeople(storyId)
   const mode = useMode('x')
   const t = xTheme(mode === 'dark')
@@ -209,13 +209,23 @@ export default function XLive() {
     }
   }, [storyId, people, posts, me, t])
 
+  if (stories?.length === 0) {
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-4 bg-black px-8 text-center text-[#e7e9ea]">
+        <X.logo c="#e7e9ea" s={44} />
+        <p className="text-[15px] text-[#71767b]">X uses the characters from a story. Create a story and add characters first.</p>
+        <button type="button" onClick={() => navigate('/drafting')} className="rounded-full bg-[#e7e9ea] px-5 py-2 font-bold text-black">Open Drafting Kit</button>
+        <button type="button" onClick={() => navigate('/home')} className="text-[15px] text-[#71767b]">Back to Home</button>
+      </div>
+    )
+  }
   if (!storyId || !people) return <div className="h-full bg-black" />
   if (!people.chars.length || !live) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-4 bg-black px-8 text-center text-[#e7e9ea]">
         <X.logo c="#e7e9ea" s={44} />
         <p className="text-[15px] text-[#71767b]">Add characters to this story first. Each character is an X account.</p>
-        <button type="button" onClick={() => navigate('/x')} className="rounded-full bg-[#e7e9ea] px-5 py-2 font-bold text-black">Back</button>
+        <button type="button" onClick={() => navigate('/home')} className="rounded-full bg-[#e7e9ea] px-5 py-2 font-bold text-black">Back</button>
       </div>
     )
   }
@@ -227,7 +237,7 @@ export default function XLive() {
     if (x === tab && !stack.length) scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
     setTabState(x)
   }
-  const exit = () => navigate('/x')
+  const exit = () => navigate('/home')
   const accounts = () => setSheet({ title: 'Switch account', actions: [
     ...people.chars.map((c) => ({ label: `@${people.user(c.id).handle}`, selected: c.id === me, icon: <XAvatar u={people.user(c.id)} size={28} />, onClick: () => { localStorage.setItem(ACCOUNT(storyId), c.id); setDrawer(false); bump((n) => n + 1) } })),
     { label: 'Add account', onClick: addAccount },
@@ -247,7 +257,7 @@ export default function XLive() {
   }
   const settings = () => setSheet({ title: 'Settings', actions: [
     { label: mode === 'dark' ? 'Light mode' : 'Dark mode', onClick: () => { setDrawer(false); setAppMode('x', mode === 'dark' ? 'light' : 'dark') } },
-    { label: 'Leave X (back to two be told’)', tone: 'danger' as const, onClick: exit },
+    { label: 'Exit X', tone: 'danger' as const, onClick: exit },
   ] })
 
   return (
