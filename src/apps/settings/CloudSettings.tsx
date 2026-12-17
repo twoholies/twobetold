@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { connect, disconnect, restoreFromCloud, syncNow, updateConfig, useCloud } from '../../lib/cloud'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { cloudSummary, connect, describeSummary, disconnect, localSummary, loses, restoreFromCloud, syncNow, updateConfig, useCloud, type Summary } from '../../lib/cloud'
 import { Note, Page, Row, Section, Toast, Toggle } from '../../ui/ios'
 import { ActionSheet } from '../../ui/sheets'
 
@@ -31,6 +32,16 @@ const Up = (up: boolean) => (
   </svg>
 )
 
+function Compare({ remote, local }: { remote: Summary; local?: Summary }) {
+  const line = (label: string, s: Summary | undefined, warn: boolean) => (
+    <div className="flex gap-3 px-4 py-2.5 text-[14px]">
+      <span className="w-[88px] shrink-0 font-semibold">{label}</span>
+      <span className={warn ? 'font-medium text-[#ff3b30]' : 'text-black/60'}>{s ? describeSummary(s) : '…'}</span>
+    </div>
+  )
+  return <>{line('In the cloud', remote, !!local && loses(remote, local))}{line('This device', local, !!local && loses(local, remote))}</>
+}
+
 const A = ({ href, children }: { href: string; children: string }) => (
   <a href={href} target="_blank" rel="noreferrer" className="font-medium text-black underline">{children}</a>
 )
@@ -41,7 +52,8 @@ export default function CloudSettings() {
   const [token, setToken] = useState('')
   const [busy, setBusy] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
-  const [choice, setChoice] = useState<null | { by: string; at: number }>(null)
+  const [choice, setChoice] = useState<null | { by: string; at: number; remote?: Summary; local: Summary }>(null)
+  const local = useLiveQuery(localSummary)
   const flash = (m: string) => { setToast(m); setTimeout(() => setToast(null), 3200) }
   const working = busy || state.phase === 'syncing' || state.phase === 'restoring'
 
@@ -54,13 +66,15 @@ export default function CloudSettings() {
     const r = await restoreFromCloud()
     flash(`Restored the backup from ${r.by} (${r.assets} images)`)
   })
-  const askRestore = () => {
-    if (confirm('Restore from the cloud backup?\n\nEverything on this device will be replaced by the backup.')) restore()
+  const askRestore = async () => {
+    const [remote, here] = await Promise.all([cloudSummary().catch(() => undefined), localSummary()])
+    const lines = remote ? `\n\nIn the cloud: ${describeSummary(remote)}\nOn this device: ${describeSummary(here)}${loses(remote, here) ? '\n\n⚠️ This device has more. Restoring would replace it with less.' : ''}` : ''
+    if (confirm(`Restore from the cloud backup?\n\nEverything on this device will be replaced by the backup.${lines}`)) restore()
   }
   const onConnect = () => run(async () => {
     const r = await connect(token, repo)
     setToken('')
-    if (r.hasBackup) setChoice({ by: r.by, at: r.at })
+    if (r.hasBackup) setChoice({ by: r.by, at: r.at, remote: r.remote, local: await localSummary() })
     else { await syncNow({ force: true }); flash('Connected. Your first backup is done.') }
   })
 
@@ -103,6 +117,7 @@ export default function CloudSettings() {
       {state.phase === 'conflict' && (
         <Section header="Changed on another device" footer="Pick one. Automatic backup waits until you do.">
           <p className="px-4 py-3 text-[15px] leading-snug text-black/70">{state.detail} To keep both safe, nothing was overwritten.</p>
+          {state.remote && <Compare remote={state.remote} local={local} />}
           <Row label="Use the cloud backup here" icon={Up(false)} tone="action" onClick={askRestore} disabled={working} />
           <Row label="Overwrite cloud with this device" tone="danger" onClick={() => { if (confirm('Replace the cloud backup with what is on this device?')) backUp(true) }} disabled={working} />
         </Section>
@@ -124,11 +139,18 @@ export default function CloudSettings() {
       <ActionSheet
         open={!!choice}
         onClose={() => setChoice(null)}
-        title={choice ? `This repository already has a backup from ${choice.by}${choice.at ? ` (${when(choice.at)})` : ''}.` : undefined}
-        actions={[
-          { label: 'Restore it to this device', onClick: () => { setChoice(null); restore() } },
-          { label: 'Replace it with this device', tone: 'danger', onClick: () => { setChoice(null); backUp(true) } },
-        ]}
+        title={choice ? (
+          <span className="block text-left">
+            This repository already has a backup from {choice.by}{choice.at ? ` (${when(choice.at)})` : ''}.
+            {choice.remote && <><br /><b>In the cloud:</b> {describeSummary(choice.remote)}</>}
+            <br /><b>On this device:</b> {describeSummary(choice.local)}
+            {choice.remote && loses(choice.remote, choice.local) && <><br /><b className="text-[#ff3b30]">This device has more. Restoring would replace it with less.</b></>}
+          </span>
+        ) : undefined}
+        actions={choice ? [
+          { label: 'Restore it to this device', tone: choice.remote && loses(choice.remote, choice.local) ? 'danger' : 'default', onClick: () => { setChoice(null); restore() } },
+          { label: 'Replace it with this device', tone: choice.remote && !loses(choice.local, choice.remote) ? 'default' : 'danger', onClick: () => { setChoice(null); backUp(true) } },
+        ] : []}
       />
       <Toast message={toast} />
     </Page>

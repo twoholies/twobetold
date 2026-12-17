@@ -24,10 +24,26 @@ export type CloudConfig = {
   lastSyncAt?: number
   lastHash?: string // data.json fingerprint of the last sync (skip empty commits)
 }
-export type CloudState = { phase: 'idle' | 'syncing' | 'restoring' | 'error' | 'conflict'; detail?: string; progress?: string }
+export type CloudState = { phase: 'idle' | 'syncing' | 'restoring' | 'error' | 'conflict'; detail?: string; progress?: string; remote?: Summary }
+/** What a backup (or this device) holds, to compare before replacing one with the other. */
+export type Summary = { stories: number; chats: number; messages: number; images: number }
+
+export const summarize = (m: Pick<Manifest, 'tables' | 'assets'>): Summary => ({
+  stories: m.tables.projects?.length ?? 0,
+  chats: m.tables.chats?.length ?? 0,
+  messages: m.tables.messages?.length ?? 0,
+  images: m.assets?.length ?? 0,
+})
+export async function localSummary(): Promise<Summary> {
+  return { stories: await db.projects.count(), chats: await db.chats.count(), messages: await db.messages.count(), images: await db.assets.count() }
+}
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+export const describeSummary = (s: Summary) => `${plural(s.stories, 'story', 'stories')}, ${plural(s.chats, 'chat')}, ${plural(s.messages, 'message')}, ${plural(s.images, 'image')}`
+/** Replacing `from` with `to` would lose things (fewer stories or images). */
+export const loses = (to: Summary, from: Summary) => to.stories < from.stories || to.images < from.images || to.messages < from.messages
 
 export class ConflictError extends Error {
-  constructor(public by: string, public at: number) {
+  constructor(public by: string, public at: number, public remote?: Summary) {
     super(`The cloud backup was changed by ${by} since this device last synced.`)
   }
 }
@@ -110,6 +126,18 @@ const byLine = (message: string) => {
   return m ? { by: m[1], at: Number(m[2]) } : { by: 'another device', at: 0 }
 }
 
+/** Reads the backup's data.json (small: images are separate files) and counts what it holds. */
+async function remoteSummary(c: CloudConfig, files: Map<string, string>) {
+  const sha = files.get('data.json')
+  if (!sha) return undefined
+  try {
+    const b = await gh<{ content: string }>(c, `/repos/${c.repo}/git/blobs/${sha}`)
+    return summarize(JSON.parse(await fromBase64(b.content).text()) as Manifest)
+  } catch {
+    return undefined
+  }
+}
+
 const toBase64 = (blob: Blob) => new Promise<string>((res, rej) => {
   const r = new FileReader()
   r.onload = () => res(String(r.result).split(',')[1] ?? '')
@@ -153,7 +181,14 @@ export async function connect(token: string, repo: string) {
   const r = await remoteState(c)
   if (!r.repo.private) throw new Error('This repository is public: anyone could see your stories. Make it private on GitHub (Settings → Danger Zone → Change visibility), then connect again.')
   saveConfig(c)
-  return { hasBackup: r.files.has('data.json'), ...byLine(r.message) }
+  return { hasBackup: r.files.has('data.json'), ...byLine(r.message), remote: await remoteSummary(c, r.files) }
+}
+
+/** What the cloud backup holds now. */
+export async function cloudSummary() {
+  const c = loadConfig()
+  if (!c) return undefined
+  return remoteSummary(c, (await remoteState(c)).files)
 }
 
 export function disconnect() {
@@ -176,7 +211,7 @@ export async function syncNow({ force = false } = {}) {
       let r = await remoteState(c)
       if (r.head && c.lastCommit !== r.head && !force) {
         const { by, at } = byLine(r.message)
-        if (by !== c.device) throw new ConflictError(by, at)
+        if (by !== c.device) throw new ConflictError(by, at, await remoteSummary(c, r.files))
       }
       if (!r.head) {
         // the Git Data API needs at least one commit
@@ -219,7 +254,7 @@ export async function syncNow({ force = false } = {}) {
       setState({ phase: 'idle' })
     } catch (e) {
       localStorage.setItem(DIRTY, '1')
-      if (e instanceof ConflictError) setState({ phase: 'conflict', detail: e.message })
+      if (e instanceof ConflictError) setState({ phase: 'conflict', detail: e.message, remote: e.remote })
       else setState({ phase: 'error', detail: e instanceof Error ? e.message : String(e) })
       throw e
     }
