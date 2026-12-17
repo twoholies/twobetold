@@ -5,7 +5,7 @@ import { toSvg } from 'html-to-image'
 import { saveFile } from '../lib/files'
 import { db, newId } from '../db/schema'
 import { appOfPath } from '../lib/appearance'
-import { FitHCtx, SHAPES, ShapeCtx, savedShape, saveShape, shapeH, type Shape } from './shape'
+import { FitHCtx, SHAPES, ShapeCtx, savedShape, saveShape, setSnapping, shapeH, type Shape } from './shape'
 
 /** Biggest pixel ratio that stays under Safari's canvas limit (16.7 MP), at most 4×. */
 export const bestRatio = (w: number, h: number) => Math.max(1, Math.min(4, Math.floor(Math.sqrt(16_000_000 / (w * h)) * 10) / 10))
@@ -70,6 +70,17 @@ function blankHiddenImages(root: HTMLElement) {
 
 /** Render a phone screen to a PNG at the best quality the browser can draw. */
 export async function renderScreen(el: HTMLElement, w: number, h: number) {
+  setSnapping(true)
+  try {
+    await wait(60) // let screens draw their snapshot-only parts
+    await Promise.all([...el.querySelectorAll('img')].map((i) => i.decode().catch(() => undefined)))
+    return await drawScreen(el, w, h)
+  } finally {
+    setSnapping(false)
+  }
+}
+
+async function drawScreen(el: HTMLElement, w: number, h: number) {
   const base = { width: w, height: h, style: { transform: 'none' }, cacheBust: false, imagePlaceholder: BLANK }
   const ratio = bestRatio(w, h)
   let lastSize = 0

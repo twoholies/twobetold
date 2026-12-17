@@ -1,4 +1,4 @@
-import { useShaped } from '../../ui/shape'
+import { useShaped, useSnapping } from '../../ui/shape'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { Character, Chat } from '../../db/schema'
 import Avatar from '../../ui/Avatar'
@@ -195,14 +195,16 @@ const COMPOSER_SPACE = 88
 
 /**
  * Messages that pass under the header or the composer go blurry, more the further in they are.
- * Exports can't use backdrop-filter, so the column is drawn again in thin clipped bands,
- * each with a stronger CSS blur; the sharp copy only shows between the bars.
+ * On screen the header and composer do that with backdrop-filter. Snapshots can't draw backdrop-filter,
+ * so only while one is taken the column is drawn again in thin clipped bands, each with a stronger CSS blur
+ * (drawing those copies all the time made long chats with photos slow on iPhone).
  */
 const TOP_BANDS = [[0, 72, 9], [72, 100, 6], [100, 120, 3.5], [120, 134, 1.5]] as const
 const BOTTOM_BANDS = [[96, 84, 1.5], [84, 70, 3.5], [70, 50, 6], [50, 0, 9]] as const // distances from the bottom
 function BlurredColumn({ top, h, inner, children }: { top: number; h: number; inner: React.RefObject<HTMLDivElement | null>; children: ReactNode }) {
-  const sharpTop = TOP_BANDS[TOP_BANDS.length - 1][1]
-  const sharpBottom = h - BOTTOM_BANDS[0][0]
+  const snap = useSnapping()
+  const sharpTop = snap ? TOP_BANDS[TOP_BANDS.length - 1][1] : 0
+  const sharpBottom = snap ? h - BOTTOM_BANDS[0][0] : h
   const band = (y0: number, y1: number, blur: number) => (
     <div key={`${y0}-${blur}`} aria-hidden data-clip className="pointer-events-none absolute inset-x-0 overflow-hidden" style={{ top: y0, height: y1 - y0 }}>
       <div className="absolute inset-x-0 px-[18px]" style={{ top: top - y0, filter: `blur(${blur}px)` }}>{children}</div>
@@ -213,8 +215,8 @@ function BlurredColumn({ top, h, inner, children }: { top: number; h: number; in
       <div data-clip className="absolute inset-x-0 overflow-hidden" style={{ top: sharpTop, height: sharpBottom - sharpTop }}>
         <div ref={inner} className="absolute inset-x-0 px-[18px]" style={{ top: top - sharpTop }}>{children}</div>
       </div>
-      {TOP_BANDS.map(([a, b, blur]) => band(a, b, blur))}
-      {BOTTOM_BANDS.map(([a, b, blur]) => band(h - a, h - b, blur))}
+      {snap && TOP_BANDS.map(([a, b, blur]) => band(a, b, blur))}
+      {snap && BOTTOM_BANDS.map(([a, b, blur]) => band(h - a, h - b, blur))}
     </>
   )
 }

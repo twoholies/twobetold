@@ -1,4 +1,4 @@
-import { createContext, useContext } from 'react'
+import { createContext, useContext, useSyncExternalStore } from 'react'
 
 /** Export shape. "screen" keeps each screen's own size; 4:5 and 1:1 lay the screen out again at that shape. */
 export type Shape = 'screen' | '4:5' | '1:1' | 'fit'
@@ -26,3 +26,15 @@ export const savedShape = (): Shape => {
   return v === '4:5' || v === '1:1' || v === 'fit' ? v : 'screen'
 }
 export const saveShape = (s: Shape) => localStorage.setItem(KEY, s)
+
+/**
+ * True only while a screenshot is being taken. Screens can then draw extras that a live browser does
+ * with cheap effects but a snapshot can't (e.g. blurred copies of a chat instead of backdrop-filter).
+ */
+let snapping = false
+const listeners = new Set<() => void>()
+export function setSnapping(on: boolean) {
+  snapping = on
+  listeners.forEach((f) => f())
+}
+export const useSnapping = () => useSyncExternalStore((f) => { listeners.add(f); return () => { listeners.delete(f) } }, () => snapping)
