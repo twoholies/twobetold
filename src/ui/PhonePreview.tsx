@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { toBlob } from 'html-to-image'
+import { toSvg } from 'html-to-image'
 import { saveFile } from '../lib/files'
 import { db, newId } from '../db/schema'
 import { appOfPath } from '../lib/appearance'
@@ -10,14 +10,60 @@ import { FitHCtx, SHAPES, ShapeCtx, savedShape, saveShape, shapeH, type Shape } 
 /** Biggest pixel ratio that stays under Safari's canvas limit (16.7 MP), at most 4×. */
 export const bestRatio = (w: number, h: number) => Math.max(1, Math.min(4, Math.floor(Math.sqrt(16_000_000 / (w * h)) * 10) / 10))
 
-/** Render a phone screen to a PNG at the best quality the browser can draw. */
-export async function renderScreen(el: HTMLElement, w: number, h: number) {
-  const opts = { pixelRatio: bestRatio(w, h), width: w, height: h, style: { transform: 'none' }, cacheBust: false }
-  await toBlob(el, opts) // first pass warms up fonts and images (Safari)
-  const blob = await toBlob(el, opts)
-  if (!blob) throw new Error('The image could not be drawn.')
+const loadImage = (url: string) =>
+  new Promise<HTMLImageElement>((res, rej) => {
+    const img = new Image()
+    img.decoding = 'sync'
+    img.onload = () => res(img)
+    img.onerror = () => rej(new Error('decode'))
+    img.src = url
+  })
+const frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 30)))
+
+/** Draw an SVG snapshot onto a canvas and read it back as PNG; the canvas is released right away (iOS memory limit). */
+async function svgToPng(svgUrl: string, w: number, h: number, ratio: number) {
+  const img = await loadImage(svgUrl)
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.round(w * ratio)
+  canvas.height = Math.round(h * ratio)
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('The browser has no memory left for the image. Close other tabs and try again.')
+  // Safari paints photos inside an SVG only from the second draw on
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+  await frame()
+  ctx.clearRect(0, 0, canvas.width, canvas.height)
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+  const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/png'))
+  canvas.width = canvas.height = 0
   return blob
 }
+
+/** Characters XML does not allow (e.g. the vertical tab Google Docs puts in pasted text) make Safari refuse the whole snapshot. */
+const stripBadChars = (svgUrl: string) => svgUrl.replace(/%(0[0-8BCEF]|1[0-9A-F])/gi, '')
+
+/** Render a phone screen to a PNG at the best quality the browser can draw. */
+export async function renderScreen(el: HTMLElement, w: number, h: number) {
+  const base = { width: w, height: h, style: { transform: 'none' }, cacheBust: false, imagePlaceholder: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=' }
+  const ratio = bestRatio(w, h)
+  let lastSize = 0
+  let lastErr: unknown
+  // 1) as is  2) without embedded custom fonts (they can make the snapshot too big for Safari)  3) also at a smaller scale
+  for (const [skipFonts, scale] of [[false, 1], [true, 1], [true, 0.6]] as const) {
+    try {
+      const svg = stripBadChars(await toSvg(el, { ...base, skipFonts }))
+      lastSize = svg.length
+      const blob = await svgToPng(svg, w, h, Math.max(1, ratio * scale))
+      if (blob) return blob
+    } catch (e) {
+      lastErr = e
+    }
+  }
+  if (lastErr instanceof Error && lastErr.message !== 'decode') throw lastErr
+  throw new Error(`the browser could not draw this screen (${(lastSize / 1e6).toFixed(1)} MB). Try fewer or smaller photos, or remove custom fonts in Settings.`)
+}
+
+/** Readable text for anything thrown (an image load failure throws an Event, whose message is undefined). */
+export const errText = (e: unknown) => (e instanceof Error ? e.message : e instanceof Event ? `an image could not be loaded (${e.type})` : String(e))
 
 export const cleanName = (filename: string) => filename.replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || 'screenshot.png'
 
@@ -75,7 +121,7 @@ export function PhonePreview({ w, h: screenH, filename, onClose, children, foote
         setTimeout(() => setToast(''), 1600)
       }
     } catch (e) {
-      alert(`Could not make the image: ${(e as Error).message}`)
+      alert(`Could not make the image: ${errText(e)}`)
     } finally {
       setBusy(null)
     }

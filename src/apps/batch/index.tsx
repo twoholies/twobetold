@@ -5,6 +5,7 @@ import { db, type BatchItem } from '../../db/schema'
 import { APPS } from '../registry'
 import { formatBytes, saveFile } from '../../lib/files'
 import { Page, Section, Toast } from '../../ui/ios'
+import { errText } from '../../ui/PhonePreview'
 import { SortableList, type HandleProps } from '../../ui/Sortable'
 
 /** Numbered, unique names inside one download ("01 Rain.png", "02 Rain 2.png", …), so the order survives. */
@@ -56,7 +57,7 @@ export default function BatchApp() {
         try { await navigator.share({ files: fs }); flash('Saved') } catch (e) { if ((e as DOMException).name !== 'AbortError') throw e }
       } else await zip(fs)
     } catch (e) {
-      alert(`Could not save: ${(e as Error).message}`)
+      alert(`Could not save: ${errText(e)}`)
     } finally { setBusy('') }
   }
   const zip = async (fs = files()) => {
@@ -69,7 +70,7 @@ export default function BatchApp() {
   const saveZip = async () => {
     if (!list.length || busy) return
     setBusy('zip')
-    try { await zip() } catch (e) { alert(`Could not save: ${(e as Error).message}`) } finally { setBusy('') }
+    try { await zip() } catch (e) { alert(`Could not save: ${errText(e)}`) } finally { setBusy('') }
   }
   // The order is the createdAt order: hand the same timestamps out again in the new order.
   const reorder = async (ids: string[]) => {
