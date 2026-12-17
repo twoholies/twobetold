@@ -19,7 +19,7 @@ html, body, #root { height: 100%; }
 html { background: #000; }
 body {
   margin: 0;
-  background: var(--color-dark);
+  background: #000;
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
@@ -29,11 +29,14 @@ body {
 }
 
 /* Phone-sized stage: full screen on iPhone, centered column on larger screens.
-   Pinned to all four edges: in a Home Screen app iOS can leave 100dvh short of
-   the home-indicator area, which showed the page colour as a band at the bottom. */
+   --app-h is set by lib/viewport.ts when iOS gives a Home Screen app a page area
+   shorter than the screen (it left a band at the bottom). */
 .stage {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--app-h, 100%);
   background: #000;
   width: 100%;
   max-width: 440px;
