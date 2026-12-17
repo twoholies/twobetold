@@ -3,7 +3,8 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Chat, type Message } from '../../db/schema'
 import { chatMessages, deleteChat, updateChat, updateMessage } from '../../db/messages'
 import { setAppMode, useMode } from '../../lib/appearance'
-import { chatName, glass, GlassBtn, has, listTime, othersOf, previewOf, SAFE_BOTTOM, SAFE_TOP, toggleIn, useLive, WaAvatar, type Tab } from './common'
+import { useAssetUrl } from '../../lib/useAssetUrl'
+import { avatarColors, chatName, glass, GlassBtn, has, listTime, othersOf, previewOf, SAFE_BOTTOM, SAFE_TOP, toggleIn, useLive, WaAvatar, type Tab } from './common'
 import { timesOf } from './Bubbles'
 import { Group, Item, openChatWith } from './Pages'
 import { Ticks, W } from './icons'
@@ -68,7 +69,7 @@ export function ChatRow({ r, onOpen }: { r: Row; onOpen: () => void }) {
       if (n) { for (const m of msgs) if (m.senderId !== L.me && m.status !== 'read') await updateMessage(m.id, { status: 'read' }) }
       if (n || markedUnread) { if (markedUnread) wa('unreadBy') } else wa('unreadBy')
     } },
-    { label: has(c.wa?.favBy, L.me) ? 'Remove from Favourites' : 'Add to Favourites', onClick: () => wa('favBy') },
+    { label: has(c.wa?.favBy, L.me) ? 'Remove from Favorites' : 'Add to Favorites', onClick: () => wa('favBy') },
     { label: muted ? 'Unmute' : 'Mute', onClick: () => wa('mutedBy') },
     { label: has(c.wa?.archivedBy, L.me) ? 'Unarchive' : 'Archive', onClick: () => wa('archivedBy') },
     { label: 'Save chat as image', onClick: () => L.shot(c.id) },
@@ -81,14 +82,14 @@ export function ChatRow({ r, onOpen }: { r: Row; onOpen: () => void }) {
       onPointerUp={() => clearTimeout(press.current)} onPointerLeave={() => clearTimeout(press.current)}
       onContextMenu={(e) => { e.preventDefault(); clearTimeout(press.current); held.current = true; manage() }}
       onClick={() => { if (!held.current) onOpen() }}>
-      <WaAvatar id={others[0]} assetId={c.isGroup ? c.groupAvatarAssetId : u.avatarAssetId} size={54} group={c.isGroup} />
-      <div className="flex min-h-[76px] min-w-0 flex-1 flex-col justify-center border-b pr-[16px]" style={{ borderColor: t.line }}>
+      <WaAvatar id={others[0]} assetId={c.isGroup ? c.groupAvatarAssetId : u.avatarAssetId} size={52} group={c.isGroup} />
+      <div className="flex min-h-[72px] min-w-0 flex-1 flex-col justify-center border-b pr-[16px]" style={{ borderColor: t.line }}>
         <div className="flex items-center gap-[6px]">
-          <span className="truncate text-[17px] font-semibold">{chatName(c, L.me, L.people)}</span>
+          <span className="truncate text-[17px] font-medium">{chatName(c, L.me, L.people)}</span>
           <span className="ml-auto shrink-0 text-[14px]" style={{ color: n || markedUnread ? t.greenText : t.sub }}>{listTime(last ? times[msgs.indexOf(last)] : c.createdAt)}</span>
         </div>
         <div className="mt-[2px] flex items-start gap-[6px]">
-          <span className="line-clamp-2 min-h-[40px] flex-1 text-[15px] leading-[20px]" style={{ color: t.sub }}>
+          <span className="line-clamp-2 flex-1 text-[15px] leading-[20px]" style={{ color: t.sub }}>
             {typing ? <span style={{ color: t.greenText }}>typing…</span> : last ? (
               <>
                 {last.senderId === L.me && last.kind !== 'system' && <span className="mr-[3px] inline-block align-[-1px]"><Ticks status={last.status} c={t.sub} blue={t.tick} s={15} /></span>}
@@ -119,8 +120,9 @@ export function ChatsTab() {
     .filter((r) => filter === 'all' || (filter === 'unread' ? unreadCount(r, L.me) > 0 || has(r.c.wa?.unreadBy, L.me) : filter === 'fav' ? has(r.c.wa?.favBy, L.me) : r.c.isGroup))
     .filter((r) => !q.trim() || chatName(r.c, L.me, L.people).toLowerCase().includes(q.trim().toLowerCase()) || r.msgs.some((m) => (m.text ?? '').toLowerCase().includes(q.trim().toLowerCase())))
     .sort((a, b) => Number(has(b.c.wa?.pinnedBy, L.me)) - Number(has(a.c.wa?.pinnedBy, L.me)))
+  const archivedUnread = archived.filter((r) => unreadCount(r, L.me) > 0).length
   const unreadTotal = rows.filter((r) => unreadCount(r, L.me) > 0).length
-  const chips: [typeof filter, string][] = [['all', 'All'], ['unread', unreadTotal ? `Unread ${unreadTotal}` : 'Unread'], ['fav', 'Favourites'], ['groups', 'Groups']]
+  const chips: [typeof filter, string][] = [['all', 'All'], ['unread', unreadTotal ? `Unread ${unreadTotal}` : 'Unread'], ['fav', 'Favorites'], ['groups', 'Groups']]
   const menu = () => L.sheet(undefined, [
     { label: 'Select chats', onClick: () => undefined },
     { label: 'Mark all as read', onClick: async () => { for (const r of rows) for (const m of r.msgs) if (m.senderId !== L.me && m.status !== 'read') await updateMessage(m.id, { status: 'read' }) } },
@@ -138,14 +140,18 @@ export function ChatsTab() {
         <div className="flex gap-[8px] overflow-x-auto px-[16px] pb-[8px]">
           {chips.map(([k, label]) => (
             <button key={k} type="button" onClick={() => setFilter(k)} className="h-[32px] shrink-0 rounded-full px-[14px] text-[15px] font-medium"
-              style={filter === k ? { background: t.chipOn, color: t.chipOnText } : { background: t.chip, color: t.sub }}>{label}</button>
+              style={filter === k ? { background: t.chipOn, color: t.chipOnText, boxShadow: `inset 0 0 0 1px ${t.dark ? '#1f7a52' : '#a8e6b8'}` } : { color: t.sub, boxShadow: `inset 0 0 0 1px ${t.line}` }}>{label}</button>
           ))}
-          <button type="button" aria-label="Add list" className="flex h-[32px] w-[38px] shrink-0 items-center justify-center rounded-full" style={{ background: t.chip }}><W.plus c={t.sub} s={18} /></button>
+          <button type="button" aria-label="Add list" className="flex h-[32px] w-[38px] shrink-0 items-center justify-center rounded-full" style={{ boxShadow: `inset 0 0 0 1px ${t.line}` }}><W.plus c={t.text} s={18} /></button>
         </div>
       </TabHeader>
       {archived.length > 0 && filter === 'all' && (
-        <button type="button" onClick={() => L.push({ k: 'archived' })} className="flex h-[48px] w-full items-center gap-[24px] px-[30px] text-left">
-          <W.archive c={t.sub} s={22} /><span className="flex-1 text-[17px] font-semibold">Archived</span><span className="text-[15px]" style={{ color: t.greenText }}>{archived.length}</span>
+        <button type="button" onClick={() => L.push({ k: 'archived' })} className="flex w-full items-center gap-[12px] pl-[16px] text-left">
+          <span className="flex w-[52px] justify-center"><W.archive c={t.sub} s={24} /></span>
+          <span className="flex h-[52px] flex-1 items-center border-b pr-[16px]" style={{ borderColor: t.line }}>
+            <span className="flex-1 text-[17px]" style={{ color: t.sub }}>Archived</span>
+            {archivedUnread > 0 && <span className="text-[15px] font-medium" style={{ color: t.greenText }}>{archivedUnread}</span>}
+          </span>
         </button>
       )}
       {shown.map((r) => <ChatRow key={r.c.id} r={r} onOpen={() => L.push({ k: 'chat', id: r.c.id })} />)}
@@ -171,8 +177,22 @@ export function Archived() {
         <span className="absolute left-[12px]"><GlassBtn label="Back" onClick={L.pop} size={44}><W.back c={L.t.text} s={22} /></GlassBtn></span>
         <span className="text-[17px] font-semibold">Archived</span>
       </div>
-      <p className="px-[30px] pb-[10px] text-center text-[13px]" style={{ color: L.t.sub }}>These chats stay archived when new messages are received.</p>
+      <p className="px-[30px] pb-[10px] text-center text-[13px]" style={{ color: L.t.sub }}>These chats are unarchived when new messages are received. <span style={{ color: L.t.greenText }}>Tap to change</span></p>
       {rows.map((r) => <ChatRow key={r.c.id} r={r} onOpen={() => L.push({ k: 'chat', id: r.c.id })} />)}
+    </div>
+  )
+}
+
+function StatusCard({ id }: { id: string }) {
+  const L = useLive()
+  const u = L.people.user(id)
+  const url = useAssetUrl(u.avatarAssetId)
+  const [bg] = avatarColors(id)
+  return (
+    <div className="relative h-[172px] w-[100px] shrink-0 overflow-hidden rounded-[16px]" style={{ background: url ? `center/cover url(${url})` : bg }}>
+      <div className="absolute inset-0 bg-gradient-to-b from-transparent from-50% to-black/45" />
+      <span className="absolute left-[7px] top-[7px] inline-flex rounded-full p-[2px]" style={{ background: L.t.green }}><span className="inline-flex rounded-full p-[1.5px]" style={{ background: '#fff' }}><WaAvatar id={id} assetId={u.avatarAssetId} size={34} /></span></span>
+      <div className="absolute inset-x-[8px] bottom-[8px] line-clamp-2 text-[14px] font-semibold leading-[17px] text-white drop-shadow">{u.name}</div>
     </div>
   )
 }
@@ -181,25 +201,48 @@ export function UpdatesTab() {
   const L = useLive()
   const { t } = L
   const me = L.people.user(L.me)
-  const others = L.people.chars.filter((c) => c.id !== L.me).map((c) => L.people.user(c.id))
+  const others = L.people.chars.filter((c) => c.id !== L.me)
   return (
     <>
-      <TabHeader title="Updates" left={<GlassBtn label="More"><W.dots c={t.text} s={20} /></GlassBtn>} right={<GlassBtn label="Camera"><W.camera c={t.text} s={21} /></GlassBtn>} />
-      <div className="px-[18px] pb-[10px] text-[21px] font-bold">Status</div>
-      <div className="flex gap-[12px] overflow-x-auto px-[16px] pb-[18px]">
-        <div className="relative h-[180px] w-[112px] shrink-0 overflow-hidden rounded-[16px] p-[10px]" style={{ background: t.dark ? '#1c1c1e' : '#f0f0f0' }}>
-          <span className="relative inline-block"><WaAvatar id={L.me} assetId={me.avatarAssetId} size={40} /><span className="absolute -bottom-[2px] -right-[2px] flex h-[18px] w-[18px] items-center justify-center rounded-full border-2" style={{ background: t.green, borderColor: t.dark ? '#1c1c1e' : '#f0f0f0' }}><W.plus c="#fff" s={11} w={3} /></span></span>
-          <div className="absolute bottom-[10px] left-[10px] text-[14px] font-semibold">Add status</div>
+      <TabHeader title="Updates" left={<GlassBtn label="More"><W.dots c={t.text} s={20} /></GlassBtn>} />
+      <div className="flex items-center justify-between px-[18px] pb-[12px] pt-[6px]">
+        <span className="text-[21px] font-bold">Status</span>
+        <span className="flex gap-[10px]"><span className="flex h-[32px] w-[32px] items-center justify-center rounded-full" style={{ background: t.field }}><W.camera c={t.text} s={18} /></span><span className="flex h-[32px] w-[32px] items-center justify-center rounded-full" style={{ background: t.field }}><W.pencil c={t.text} s={17} /></span></span>
+      </div>
+      <div className="flex gap-[8px] overflow-x-auto px-[16px] pb-[22px]">
+        <div className="relative flex h-[172px] w-[100px] shrink-0 flex-col items-center overflow-hidden rounded-[16px] pt-[28px]" style={{ background: t.dark ? '#1c1c1e' : '#f4f4f4', boxShadow: `inset 0 0 0 1px ${t.line}` }}>
+          <span className="relative"><WaAvatar id={L.me} assetId={me.avatarAssetId} size={52} /><span className="absolute -bottom-[2px] -right-[4px] flex h-[22px] w-[22px] items-center justify-center rounded-full border-2" style={{ background: t.green, borderColor: t.dark ? '#1c1c1e' : '#f4f4f4' }}><W.plus c="#fff" s={13} w={3} /></span></span>
+          <div className="absolute bottom-[12px] text-[14px] font-semibold">Add status</div>
         </div>
-        {others.map((u) => (
-          <div key={u.id} className="relative h-[180px] w-[112px] shrink-0 overflow-hidden rounded-[16px] p-[8px]" style={{ background: t.dark ? '#2c2c2e' : '#d9d9d9' }}>
-            <span className="inline-flex rounded-full p-[2px]" style={{ background: t.green }}><span className="inline-flex rounded-full p-[2px]" style={{ background: t.dark ? '#2c2c2e' : '#d9d9d9' }}><WaAvatar id={u.id} assetId={u.avatarAssetId} size={34} /></span></span>
-            <div className="absolute inset-x-[10px] bottom-[10px] truncate text-[14px] font-semibold text-white drop-shadow">{u.name}</div>
-          </div>
-        ))}
+        {others.map((c) => <StatusCard key={c.id} id={c.id} />)}
       </div>
       <div className="flex items-center justify-between px-[18px] pb-[4px]"><span className="text-[21px] font-bold">Channels</span><span className="text-[15px] font-medium" style={{ color: t.greenText }}>Explore</span></div>
       <p className="px-[18px] pb-[14px] text-[15px] leading-[20px]" style={{ color: t.sub }}>Stay updated on topics that matter to you. Find channels to follow below.</p>
+      <div className="h-[140px]" />
+    </>
+  )
+}
+
+/** Communities tab: groups this account is in, shown as communities. */
+export function CommunitiesTab() {
+  const L = useLive()
+  const { t } = L
+  const groups = useWaChats().filter((r) => r.c.isGroup)
+  return (
+    <>
+      <TabHeader title="Communities" left={<GlassBtn label="More"><W.dots c={t.text} s={20} /></GlassBtn>} right={<GlassBtn label="New group" onClick={() => L.push({ k: 'newgroup' })}><W.plus c={t.text} s={21} /></GlassBtn>} />
+      <button type="button" onClick={() => L.push({ k: 'newgroup' })} className="flex w-full items-center gap-[14px] px-[16px] py-[10px] text-left">
+        <span className="relative flex h-[52px] w-[52px] items-center justify-center rounded-[14px]" style={{ background: t.field }}><W.group c={t.sub} s={28} /><span className="absolute -bottom-[3px] -right-[3px] flex h-[22px] w-[22px] items-center justify-center rounded-full border-2" style={{ background: t.green, borderColor: t.bg }}><W.plus c="#fff" s={13} w={3} /></span></span>
+        <span className="text-[17px] font-semibold">New community</span>
+      </button>
+      <div className="mx-[16px] my-[8px] h-[8px] rounded-full" style={{ background: t.field }} />
+      {groups.map((r) => (
+        <button key={r.c.id} type="button" onClick={() => L.push({ k: 'chat', id: r.c.id })} className="flex w-full items-center gap-[14px] px-[16px] py-[8px] text-left">
+          <span className="overflow-hidden rounded-[14px]"><WaAvatar id={r.c.id} assetId={r.c.groupAvatarAssetId} size={52} group style={{ borderRadius: 14 }} /></span>
+          <span className="min-w-0 flex-1"><span className="block truncate text-[17px] font-semibold">{chatName(r.c, L.me, L.people)}</span><span className="block truncate text-[14px]" style={{ color: t.sub }}>{othersOf(r.c, L.me).length + 1} members</span></span>
+        </button>
+      ))}
+      {!groups.length && <p className="px-[40px] pt-[30px] text-center text-[15px]" style={{ color: t.sub }}>Stay connected with a community: groups you make show up here.</p>}
       <div className="h-[140px]" />
     </>
   )
@@ -261,15 +304,22 @@ export function YouTab({ onExit }: { onExit: () => void }) {
   const { t } = L
   const mode = useMode('whatsapp')
   const me = L.people.user(L.me)
+  const soon = () => undefined
   return (
     <div style={{ background: t.dark ? '#000' : '#f2f2f7', minHeight: '100%' }}>
-      <div className="flex flex-col items-center pb-[18px]" style={{ paddingTop: `calc(${SAFE_TOP} + 24px)` }}>
-        <button type="button" onClick={() => L.push({ k: 'profile' })}><WaAvatar id={L.me} assetId={me.avatarAssetId} size={96} /></button>
-        <div className="mt-[10px] text-[24px] font-bold">{me.name}</div>
-        <div className="text-[15px]" style={{ color: t.sub }}>{me.phone}</div>
-        <div className="mt-[2px] max-w-[80%] truncate text-[15px]" style={{ color: t.sub }}>{me.about}</div>
+      <div className="sticky top-0 z-10" style={{ paddingTop: SAFE_TOP }}>
+        <div className="relative flex h-[56px] items-center justify-between px-[16px]">
+          <GlassBtn label="Search"><W.search c={t.text} s={20} /></GlassBtn>
+          <span className="flex h-[38px] items-center gap-[18px] rounded-full px-[14px]" style={glass(t)}><W.qr c={t.text} s={20} /><button type="button" aria-label="Edit profile" onClick={() => L.push({ k: 'profile' })}><W.pencil c={t.text} s={20} /></button></span>
+        </div>
       </div>
-      <Group header="Accounts">
+      <div className="flex flex-col items-center pb-[20px] pt-[4px]">
+        <button type="button" onClick={() => L.push({ k: 'profile' })}><WaAvatar id={L.me} assetId={me.avatarAssetId} size={100} /></button>
+        <div className="mt-[10px] text-[26px] font-bold">{me.name}</div>
+        <div className="mt-[2px] max-w-[80%] truncate text-[15px]" style={{ color: t.sub }}>{me.about}</div>
+        <div className="text-[15px]" style={{ color: t.sub }}>{me.phone}</div>
+      </div>
+      <Group header="Accounts (switch to reply as them)">
         {L.people.chars.map((c) => {
           const u = L.people.user(c.id)
           return (
@@ -283,16 +333,20 @@ export function YouTab({ onExit }: { onExit: () => void }) {
         <Item icon={<W.plus c={t.greenText} s={22} />} label={<span style={{ color: t.greenText }}>Add account</span>} chevron={false} onClick={L.addAccount} />
       </Group>
       <Group>
-        <Item icon={<W.person c={t.text} s={21} />} label="Profile" onClick={() => L.push({ k: 'profile' })} />
-        <Item icon={<W.key c={t.text} s={21} />} label="Account" onClick={() => undefined} chevron={false} />
-        <Item icon={<W.lock c={t.text} s={21} />} label="Privacy" onClick={() => undefined} chevron={false} />
-        <Item icon={<W.chat c={t.text} s={21} />} label="Chats" onClick={() => undefined} chevron={false} />
-        <Item icon={<W.bell c={t.text} s={21} />} label="Notifications" onClick={() => undefined} chevron={false} />
+        <Item icon={<W.star c={t.text} s={22} />} label="Starred" onClick={soon} />
+        <Item icon={<W.media c={t.text} s={22} />} label="Linked devices" onClick={soon} />
       </Group>
       <Group>
-        <Item icon={<W.moon c={t.text} s={21} />} label="Appearance" detail={mode === 'dark' ? 'Dark' : 'Light'} onClick={() => setAppMode('whatsapp', mode === 'dark' ? 'light' : 'dark')} />
-        <Item icon={<W.exit c="#ff3b30" s={21} />} label="Exit WhatsApp" danger onClick={onExit} />
+        <Item icon={<W.key c={t.text} s={22} />} label="Account" onClick={soon} />
+        <Item icon={<W.lock c={t.text} s={22} />} label="Privacy" onClick={soon} />
+        <Item icon={<W.chat c={t.text} s={22} />} label="Chats" onClick={soon} />
+        <Item icon={<W.palette c={t.text} s={22} />} label="Appearance" detail={mode === 'dark' ? 'Dark' : 'Light'} onClick={() => setAppMode('whatsapp', mode === 'dark' ? 'light' : 'dark')} />
+        <Item icon={<W.bell c={t.text} s={22} />} label="Notifications" onClick={soon} />
+        <Item icon={<W.swap c={t.text} s={22} />} label="Storage and data" onClick={soon} />
       </Group>
+      <Group><Item icon={<W.heart c={t.text} s={22} />} label="Invite a friend" onClick={soon} /></Group>
+      <Group><Item icon={<W.info c={t.text} s={22} />} label="Help and feedback" onClick={soon} /></Group>
+      <Group><Item icon={<W.exit c="#ff3b30" s={22} />} label="Exit WhatsApp" danger onClick={onExit} /></Group>
       <div className="h-[130px]" />
     </div>
   )
@@ -306,7 +360,7 @@ export function TabBar({ tab, onTab, unread }: { tab: Tab | null; onTab: (t: Tab
   const items: [Tab, string, (on: boolean) => ReactNode][] = [
     ['updates', 'Updates', (on) => <W.updates c={on ? t.text : t.text} s={25} fill={on} />],
     ['calls', 'Calls', (on) => <W.calls c={t.text} s={24} fill={on} />],
-    ['contacts', 'Contacts', (on) => <W.contacts c={t.text} s={25} fill={on} />],
+    ['communities', 'Communities', (on) => <W.communities c={t.text} s={27} fill={on} />],
     ['chats', 'Chats', (on) => <W.chats c={t.text} s={25} fill={on} />],
     ['you', 'You', () => <WaAvatar id={L.me} assetId={me.avatarAssetId} size={26} />],
   ]
@@ -316,8 +370,8 @@ export function TabBar({ tab, onTab, unread }: { tab: Tab | null; onTab: (t: Tab
         {items.map(([k, label, icon]) => {
           const on = tab === k
           return (
-            <button key={k} type="button" onClick={() => onTab(k)} className="relative flex h-[54px] flex-1 flex-col items-center justify-center gap-[1px] rounded-full text-[10.5px] font-medium"
-              style={{ background: on ? (t.dark ? 'rgb(255 255 255 / 0.12)' : 'rgb(0 0 0 / 0.06)') : undefined, color: on ? t.text : t.sub }}>
+            <button key={k} type="button" onClick={() => onTab(k)} className="relative flex h-[54px] flex-1 flex-col items-center justify-center gap-[1px] rounded-full text-[11.5px] font-medium"
+              style={{ background: on ? (t.dark ? 'rgb(255 255 255 / 0.12)' : 'rgb(0 0 0 / 0.07)') : undefined, color: t.text }}>
               {icon(on)}{label}
               {k === 'chats' && unread > 0 && <span className="absolute right-[12%] top-[4px] flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-[5px] text-[11.5px] font-semibold text-white" style={{ background: t.green }}>{unread}</span>}
             </button>

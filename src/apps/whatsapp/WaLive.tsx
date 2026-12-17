@@ -14,7 +14,7 @@ import { DEVICES } from '../messages/PhoneScreen'
 import { LiveCtx, useLive, useWaPeople, chatName, type Live, type Route, type Tab } from './common'
 import { ChatRoom } from './ChatRoom'
 import { ChatInfo, ChatTheme, EditMessage, EditProfile, GroupName, MediaPage, NewChat, NewGroup, Starred } from './Pages'
-import { Archived, CallsTab, ChatsTab, ContactsTab, TabBar, totalUnread, UpdatesTab, useWaChats, YouTab } from './Tabs'
+import { Archived, CallsTab, ChatsTab, CommunitiesTab, TabBar, totalUnread, UpdatesTab, useWaChats, YouTab } from './Tabs'
 import { ChatShot, ShotCount } from './Shot'
 import { W } from './icons'
 import { waTheme } from './theme'
@@ -106,7 +106,7 @@ export default function WaLive() {
           {tab === 'chats' && <ChatsTab />}
           {tab === 'updates' && <UpdatesTab />}
           {tab === 'calls' && <CallsTab />}
-          {tab === 'contacts' && <ContactsTab onOpen={(id) => live.push({ k: 'chat', id })} />}
+          {tab === 'communities' && <CommunitiesTab />}
           {tab === 'you' && <YouTab onExit={exit} />}
         </div>
 
@@ -132,10 +132,12 @@ export default function WaLive() {
         {tabBar && <UnreadTabBar tab={tab} onTab={onTab} />}
 
         <div className="pointer-events-none absolute inset-0 z-50 flex flex-col items-center justify-center" style={{ background: t.bg, opacity: splash ? 1 : 0, transition: 'opacity .35s' }}>
-          <W.logo c={t.green} s={86} />
-          <div className="absolute bottom-[calc(env(safe-area-inset-bottom)+34px)] text-center leading-[18px]">
-            <div className="text-[13px]" style={{ color: t.sub }}>from</div>
-            <div className="text-[16px] font-semibold tracking-wide" style={{ color: t.text }}>two be told’</div>
+          <W.logo c={t.green} s={64} />
+          <div className="absolute bottom-[calc(env(safe-area-inset-bottom)+44px)] flex flex-col items-center">
+            <div className="text-[15px]" style={{ color: t.sub }}>from</div>
+            <div className="mt-[2px] flex items-center gap-[4px] text-[19px] font-semibold" style={{ color: t.green }}>
+              <svg width="26" height="16" viewBox="0 0 26 16" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><path d="M3 13C1.2 10 2 3 5 3c3.5 0 6.5 10 10 10 4.5 0 6.5-3 6.5-5.5S20 3 17.5 3C14 3 11 13 7 13c-2 0-3.2-1-4-2" /></svg>Meta
+            </div>
           </div>
         </div>
         {shot && (

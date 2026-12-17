@@ -19,7 +19,7 @@ export type Route =
   | { k: 'profile' } // edit my profile
   | { k: 'archived' }
 
-export type Tab = 'updates' | 'calls' | 'contacts' | 'chats' | 'you'
+export type Tab = 'updates' | 'calls' | 'communities' | 'chats' | 'you'
 
 export type WaUser = { id: string; name: string; avatarAssetId?: string; about: string; phone: string }
 export type WaPeople = { chars: Character[]; user: (id: string) => WaUser }
@@ -69,15 +69,20 @@ export function useWaPeople(projectId?: string): WaPeople | undefined {
   }
 }
 
-/** Round photo, or WhatsApp's gray silhouette when there is none. */
-export function WaAvatar({ id, assetId, size = 40, group, style }: { id?: string; assetId?: string; size?: number; group?: boolean; style?: CSSProperties }) {
+/** Pastel circle + colored silhouette for people without a photo (WhatsApp 2025). */
+const AV_COLORS: [string, string][] = [['#fde3d9', '#c8553d'], ['#d5e8fb', '#1f73c9'], ['#fff1d6', '#a86b2b'], ['#fcdbe7', '#d6336c'], ['#d9f2e6', '#1e8a57'], ['#ccebf5', '#127fa6'], ['#efdfd6', '#8a5a44']]
+export const avatarColors = (id = '') => AV_COLORS[[...id].reduce((a, c) => a + c.charCodeAt(0), 0) % AV_COLORS.length]
+
+export function WaAvatar({ id, assetId, size = 40, group, style, self }: { id?: string; assetId?: string; size?: number; group?: boolean; style?: CSSProperties; self?: boolean }) {
   const url = useAssetUrl(assetId)
+  const [bg, fg] = self ? ['#d9fdd3', '#1daa61'] : avatarColors(id)
+  const g = size * 0.46
   return (
-    <span className="relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full" data-id={id} style={{ width: size, height: size, background: url ? undefined : '#c7cdd1', ...style }}>
+    <span className="relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full" data-id={id} style={{ width: size, height: size, background: url ? undefined : bg, ...style }}>
       {url ? <img src={url} alt="" className="h-full w-full object-cover" draggable={false} style={{ maxWidth: 'none' }} />
         : group
-          ? <svg width={size * 0.62} height={size * 0.62} viewBox="0 0 24 24" fill="#fff"><circle cx="8.5" cy="8.5" r="3.4" /><path d="M2 19.5c.6-3.6 3.2-5.6 6.5-5.6S14.4 16 15 19.5z" /><circle cx="16.5" cy="9" r="2.8" /><path d="M16.5 13.6c3 0 5 1.7 5.5 5.2h-5.2c-.3-2-1.1-3.7-2.5-4.9.7-.2 1.4-.3 2.2-.3z" /></svg>
-          : <svg width={size * 0.8} height={size * 0.8} viewBox="0 0 24 24" fill="#fff" style={{ marginTop: size * 0.18 }}><circle cx="12" cy="8" r="4.6" /><path d="M2.5 23c.6-5.3 4.6-8.6 9.5-8.6s8.9 3.3 9.5 8.6z" /></svg>}
+          ? <svg width={g * 1.25} height={g * 1.25} viewBox="0 0 24 24" fill={fg}><circle cx="8.3" cy="8" r="3.6" /><path d="M1.5 19.5c.4-3.9 3.2-6.2 6.8-6.2s6.4 2.3 6.8 6.2z" /><circle cx="16.8" cy="8.6" r="3" /><path d="M16.8 13.6c3.2 0 5.3 2 5.7 5.9h-5.9c-.2-2.3-1.1-4.2-2.6-5.5.9-.3 1.8-.4 2.8-.4z" /></svg>
+          : <svg width={g} height={g} viewBox="0 0 24 24" fill={fg}><circle cx="12" cy="6.8" r="5.3" /><path d="M1.5 23.5c.6-6 4.9-9.8 10.5-9.8s9.9 3.8 10.5 9.8z" /></svg>}
     </span>
   )
 }
@@ -144,6 +149,11 @@ export function previewOf(m: Message | undefined, who = 'You') {
   if (!m) return ''
   if (m.kind === 'system') return (m.text ?? '').replace('{who}', who)
   if (m.kind === 'photo') return m.text ? `📷 ${m.text}` : '📷 Photo'
+  if (m.kind === 'voice') return `🎤 ${Math.floor((m.voiceDuration ?? 5) / 60)}:${String(Math.round((m.voiceDuration ?? 5) % 60)).padStart(2, '0')}`
+  if (m.kind === 'location') return `📍 ${m.text || 'Location'}`
+  if (m.kind === 'poll') return `📊 ${m.poll?.question ?? 'Poll'}`
+  if (m.kind === 'contact') return '👤 Contact'
+  if (m.kind === 'sticker') return '💟 Sticker'
   if (m.kind === 'typing') return 'typing…'
   if (m.kind === 'unsent') return '🚫 This message was deleted'
   return m.text ?? ''

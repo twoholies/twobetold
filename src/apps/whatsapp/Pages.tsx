@@ -21,7 +21,7 @@ export function Page({ title, right, children, left, bg }: { title: string; righ
       <div className="sticky top-0 z-10" style={{ paddingTop: SAFE_TOP }}>
         <div className="relative flex h-[56px] items-center justify-center px-[12px]">
           <span className="absolute left-[12px]">{left ?? <GlassBtn label="Back" onClick={L.pop} size={44}><W.back c={t.text} s={22} /></GlassBtn>}</span>
-          <span className="rounded-full px-[16px] py-[8px] text-[17px] font-semibold" style={glass(t)}>{title}</span>
+          {title && <span className="rounded-full px-[16px] py-[8px] text-[17px] font-semibold" style={glass(t)}>{title}</span>}
           {right && <span className="absolute right-[12px]">{right}</span>}
         </div>
       </div>
@@ -158,49 +158,89 @@ export function ChatInfo({ id }: { id: string }) {
     { label: chat.isGroup ? 'Member names' : '“tap here for contact info”', selected: chat.wa?.status === undefined, onClick: () => updateChat(id, { wa: { ...chat.wa, status: undefined } }) },
   ])
   const action = (icon: ReactNode, label: string, f?: () => void) => (
-    <button type="button" onClick={f} className="flex h-[64px] flex-1 flex-col items-center justify-center gap-[4px] rounded-[18px] text-[13px]" style={{ background: t.card }}>{icon}{label}</button>
+    <button type="button" onClick={f} className="flex flex-1 flex-col items-center gap-[7px] text-[14px]">
+      <span className="flex h-[58px] w-[58px] items-center justify-center rounded-full" style={{ background: t.card, boxShadow: '0 1px 4px rgb(0 0 0 / 0.06)' }}>{icon}</span>{label}
+    </button>
   )
-  return (
-    <Page title={chat.isGroup ? 'Group info' : 'Contact info'} right={<button type="button" onClick={edit} className="rounded-full px-[14px] py-[9px] text-[16px]" style={glass(t)}>Edit</button>}>
-      <div className="flex flex-col items-center px-[20px] pb-[18px] pt-[6px] text-center">
-        <WaAvatar id={others[0]} assetId={chat.isGroup ? chat.groupAvatarAssetId : u.avatarAssetId} size={110} group={chat.isGroup} />
-        <div className="mt-[12px] text-[26px] font-semibold leading-[30px]">{chatName(chat, L.me, L.people)}</div>
-        <div className="mt-[4px] text-[16px]" style={{ color: t.sub }}>{chat.isGroup ? `Group · ${others.length + 1} members` : u.phone}</div>
-        {!chat.isGroup && <div className="mt-[2px] text-[14px]" style={{ color: t.sub }}>{statusLine(chat, []) === 'tap here for contact info' ? '' : statusLine(chat, [])}</div>}
-      </div>
-      <div className="mx-[16px] mb-[18px] flex gap-[8px]">
-        {action(<W.phone c={t.greenText} s={22} />, 'Audio')}
-        {action(<W.video c={t.greenText} s={24} />, 'Video')}
-        {action(<W.search c={t.greenText} s={22} />, 'Search', L.pop)}
-        {action(<W.dots c={t.greenText} s={22} />, 'More', () => L.sheet(undefined, [{ label: 'Save chat as image', onClick: () => L.shot(id) }, { label: 'Edit', onClick: edit }]))}
-      </div>
-      {!chat.isGroup && <Group><div className="px-[16px] py-[12px]"><div className="text-[16.5px]">{u.about}</div><div className="mt-[2px] text-[13px]" style={{ color: t.sub }}>About</div></div></Group>}
+  const more = () => L.sheet(undefined, [
+    { label: chat.isGroup ? 'Edit name & picture' : 'Edit contact', onClick: edit },
+    { label: chat.isGroup ? 'Edit description' : 'Edit About', onClick: () => {
+      if (chat.isGroup) { const v = prompt('Group description', chat.wa?.status ?? ''); if (v !== null) updateChat(id, { wa: { ...chat.wa, desc: v.trim() || undefined } }) }
+      else { const c = L.people.chars.find((x) => x.id === others[0]); const v = prompt('About', u.about); if (c && v !== null) updateCharacter(c.id, { wa: { ...c.wa, about: v } }) }
+    } },
+    { label: 'Line under the name', onClick: editStatus },
+    { label: 'Export chat (save image)', onClick: () => L.shot(id) },
+  ])
+  const settingsRows = (
+    <>
       <Group>
         <Item icon={<W.media c={t.text} s={21} />} label="Media, links and docs" detail={media} onClick={() => L.push({ k: 'media', id })} />
-        <Item icon={<W.star c={t.text} s={21} />} label="Starred messages" detail={starred || 'None'} onClick={() => L.push({ k: 'starred', id })} />
+        <Item icon={<W.star c={t.text} s={21} />} label="Starred" detail={starred || 'None'} onClick={() => L.push({ k: 'starred', id })} />
       </Group>
       <Group>
-        <Item icon={<W.palette c={t.text} s={21} />} label="Chat theme & wallpaper" onClick={() => L.push({ k: 'theme', id })} />
         <Item icon={<W.bellOff c={t.text} s={21} />} label="Mute" detail={muted ? 'On' : 'Off'} onClick={() => updateChat(id, { wa: { ...chat.wa, mutedBy: toggleIn(chat.wa?.mutedBy, L.me) } })} />
+        <Item icon={<W.palette c={t.text} s={21} />} label="Chat theme" onClick={() => L.push({ k: 'theme', id })} />
         <Item icon={<W.lock c={t.text} s={21} />} label="Encryption" chevron={false} onClick={() => undefined} />
       </Group>
-      {chat.isGroup && (
-        <Group header={`${others.length + 1} members`}>
-          {[L.me, ...others].map((x) => (
-            <div key={x} className="flex h-[58px] items-center gap-[12px] px-[16px]" style={{ borderColor: t.line }}>
-              <WaAvatar id={x} assetId={L.people.user(x).avatarAssetId} size={40} />
-              <span className="min-w-0 flex-1"><span className="block truncate text-[16.5px]">{x === L.me ? 'You' : L.people.user(x).name}</span><span className="block truncate text-[13px]" style={{ color: t.sub }}>{L.people.user(x).about}</span></span>
-              {x === chat.povCharacterId && <span className="rounded-[6px] px-[6px] py-[2px] text-[12px]" style={{ background: t.chipOn, color: t.chipOnText }}>Admin</span>}
-            </div>
-          ))}
-        </Group>
-      )}
       <Group>
-        <Item icon={<W.download c={t.greenText} s={21} />} label={<span style={{ color: t.greenText }}>Export chat (save image)</span>} chevron={false} onClick={() => L.shot(id)} />
         <Item label="Clear chat" danger onClick={async () => { if (confirm('Clear every message in this chat?')) for (const m of msgs) await deleteMessage(m.id) }} />
-        <Item label={chat.isGroup ? 'Exit and delete group' : 'Delete chat'} danger onClick={async () => { if (confirm('Delete this chat?')) { L.pop(); L.pop(); await deleteChat(id) } }} />
+        <Item label={chat.isGroup ? 'Exit group' : 'Delete chat'} danger onClick={async () => { if (confirm('Delete this chat?')) { L.pop(); L.pop(); await deleteChat(id) } }} />
       </Group>
+    </>
+  )
+  const members = [L.me, ...others]
+  return (
+    <Page title="" right={<GlassBtn label="More" onClick={more} size={44}><W.dots c={t.text} s={20} /></GlassBtn>}>
+      <div className="flex flex-col items-center px-[20px] pb-[20px] text-center">
+        <WaAvatar id={chat.isGroup ? id : others[0]} assetId={chat.isGroup ? chat.groupAvatarAssetId : u.avatarAssetId} size={120} group={chat.isGroup} />
+        <div className="mt-[12px] text-[28px] font-bold leading-[32px]">{chatName(chat, L.me, L.people)}</div>
+        <div className="mt-[4px] text-[15px]" style={{ color: t.sub }}>{chat.isGroup ? `Group · ${members.length} members` : u.phone}</div>
+        {chat.isGroup
+          ? <button type="button" onClick={more} className="mt-[6px] text-[15px]" style={{ color: t.greenText }}>{chat.wa?.desc || 'Add group description'}</button>
+          : <div className="mt-[6px] max-w-[85%] text-[15px]" style={{ color: t.sub }}>{u.about}</div>}
+      </div>
+      <div className="mx-[16px] mb-[22px] flex">
+        {chat.isGroup
+          ? <>{action(<W.video c={t.text} s={25} />, 'Call')}{action(<W.updates c={t.text} s={25} />, 'Status')}{action(<W.download c={t.text} s={24} />, 'Export', () => L.shot(id))}{action(<W.search c={t.text} s={23} />, 'Search', L.pop)}</>
+          : <>{action(<W.phone c={t.text} s={23} />, 'Audio')}{action(<W.video c={t.text} s={25} />, 'Video')}{action(<W.download c={t.text} s={24} />, 'Export', () => L.shot(id))}{action(<W.search c={t.text} s={23} />, 'Search', L.pop)}</>}
+      </div>
+      {chat.isGroup ? <GroupTabs id={id} members={members} admin={chat.povCharacterId} settings={settingsRows} /> : settingsRows}
     </Page>
+  )
+}
+
+function GroupTabs({ id, members, admin, settings }: { id: string; members: string[]; admin: string; settings: ReactNode }) {
+  const L = useLive()
+  const { t } = L
+  const [tab, setTab] = useState<'members' | 'media' | 'settings'>('members')
+  return (
+    <>
+      <div className="mb-[16px] flex justify-center gap-[6px]">
+        {(['members', 'media', 'settings'] as const).map((k) => (
+          <button key={k} type="button" onClick={() => setTab(k)} className="h-[38px] rounded-full px-[18px] text-[16px] font-medium capitalize" style={tab === k ? { background: t.card, boxShadow: '0 1px 4px rgb(0 0 0 / 0.08)' } : { color: t.sub }}>{k}</button>
+        ))}
+      </div>
+      {tab === 'members' && (
+        <>
+          <div className="flex items-center justify-between px-[32px] pb-[8px] text-[17px] font-semibold" style={{ color: t.sub }}>{members.length} members<W.search c={t.sub} s={18} /></div>
+          <Group>
+            {members.map((x) => (
+              <div key={x} className="flex h-[62px] items-center gap-[12px] px-[16px]" style={{ borderColor: t.line }}>
+                <WaAvatar id={x} assetId={L.people.user(x).avatarAssetId} size={44} self={x === L.me && !L.people.user(x).avatarAssetId} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[17px]">{x === L.me ? 'You' : L.people.user(x).name}</span>
+                  <span className="block truncate text-[13.5px]" style={{ color: x === L.me ? t.greenText : t.sub, fontWeight: x === L.me ? 600 : 400 }}>{x === L.me ? 'Add member tag' : L.people.user(x).about}</span>
+                </span>
+                {x === admin && <span className="text-[15px]" style={{ color: t.sub }}>Admin</span>}
+                {x !== L.me && <W.chevron c={t.sub} s={15} />}
+              </div>
+            ))}
+          </Group>
+        </>
+      )}
+      {tab === 'media' && <MediaGrid id={id} />}
+      {tab === 'settings' && settings}
+    </>
   )
 }
 
@@ -255,6 +295,18 @@ export function ChatTheme({ id }: { id: string }) {
 function AssetThumb({ id }: { id: string }) {
   const a = useAsset(id)
   return a ? <img src={a.url} alt="" className="h-full w-full object-cover" /> : null
+}
+
+function MediaGrid({ id }: { id: string }) {
+  const L = useLive()
+  const msgs = useLiveQuery(() => chatMessages(id), [id]) ?? []
+  const all = msgs.flatMap((m) => (m.kind === 'photo' ? m.assetIds ?? [] : []))
+  return (
+    <>
+      <div className="grid grid-cols-3 gap-[2px] px-[2px]">{all.map((a) => <div key={a} className="aspect-square overflow-hidden"><AssetThumb id={a} /></div>)}</div>
+      {!all.length && <p className="px-[40px] pt-[30px] text-center text-[15px]" style={{ color: L.t.sub }}>Photos you share in this chat will appear here.</p>}
+    </>
+  )
 }
 
 export function MediaPage({ id }: { id: string }) {

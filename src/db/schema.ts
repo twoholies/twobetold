@@ -423,6 +423,7 @@ export type MessageKind =
   | 'text' | 'photo' | 'sticker' | 'voice' | 'link' | 'typing' | 'timestamp' | 'unsent'
   | 'file' | 'music' | 'location' | 'system'
   | 'video' | 'story' // Instagram DMs
+  | 'poll' | 'contact' // WhatsApp
 export interface Message {
   id: string
   chatId: string
@@ -448,9 +449,13 @@ export interface Message {
   statusTime?: string
   at?: number // when it was sent (X / WhatsApp)
   starred?: boolean // WhatsApp
+  forwarded?: boolean // WhatsApp: "Forwarded" label
+  poll?: { question: string; options: string[]; votes: number[]; multi?: boolean } // WhatsApp poll
+  contactId?: string // WhatsApp: a shared contact card (character id)
 }
 
 export interface WaChatPrefs {
+  desc?: string // group description
   status?: string // header line under the name: "online", "last seen today at 09:41", "typing…"
   theme?: 'default' | 'light' | 'dark'
   wallpaper?: string // 'doodle' (default), 'none', a #hex color, or an asset id

@@ -41,29 +41,30 @@ export function ChatShot({ id, last, onMeasure }: { id: string; last?: number; o
   const fit = shape === 'fit'
   return (
     <div className="relative overflow-hidden" style={{ width: w, height: h, ...wall, color: t.text, fontFamily: 'var(--font-sans)' }}>
-      <div ref={body} className={`${fit ? 'relative' : 'absolute inset-x-0 bottom-0'}`} style={{ paddingTop: 47 + 64, paddingBottom: 86 }}>
+      <div ref={body} className={`${fit ? 'relative' : 'absolute inset-x-0 bottom-0'}`} style={{ paddingTop: 47 + 66, paddingBottom: 84 }}>
         {(!last || last >= all.length) && <E2ENote t={t} />}
         <MessageList chat={chat} msgs={msgs} me={L.me} people={L.people} t={t} width={w} />
       </div>
       {/* header */}
-      <div className="absolute inset-x-0 top-0 z-10" style={{ paddingTop: 47, background: `linear-gradient(${t.dark ? 'rgb(0 0 0 / 0.6)' : 'rgb(255 255 255 / 0.6)'}, transparent)` }}>
-        <div className="flex h-[60px] items-center gap-[8px] px-[10px]">
-          <span className="flex h-[44px] w-[44px] items-center justify-center rounded-full" style={pane(t)}><W.back c={t.text} s={22} /></span>
-          <span className="flex h-[44px] min-w-0 flex-1 items-center gap-[9px] rounded-full pl-[4px] pr-[14px]" style={pane(t)}>
-            <WaAvatar id={others[0]} assetId={chat.isGroup ? chat.groupAvatarAssetId : other.avatarAssetId} size={36} group={chat.isGroup} />
-            <span className="min-w-0 leading-[18px]">
-              <span className="block truncate text-[16px] font-semibold">{chatName(chat, L.me, L.people)}</span>
-              <span className="block truncate text-[12.5px]" style={{ color: t.sub }}>{statusLine(chat, others.map((o) => L.people.user(o).name).concat('You'))}</span>
-            </span>
+      <div className="absolute inset-x-0 top-0 z-10" style={{ paddingTop: 47, background: t.dark ? 'rgb(11 16 20 / 0.9)' : 'rgb(246 245 243 / 0.92)' }}>
+        <div className="flex h-[60px] items-center gap-[10px] px-[12px] pb-[4px]">
+          <span className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full" style={pane(t)}><W.back c={t.text} s={22} /></span>
+          <WaAvatar id={others[0]} assetId={chat.isGroup ? chat.groupAvatarAssetId : other.avatarAssetId} size={40} group={chat.isGroup} />
+          <span className="min-w-0 flex-1 leading-[19px]">
+            <span className="block truncate text-[17px] font-semibold">{chatName(chat, L.me, L.people)}</span>
+            <span className="block truncate text-[13px]" style={{ color: t.sub }}>{statusLine(chat, others.map((o) => L.people.user(o).name).concat('You'))}</span>
           </span>
-          <span className="flex h-[44px] shrink-0 items-center gap-[18px] rounded-full px-[14px]" style={pane(t)}><W.video c={t.text} s={24} /><W.phone c={t.text} s={21} /></span>
+          {chat.isGroup
+            ? <span className="flex h-[44px] shrink-0 items-center gap-[2px] rounded-full px-[13px]" style={pane(t)}><W.video c={t.text} s={25} /><W.back c={t.text} s={12} w={2.4} /></span>
+            : <span className="flex h-[44px] shrink-0 items-center gap-[20px] rounded-full px-[16px]" style={pane(t)}><W.video c={t.text} s={25} /><W.phone c={t.text} s={21} /></span>}
         </div>
       </div>
       {/* composer */}
-      <div className="absolute inset-x-0 bottom-0 z-10 flex items-end gap-[8px] px-[10px] pb-[30px]">
-        <span className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full" style={pane(t)}><W.plus c={t.text} s={24} /></span>
-        <span className="flex h-[44px] flex-1 items-center rounded-full pl-[16px] pr-[10px] text-[16.5px]" style={{ ...pane(t), color: t.sub }}><span className="flex-1">Message</span><W.sticker c={t.sub} s={22} /></span>
-        <span className="flex h-[44px] shrink-0 items-center gap-[16px] rounded-full px-[12px]" style={pane(t)}><W.camera c={t.text} s={23} /><W.mic c={t.text} s={23} /></span>
+      <div className="absolute inset-x-0 bottom-0 z-10 flex items-end gap-[12px] px-[12px] pb-[30px] pt-[8px]" style={{ background: t.dark ? 'rgb(11 16 20 / 0.92)' : 'rgb(246 245 243 / 0.94)' }}>
+        <span className="flex h-[40px] w-[28px] shrink-0 items-center justify-center"><W.plus c={t.text} s={28} w={1.7} /></span>
+        <span className="flex h-[40px] flex-1 items-center justify-end rounded-full pr-[9px]" style={{ background: t.dark ? '#242626' : '#fff', boxShadow: `inset 0 0 0 1px ${t.dark ? 'rgb(255 255 255 / 0.08)' : 'rgb(0 0 0 / 0.09)'}` }}><W.sticker c={t.text} s={24} /></span>
+        <span className="flex h-[40px] items-center"><W.camera c={t.text} s={26} /></span>
+        <span className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full" style={{ background: t.green }}><W.mic c="#fff" s={22} w={2} /></span>
       </div>
       <div className="absolute inset-x-0 top-0 z-20"><StatusBar s={s} color={t.dark ? '#fff' : '#000'} /></div>
       <div className="absolute bottom-[8px] left-1/2 z-20 h-[5px] w-[139px] -translate-x-1/2 rounded-full" style={{ background: t.text }} />

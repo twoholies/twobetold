@@ -11,7 +11,7 @@ import { chatName, glass, GlassBtn, has, othersOf, previewOf, SAFE_TOP, toggleIn
 import { chatTheme, E2ENote, MessageList, useWallpaper } from './Bubbles'
 import { W } from './icons'
 
-const EMOJIS = ['❤️', '👍', '😂', '😮', '😢', '🙏']
+const EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🙏', '🔥']
 
 /** Header line under the name. */
 export function statusLine(chat: { isGroup: boolean; wa?: { status?: string } }, names: string[]) {
@@ -40,7 +40,7 @@ function MessageMenu({ m, mine, onClose, onReply, onEdit, onSender }: { m: Messa
     db.chats.where({ projectId: L.projectId }).filter((c) => c.app === 'whatsapp' && c.id !== m.chatId && (c.povCharacterId === L.me || c.participantIds.includes(L.me))).toArray().then((list) =>
       L.sheet('Forward to…', list.map((c) => ({
         label: chatName(c, L.me, L.people),
-        onClick: () => addMessage(c.id, { kind: m.kind, text: m.text, assetIds: m.assetIds, senderId: L.me, at: Date.now() }),
+        onClick: () => addMessage(c.id, { kind: m.kind, text: m.text, assetIds: m.assetIds, poll: m.poll, contactId: m.contactId, voiceDuration: m.voiceDuration, senderId: L.me, at: Date.now(), forwarded: true }),
       }))))
   }
   const items: [string, (p: { c: string; s: number }) => React.ReactNode, () => void, boolean?][] = [
@@ -52,23 +52,22 @@ function MessageMenu({ m, mine, onClose, onReply, onEdit, onSender }: { m: Messa
     ['Change sender', W.swap, () => { onClose(); onSender() }],
     ['Delete', W.trash, () => { onClose(); if (confirm('Delete this message?')) deleteMessage(m.id) }, true],
   ]
-  const card = { ...glass(t), background: t.dark ? 'rgb(40 40 42 / 0.86)' : 'rgb(255 255 255 / 0.86)' }
+  const card = { ...glass(t), background: t.dark ? 'rgb(40 40 42 / 0.88)' : 'rgb(250 250 250 / 0.9)' }
   return (
     <div className="absolute inset-0 z-40 flex flex-col justify-center px-[14px]" style={{ background: t.dark ? 'rgb(0 0 0 / 0.45)' : 'rgb(0 0 0 / 0.18)', backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)' }} onClick={onClose}>
-      <div className={`flex flex-col ${mine ? 'items-end' : 'items-start'}`} onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center gap-[2px] rounded-full px-[8px] py-[6px]" style={card}>
+      <div className={`pointer-events-none flex flex-col ${mine ? 'items-end' : 'items-start'} [&>*]:pointer-events-auto`}>
+        <div className="flex items-center gap-[1px] rounded-full px-[8px] py-[6px]" style={card} onClick={(e) => e.stopPropagation()}>
           {EMOJIS.map((e) => (
-            <button key={e} type="button" onClick={() => react(e)} className="flex h-[42px] w-[42px] items-center justify-center rounded-full text-[27px]"
+            <button key={e} type="button" onClick={() => react(e)} className="flex h-[40px] w-[40px] items-center justify-center rounded-full text-[26px]"
               style={{ background: m.reactions.some((r) => r.characterId === L.me && r.emoji === e) ? (t.dark ? '#3a3a3c' : '#e9e9eb') : undefined }}>{e}</button>
           ))}
           <button type="button" aria-label="More emoji" onClick={() => { const v = ask('Any emoji'); if (v) react(v) }} className="ml-[2px] flex h-[36px] w-[36px] items-center justify-center rounded-full" style={{ background: t.dark ? '#3a3a3c' : '#eeeef0' }}><W.plus c={t.sub} s={20} /></button>
         </div>
         <div className="my-[10px] max-w-[80%] whitespace-pre-wrap rounded-[18px] px-[11px] py-[7px] text-[16.5px] leading-[21px]" style={{ background: mine ? t.outBg : t.inBg, color: t.text }}>{previewOf(m) || ' '}</div>
-        <div className="w-[250px] overflow-hidden rounded-[18px]" style={card}>
-          {items.map(([label, Ic, f, danger], i) => (
-            <button key={label} type="button" onClick={f} className="flex h-[44px] w-full items-center justify-between px-[16px] text-[16.5px]"
-              style={{ color: danger ? '#ff3b30' : t.text, borderTop: i ? `0.5px solid ${t.line}` : undefined }}>
-              {label}<Ic c={danger ? '#ff3b30' : t.text} s={20} />
+        <div className="w-[240px] overflow-hidden rounded-[26px] py-[8px]" style={card} onClick={(e) => e.stopPropagation()}>
+          {items.map(([label, Ic, f, danger]) => (
+            <button key={label} type="button" onClick={f} className="flex h-[44px] w-full items-center gap-[14px] px-[22px] text-[17px]" style={{ color: danger ? '#e5332a' : t.text }}>
+              <Ic c={danger ? '#e5332a' : t.text} s={21} />{label}
             </button>
           ))}
         </div>
@@ -162,8 +161,28 @@ export function ChatRoom({ id, w }: { id: string; w: number }) {
     if (cur) await deleteMessage(cur.id)
     else await addMessage(id, { kind: 'typing', senderId: who, at: Date.now() })
   }
+  const post = (msg: Partial<Message>) => addMessage(id, { kind: 'text', senderId: sender, at: Date.now(), ...msg } as Parameters<typeof addMessage>[1])
+  const voice = () => { const v = prompt('Voice note length (seconds)', '5'); const sec = Number(v); if (v !== null && sec > 0) post({ kind: 'voice', voiceDuration: sec }) }
+  const location = () => { const v = prompt('Place name (optional)', ''); if (v !== null) post({ kind: 'location', text: v.trim() || undefined }) }
+  const poll = () => {
+    const q = prompt('Poll question')?.trim()
+    if (!q) return
+    const opts = (prompt('Options, separated by commas', 'Yes, No') ?? '').split(',').map((x) => x.trim()).filter(Boolean)
+    if (opts.length < 2) return
+    post({ kind: 'poll', poll: { question: q, options: opts, votes: opts.map(() => 0), multi: confirm('Allow more than one answer?') } })
+  }
+  const contact = () => L.sheet('Share contact', L.people.chars.map((c) => ({ label: L.people.user(c.id).name, onClick: () => post({ kind: 'contact', contactId: c.id }) })))
+  async function sticker() {
+    const files = await pickFiles('image/*')
+    if (files[0]) post({ kind: 'sticker', assetIds: [await saveImage(files[0], undefined, 512)] })
+  }
   const plus = () => L.sheet(undefined, [
     { label: 'Photos', onClick: photos },
+    { label: 'Location', onClick: location },
+    { label: 'Contact', onClick: contact },
+    { label: 'Poll', onClick: poll },
+    { label: 'Voice note', onClick: voice },
+    { label: 'Sticker (from a photo)', onClick: sticker },
     ...others.map((o) => ({ label: as === o ? `Stop sending as ${L.people.user(o).name}` : `Send as ${L.people.user(o).name}`, onClick: () => setAs(as === o ? null : o) })),
     ...others.slice(0, chat.isGroup ? 3 : 1).map((o) => ({ label: msgs.some((m) => m.kind === 'typing' && m.senderId === o) ? `Hide “typing…” (${L.people.user(o).name})` : `Show “typing…” (${L.people.user(o).name})`, onClick: () => typing(o) })),
     { label: 'Dialogue from Story…', onClick: () => setDialogue(true) },
@@ -187,22 +206,20 @@ export function ChatRoom({ id, w }: { id: string; w: number }) {
       </div>
 
       {/* header */}
-      <div className="absolute inset-x-0 top-0 z-10" style={{ paddingTop: SAFE_TOP, background: `linear-gradient(${t.dark ? 'rgb(0 0 0 / 0.55)' : 'rgb(255 255 255 / 0.55)'}, transparent)` }}>
+      <div className="absolute inset-x-0 top-0 z-10" style={{ paddingTop: SAFE_TOP, background: t.dark ? 'rgb(11 16 20 / 0.55)' : 'rgb(246 245 243 / 0.6)', backdropFilter: 'blur(14px) saturate(160%)', WebkitBackdropFilter: 'blur(14px) saturate(160%)', maskImage: 'linear-gradient(#000 80%, transparent)', WebkitMaskImage: 'linear-gradient(#000 80%, transparent)' }}>
         {search === null ? (
-          <div className="flex h-[56px] items-center gap-[8px] px-[10px]">
-            <GlassBtn label="Back" onClick={L.pop} size={44} style={{ width: unreadElsewhere ? 'auto' : 44, padding: unreadElsewhere ? '0 12px 0 8px' : 0, gap: 2 }}>
+          <div className="flex h-[60px] items-center gap-[10px] px-[12px] pb-[4px]">
+            <GlassBtn label="Back" onClick={L.pop} size={44} style={{ width: unreadElsewhere ? 'auto' : 44, padding: unreadElsewhere ? '0 12px 0 9px' : 0, gap: 2 }}>
               <W.back c={iconC} s={22} />{unreadElsewhere > 0 && <span className="text-[16px] font-medium">{unreadElsewhere}</span>}
             </GlassBtn>
-            <button type="button" onClick={() => setShortcuts(!shortcuts)} className="flex h-[44px] min-w-0 flex-1 items-center gap-[9px] rounded-full pl-[4px] pr-[14px] text-left" style={glass(t)}>
-              <span onClick={(e) => { e.stopPropagation(); L.push({ k: 'info', id }) }}><WaAvatar id={others[0]} assetId={chat.isGroup ? chat.groupAvatarAssetId : other.avatarAssetId} size={36} group={chat.isGroup} /></span>
-              <span className="min-w-0 leading-[18px]">
-                <span className="block truncate text-[16px] font-semibold">{title}</span>
-                <span className="block truncate text-[12.5px]" style={{ color: t.sub }}>{statusLine(chat, others.map((o) => L.people.user(o).name).concat('You'))}</span>
-              </span>
+            <button type="button" aria-label={chat.isGroup ? 'Group info' : 'Contact info'} className="shrink-0" onClick={() => L.push({ k: 'info', id })}><WaAvatar id={others[0]} assetId={chat.isGroup ? chat.groupAvatarAssetId : other.avatarAssetId} size={40} group={chat.isGroup} /></button>
+            <button type="button" onClick={() => setShortcuts(!shortcuts)} className="min-w-0 flex-1 text-left leading-[19px]">
+              <span className="block truncate text-[17px] font-semibold">{title}</span>
+              <span className="block truncate text-[13px]" style={{ color: t.sub }}>{statusLine(chat, others.map((o) => L.people.user(o).name).concat('You'))}</span>
             </button>
-            <span className="flex h-[44px] shrink-0 items-center gap-[18px] rounded-full px-[14px]" style={glass(t)}>
-              <W.video c={iconC} s={24} /><W.phone c={iconC} s={21} />
-            </span>
+            {chat.isGroup
+              ? <span className="flex h-[44px] shrink-0 items-center gap-[2px] rounded-full px-[13px]" style={glass(t)}><W.video c={iconC} s={25} /><span className="-rotate-90"><W.back c={iconC} s={12} w={2.4} /></span></span>
+              : <span className="flex h-[44px] shrink-0 items-center gap-[20px] rounded-full px-[16px]" style={glass(t)}><W.video c={iconC} s={25} /><W.phone c={iconC} s={21} /></span>}
           </div>
         ) : (
           <div className="flex h-[56px] items-center gap-[10px] px-[12px]">
@@ -218,7 +235,7 @@ export function ChatRoom({ id, w }: { id: string; w: number }) {
       {shortcuts && <Shortcuts id={id} onSearch={() => setSearch('')} onClose={() => setShortcuts(false)} />}
 
       {/* composer */}
-      <div className="absolute inset-x-0 bottom-0 z-10" style={{ paddingBottom: kb ? kb + 6 : 'max(env(safe-area-inset-bottom), 10px)', transition: 'padding .25s' }}>
+      <div className="absolute inset-x-0 bottom-0 z-10" style={{ paddingBottom: kb ? kb + 6 : 'max(env(safe-area-inset-bottom), 10px)', transition: 'padding .25s', background: t.dark ? 'rgb(11 16 20 / 0.85)' : 'rgb(246 245 243 / 0.88)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)' }}>
         {as && (
           <div className="mx-[12px] mb-[6px] flex items-center justify-between rounded-full px-[14px] py-[5px] text-[13px]" style={glass(t)}>
             <span>Sending as <b className="font-semibold">{L.people.user(as).name}</b></span>
@@ -235,22 +252,22 @@ export function ChatRoom({ id, w }: { id: string; w: number }) {
             <button type="button" aria-label="Cancel reply" onClick={() => setReplyTo(null)} className="px-[6px]"><W.close c={t.sub} s={16} /></button>
           </div>
         )}
-        <div className="flex items-end gap-[8px] px-[10px]">
-          <GlassBtn label="Attach" onClick={plus} size={44}><W.plus c={iconC} s={24} /></GlassBtn>
-          <div className="flex min-h-[44px] flex-1 items-center rounded-[22px] pl-[16px] pr-[10px]" style={glass(t)}>
-            <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="Message" rows={1}
-              className="block max-h-[120px] w-full resize-none bg-transparent py-[10px] text-[16.5px] leading-[22px] outline-none [field-sizing:content]" style={{ color: t.text, caretColor: t.green }} />
-            <W.sticker c={t.sub} s={22} />
+        <div className="flex items-end gap-[12px] px-[12px] pb-[2px] pt-[6px]">
+          <button type="button" aria-label="Attach" onClick={plus} className="flex h-[40px] w-[28px] shrink-0 items-center justify-center"><W.plus c={iconC} s={28} w={1.7} /></button>
+          <div className="flex min-h-[40px] flex-1 items-center rounded-[20px] pl-[14px] pr-[9px]" style={{ background: t.dark ? '#242626' : '#ffffff', boxShadow: `inset 0 0 0 1px ${t.dark ? 'rgb(255 255 255 / 0.08)' : 'rgb(0 0 0 / 0.09)'}` }}>
+            <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="" rows={1}
+              className="block max-h-[120px] w-full resize-none bg-transparent py-[8px] text-[16.5px] leading-[22px] outline-none [field-sizing:content]" style={{ color: t.text, caretColor: t.green }} />
+            <button type="button" aria-label="Sticker" onClick={sticker}><W.sticker c={iconC} s={24} /></button>
           </div>
           {text.trim() ? (
-            <button type="button" aria-label="Send" onClick={() => send()} className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full" style={{ background: t.green }}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M4 20.5V14l9-2-9-2V3.5L21.5 12z" /></svg>
+            <button type="button" aria-label="Send" onClick={() => send()} className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full" style={{ background: t.green }}>
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="#fff"><path d="M4 20.5V14l9-2-9-2V3.5L21.5 12z" /></svg>
             </button>
           ) : (
-            <span className="flex h-[44px] shrink-0 items-center gap-[16px] rounded-full px-[12px]" style={glass(t)}>
-              <button type="button" aria-label="Camera" onClick={photos}><W.camera c={iconC} s={23} /></button>
-              <W.mic c={iconC} s={23} />
-            </span>
+            <>
+              <button type="button" aria-label="Camera" onClick={photos} className="flex h-[40px] items-center"><W.camera c={iconC} s={26} /></button>
+              <button type="button" aria-label="Voice note" onClick={voice} className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full" style={{ background: t.green }}><W.mic c="#fff" s={22} w={2} /></button>
+            </>
           )}
         </div>
       </div>
