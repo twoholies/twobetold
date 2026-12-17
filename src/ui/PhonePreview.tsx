@@ -18,21 +18,23 @@ const loadImage = (url: string) =>
     img.onerror = () => rej(new Error('decode'))
     img.src = url
   })
-const frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 30)))
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 /** Draw an SVG snapshot onto a canvas and read it back as PNG; the canvas is released right away (iOS memory limit). */
 async function svgToPng(svgUrl: string, w: number, h: number, ratio: number) {
-  const img = await loadImage(svgUrl)
   const canvas = document.createElement('canvas')
   canvas.width = Math.round(w * ratio)
   canvas.height = Math.round(h * ratio)
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('The browser has no memory left for the image. Close other tabs and try again.')
-  // Safari paints photos inside an SVG only from the second draw on
-  ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
-  await frame()
-  ctx.clearRect(0, 0, canvas.width, canvas.height)
-  ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+  // Safari leaves the photos inside an SVG blank until the SVG has been loaded once before, so it is loaded and drawn twice
+  for (let pass = 0; pass < 2; pass++) {
+    const img = await loadImage(svgUrl)
+    await img.decode?.().catch(() => undefined)
+    await wait(pass ? 120 : 250)
+    ctx.clearRect(0, 0, canvas.width, canvas.height)
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+  }
   const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/png'))
   canvas.width = canvas.height = 0
   return blob
