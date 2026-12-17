@@ -5,6 +5,7 @@ import Loading from './screens/Loading'
 import Home from './screens/Home'
 import { APPS } from './apps/registry'
 import Placeholder from './apps/Placeholder'
+import UpdateBanner from './ui/UpdateBanner'
 
 // Each app is loaded the first time it is opened (and fetched in the background after START),
 // so the first screen comes up quickly.
@@ -51,6 +52,7 @@ export default function App() {
       {/* iOS draws the status bar in white over the app (black-translucent), so keep a dark band under it
           on every app page; the launcher keeps its wallpaper showing through */}
       {themed && <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-[70] h-[env(safe-area-inset-top)] bg-black" />}
+      <UpdateBanner />
       <Suspense fallback={<div className="h-full bg-[var(--ui-bg)]" />}>
       <div key={pathname} className={`h-full ${anim}`}>
       <Routes>
