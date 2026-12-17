@@ -7,11 +7,14 @@ import { storageInfo } from '../../lib/storage'
 import { describeLastBackup, REMIND_AFTER_DAYS, useBackupReminder } from '../../lib/backupReminder'
 import { Glyph, Page, Row, Section, Toast, Toggle } from '../../ui/ios'
 import { useBackupActions } from './useBackupActions'
+import { useCloud } from '../../lib/cloud'
 import { setGlobalMode, useMode } from '../../lib/appearance'
 import { Segmented } from '../../ui/sheets'
 import { clockText, dateText, set24h, setTimeMode, useDateTime } from '../../lib/datetime'
 
 const I = {
+  heart: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12h4l2-5 4 10 2-5h6" /></svg>,
+  cloud: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 18a4.5 4.5 0 0 1-.5-8.97A6 6 0 0 1 18 8.5a4.5 4.5 0 0 1-.5 9.5z" /></svg>,
   backup: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 15V3M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" /></svg>,
   restore: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" /></svg>,
   bell: <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1z" /></svg>,
@@ -22,6 +25,7 @@ const I = {
 export default function SettingsHome() {
   const { busy, toast, flash, backUp, restore } = useBackupActions()
   const reminder = useBackupReminder()
+  const cloud = useCloud()
   const mode = useMode()
   const fontCount = useLiveQuery(() => db.fonts.count(), [])
   const dt = useDateTime()
@@ -61,6 +65,15 @@ export default function SettingsHome() {
         <Row icon={<Glyph bg="#34c759">{I.restore}</Glyph>} label="Restore from Backup" tone="action" onClick={restore} disabled={busy} />
       </Section>
 
+      <Section footer={cloud.config ? `Backs up to GitHub (${cloud.config.repo}) a few seconds after each change, and restores on any device.` : 'Back up automatically to a private GitHub repository, and restore on any device.'}>
+        <Row
+          icon={<Glyph>{I.cloud}</Glyph>}
+          label="Cloud Backup"
+          detail={!cloud.config ? 'Off' : cloud.state.phase === 'error' ? 'Failed' : cloud.state.phase === 'conflict' ? 'Check' : cloud.state.phase === 'syncing' ? 'Backing up…' : cloud.config.auto ? 'On' : 'Manual'}
+          to="/settings/cloud"
+        />
+      </Section>
+
       <Section footer={`Shows a reminder on the Home screen when your last backup is more than ${REMIND_AFTER_DAYS} days old.`}>
         <Row
           icon={<Glyph bg="#ff3b30">{I.bell}</Glyph>}
@@ -97,6 +110,7 @@ export default function SettingsHome() {
             : 'Tip: add two be told\' to your Home Screen (Share → Add to Home Screen) so iOS is less likely to clear its data.'
         }
       >
+        <Row icon={<Glyph>{I.heart}</Glyph>} label="Data Health" to="/settings/health" />
         <Row label="Used" detail={info ? formatBytes(info.usage) : '…'} />
         <Row label="Protected Storage" detail={info ? (info.persisted ? 'On' : 'Off') : '…'} />
         <Row label="Stories" detail={counts?.projects ?? '…'} />

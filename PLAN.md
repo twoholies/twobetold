@@ -300,6 +300,11 @@ public/
 - [x] Hitung kata per chapter & story (dialog + narasi)
 - [x] Hubungkan chat (Messages, Instagram DM, TikTok DM) ke chapter: dari Blueprint chapter atau Chat Settings
 
+### Fase 4i — Cloud Backup & Data Health
+- [x] Cloud Backup ke repo GitHub privat (token fine-grained): otomatis ~15 detik setelah perubahan, hanya gambar baru yang di-upload, satu commit per backup
+- [x] Restore di device lain; peringatan bila cloud diubah device lain (tidak saling menimpa); backup kosong tidak menimpa cloud
+- [x] Data Health: ruang per cerita, gambar tak terpakai, gambar terlalu besar (kecilkan ke 1600 px), foto hilang, font berat, antrean Batch, proteksi storage, status backup
+
 ### Fase 6 — Polish
 - [x] Uji menyeluruh di iPhone (Safari & mode Home Screen), safe area, keyboard
 - [x] Light/dark, animasi transisi ala iOS (buka app: zoom, halaman baru: geser dari kanan, kembali: dari kiri), pengingat backup

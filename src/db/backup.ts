@@ -9,7 +9,7 @@ import { loadUserFonts } from '../lib/fonts'
 const FORMAT = 1
 const EXT: Record<string, string> = { 'image/webp': 'webp', 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif' }
 
-type Manifest = {
+export type Manifest = {
   app: 'twobetold'
   format: number
   exportedAt: number
@@ -20,25 +20,27 @@ type Manifest = {
   fonts?: (Omit<UserFont, 'blob'> & { file: string })[]
 }
 
-export async function exportBackup(): Promise<{ blob: Blob; filename: string }> {
-  const zip = await newZip()
+export const assetPath = (a: Pick<Asset, 'id' | 'mime'>) => `assets/${a.id}.${EXT[a.mime] ?? 'bin'}`
+export const fontPath = (f: Pick<UserFont, 'id' | 'name'>) => `fonts/${f.id}.${f.name.split('.').pop()?.toLowerCase() || 'otf'}`
+
+/** Everything in the app: the manifest (data.json) and the files it points to. */
+export async function collectBackup() {
   const tables: Record<string, unknown[]> = {}
   for (const name of DATA_TABLES) {
-    // lastBackupAt is about this device, not the data
     const rows = await db.table(name).toArray()
+    // lastBackupAt is about this device, not the data
     tables[name] = name === 'meta' ? rows.filter((r) => r.key !== 'lastBackupAt') : rows
   }
+  const files = new Map<string, Blob>()
   const assets = await db.assets.toArray()
   const assetFiles: Record<string, string> = {}
   for (const { blob, ...rest } of assets) {
-    const file = `assets/${rest.id}.${EXT[rest.mime] ?? 'bin'}`
-    assetFiles[rest.id] = file
-    zip.file(file, blob)
+    assetFiles[rest.id] = assetPath(rest)
+    files.set(assetFiles[rest.id], blob)
   }
-  const fonts = await db.fonts.toArray()
-  const fontMeta = fonts.map(({ blob, ...rest }) => {
-    const file = `fonts/${rest.id}.${rest.name.split('.').pop()?.toLowerCase() || 'otf'}`
-    zip.file(file, blob)
+  const fonts = (await db.fonts.toArray()).map(({ blob, ...rest }) => {
+    const file = fontPath(rest)
+    files.set(file, blob)
     return { ...rest, file }
   })
   const manifest: Manifest = {
@@ -48,8 +50,15 @@ export async function exportBackup(): Promise<{ blob: Blob; filename: string }> 
     tables,
     assets: assets.map(({ blob: _blob, ...rest }) => rest),
     assetFiles,
-    fonts: fontMeta,
+    fonts,
   }
+  return { manifest, files }
+}
+
+export async function exportBackup(): Promise<{ blob: Blob; filename: string }> {
+  const zip = await newZip()
+  const { manifest, files } = await collectBackup()
+  for (const [path, blob] of files) zip.file(path, blob)
   zip.file('data.json', JSON.stringify(manifest))
   const blob = await zip.generateAsync({ type: 'blob', mimeType: 'application/zip' })
   const d = new Date()
@@ -61,6 +70,12 @@ export async function markBackedUp() {
   await setMeta('lastBackupAt', Date.now())
 }
 
+export function checkManifest(manifest: Manifest) {
+  if (manifest?.app !== 'twobetold') throw new Error('This is not a two be told\' backup.')
+  if (manifest.format > FORMAT) throw new Error('This backup was made by a newer version of the app.')
+  return manifest
+}
+
 export async function readBackup(file: Blob) {
   let zip: JSZip
   try {
@@ -70,24 +85,20 @@ export async function readBackup(file: Blob) {
   }
   const raw = await zip.file('data.json')?.async('string')
   if (!raw) throw new Error('Backup is missing data.json.')
-  const manifest = JSON.parse(raw) as Manifest
-  if (manifest.app !== 'twobetold') throw new Error('This file is not a two be told\' backup.')
-  if (manifest.format > FORMAT) throw new Error('This backup was made by a newer version of the app.')
-  return { zip, manifest }
+  return { zip, manifest: checkManifest(JSON.parse(raw) as Manifest) }
 }
 
-/** Replaces ALL current data with the backup's contents. */
-export async function restoreBackup(file: Blob) {
-  const { zip, manifest } = await readBackup(file)
+/** Replaces ALL current data with a backup's contents; getFile reads one of its files. */
+export async function applyBackup(manifest: Manifest, getFile: (path: string) => Promise<Blob | undefined>) {
   const assets: Asset[] = []
   for (const meta of manifest.assets) {
     const path = manifest.assetFiles[meta.id]
-    const data = path ? await zip.file(path)?.async('blob') : undefined
+    const data = path ? await getFile(path) : undefined
     if (data) assets.push({ ...meta, blob: new Blob([data], { type: meta.mime }) })
   }
   const fonts: UserFont[] = []
   for (const { file: path, ...meta } of manifest.fonts ?? []) {
-    const data = await zip.file(path)?.async('blob')
+    const data = await getFile(path)
     if (data) fonts.push({ ...meta, blob: data })
   }
   // Restored data is, by definition, backed up as of the backup's date (or later).
@@ -107,6 +118,12 @@ export async function restoreBackup(file: Blob) {
   })
   await loadUserFonts()
   return { assets: assets.length, fonts: fonts.length, exportedAt: manifest.exportedAt }
+}
+
+/** Replaces ALL current data with the backup file's contents. */
+export async function restoreBackup(file: Blob) {
+  const { zip, manifest } = await readBackup(file)
+  return applyBackup(manifest, async (path) => zip.file(path)?.async('blob'))
 }
 
 export async function eraseAll() {
