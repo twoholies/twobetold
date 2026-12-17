@@ -41,16 +41,44 @@ async function svgToPng(svgUrl: string, w: number, h: number, ratio: number) {
 /** Characters XML does not allow (e.g. the vertical tab Google Docs puts in pasted text) make Safari refuse the whole snapshot. */
 const stripBadChars = (svgUrl: string) => svgUrl.replace(/%(0[0-8BCEF]|1[0-9A-F])/gi, '')
 
+const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACw='
+
+/**
+ * Photos that can't be seen in the picture (scrolled out of the screen, or outside one of the blur bands that
+ * redraw the chat) are swapped for a blank pixel while the snapshot is taken, keeping their size. Otherwise every
+ * copy of every photo of a long chat is packed into the snapshot, which then gets too big for Safari.
+ */
+function blankHiddenImages(root: HTMLElement) {
+  const undo: (() => void)[] = []
+  const rootBox = root.getBoundingClientRect()
+  for (const img of root.querySelectorAll('img')) {
+    const clip = img.parentElement?.closest('[data-clip]')
+    const box = clip && root.contains(clip) ? clip.getBoundingClientRect() : rootBox
+    const r = img.getBoundingClientRect()
+    if (r.bottom > box.top && r.top < box.bottom && r.right > box.left && r.left < box.right) continue
+    const { src } = img
+    const { width, height } = img.style
+    img.style.width = `${img.offsetWidth}px`
+    img.style.height = `${img.offsetHeight}px`
+    img.src = BLANK
+    undo.push(() => { img.src = src; img.style.width = width; img.style.height = height })
+  }
+  return () => undo.forEach((f) => f())
+}
+
 /** Render a phone screen to a PNG at the best quality the browser can draw. */
 export async function renderScreen(el: HTMLElement, w: number, h: number) {
-  const base = { width: w, height: h, style: { transform: 'none' }, cacheBust: false, imagePlaceholder: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=' }
+  const base = { width: w, height: h, style: { transform: 'none' }, cacheBust: false, imagePlaceholder: BLANK }
   const ratio = bestRatio(w, h)
   let lastSize = 0
   let lastErr: unknown
   // 1) as is  2) without embedded custom fonts (they can make the snapshot too big for Safari)  3) also at a smaller scale
   for (const [skipFonts, scale] of [[false, 1], [true, 1], [true, 0.6]] as const) {
     try {
-      const svg = stripBadChars(await toSvg(el, { ...base, skipFonts }))
+      const restore = blankHiddenImages(el)
+      let raw: string
+      try { raw = await toSvg(el, { ...base, skipFonts }) } finally { restore() }
+      const svg = stripBadChars(raw)
       lastSize = svg.length
       const blob = await svgToPng(svg, w, h, Math.max(1, ratio * scale))
       if (blob) return blob

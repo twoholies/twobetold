@@ -204,13 +204,13 @@ function BlurredColumn({ top, h, inner, children }: { top: number; h: number; in
   const sharpTop = TOP_BANDS[TOP_BANDS.length - 1][1]
   const sharpBottom = h - BOTTOM_BANDS[0][0]
   const band = (y0: number, y1: number, blur: number) => (
-    <div key={`${y0}-${blur}`} aria-hidden className="pointer-events-none absolute inset-x-0 overflow-hidden" style={{ top: y0, height: y1 - y0 }}>
+    <div key={`${y0}-${blur}`} aria-hidden data-clip className="pointer-events-none absolute inset-x-0 overflow-hidden" style={{ top: y0, height: y1 - y0 }}>
       <div className="absolute inset-x-0 px-[18px]" style={{ top: top - y0, filter: `blur(${blur}px)` }}>{children}</div>
     </div>
   )
   return (
     <>
-      <div className="absolute inset-x-0 overflow-hidden" style={{ top: sharpTop, height: sharpBottom - sharpTop }}>
+      <div data-clip className="absolute inset-x-0 overflow-hidden" style={{ top: sharpTop, height: sharpBottom - sharpTop }}>
         <div ref={inner} className="absolute inset-x-0 px-[18px]" style={{ top: top - sharpTop }}>{children}</div>
       </div>
       {TOP_BANDS.map(([a, b, blur]) => band(a, b, blur))}
