@@ -45,19 +45,39 @@ const stripBadChars = (svgUrl: string) => svgUrl.replace(/%(0[0-8BCEF]|1[0-9A-F]
 
 const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACw='
 
+const visibleIn = (el: Element, root: HTMLElement, rootBox: DOMRect) => {
+  const clip = el.parentElement?.closest('[data-clip]')
+  const box = clip && root.contains(clip) ? clip.getBoundingClientRect() : rootBox
+  const r = el.getBoundingClientRect()
+  return r.bottom > box.top && r.top < box.bottom && r.right > box.left && r.left < box.right
+}
+
 /**
- * Photos that can't be seen in the picture (scrolled out of the screen, or outside one of the blur bands that
- * redraw the chat) are swapped for a blank pixel while the snapshot is taken, keeping their size. Otherwise every
- * copy of every photo of a long chat is packed into the snapshot, which then gets too big for Safari.
+ * Leaves out of the snapshot what can't be seen in the picture (scrolled out of the screen, or outside one of
+ * the blur bands that redraw a chat), without moving anything:
+ * - list rows (data-row) out of sight are dropped; the list gets top padding for the ones dropped above
+ * - other photos out of sight are swapped for a blank pixel, at their size
+ * Otherwise every copy of a long chat, photos and all, is packed into the snapshot, which gets too big for Safari.
  */
-function blankHiddenImages(root: HTMLElement) {
+function prepareSnapshot(root: HTMLElement) {
   const undo: (() => void)[] = []
   const rootBox = root.getBoundingClientRect()
+  const lists = new Map<HTMLElement, HTMLElement[]>()
+  for (const r of root.querySelectorAll<HTMLElement>('[data-row]')) {
+    const list = r.parentElement!
+    lists.set(list, [...(lists.get(list) ?? []), r])
+  }
+  for (const [list, rows] of lists) {
+    const shown = rows.map((r) => visibleIn(r, root, rootBox))
+    const first = shown.indexOf(true)
+    const pad = first > 0 ? rows[first].offsetTop - rows[0].offsetTop : 0
+    rows.forEach((r, i) => { if (!shown[i]) r.setAttribute('data-snap-skip', '') })
+    const { paddingTop } = list.style
+    if (pad) list.style.paddingTop = `${(parseFloat(getComputedStyle(list).paddingTop) || 0) + pad}px`
+    undo.push(() => { list.style.paddingTop = paddingTop; rows.forEach((r) => r.removeAttribute('data-snap-skip')) })
+  }
   for (const img of root.querySelectorAll('img')) {
-    const clip = img.parentElement?.closest('[data-clip]')
-    const box = clip && root.contains(clip) ? clip.getBoundingClientRect() : rootBox
-    const r = img.getBoundingClientRect()
-    if (r.bottom > box.top && r.top < box.bottom && r.right > box.left && r.left < box.right) continue
+    if (img.closest('[data-snap-skip]') || visibleIn(img, root, rootBox)) continue
     const { src } = img
     const { width, height } = img.style
     img.style.width = `${img.offsetWidth}px`
@@ -67,6 +87,7 @@ function blankHiddenImages(root: HTMLElement) {
   }
   return () => undo.forEach((f) => f())
 }
+const notSkipped = (node: HTMLElement) => !(node instanceof Element && node.hasAttribute('data-snap-skip'))
 
 /** Render a phone screen to a PNG at the best quality the browser can draw. */
 export async function renderScreen(el: HTMLElement, w: number, h: number) {
@@ -88,9 +109,9 @@ async function drawScreen(el: HTMLElement, w: number, h: number) {
   // 1) as is  2) without embedded custom fonts (they can make the snapshot too big for Safari)  3) also at a smaller scale
   for (const [skipFonts, scale] of [[false, 1], [true, 1], [true, 0.6]] as const) {
     try {
-      const restore = blankHiddenImages(el)
+      const restore = prepareSnapshot(el)
       let raw: string
-      try { raw = await toSvg(el, { ...base, skipFonts }) } finally { restore() }
+      try { raw = await toSvg(el, { ...base, skipFonts, filter: notSkipped }) } finally { restore() }
       const svg = stripBadChars(raw)
       lastSize = svg.length
       const blob = await svgToPng(svg, w, h, Math.max(1, ratio * scale))

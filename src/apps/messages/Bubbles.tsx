@@ -108,7 +108,7 @@ const BUBBLE_KINDS = new Set<Message['kind']>(['text', 'photo', 'sticker', 'voic
 
 /** Renders the whole conversation (no scrolling container). */
 export function MessageList({ messages, ctx }: { messages: Message[]; ctx: BubbleCtx }) {
-  return <>{buildRows(messages, ctx).map(({ m, node }) => <div key={m.id}>{node}</div>)}</>
+  return <>{buildRows(messages, ctx).map(({ m, node }) => <div key={m.id} data-row>{node}</div>)}</>
 }
 
 function content(m: Message, mine: boolean, tail: boolean, ctx: BubbleCtx): ReactNode {
