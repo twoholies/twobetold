@@ -20,93 +20,30 @@ const loadImage = (url: string) =>
   })
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
-/** A spot of a photo in the picture (screen points) and the colour it should come out. */
-type Check = { x: number; y: number; rgb: [number, number, number] }
-const drawn = (ctx: CanvasRenderingContext2D, ratio: number, c: Check) => {
-  const px = ctx.getImageData(Math.round(c.x * ratio) - 1, Math.round(c.y * ratio) - 1, 3, 3).data
-  let r = 0, g = 0, b = 0, a = 0
-  for (let i = 0; i < px.length; i += 4) { r += px[i]; g += px[i + 1]; b += px[i + 2]; a += px[i + 3] }
-  const n = px.length / 4
-  return a / n > 200 && Math.abs(r / n - c.rgb[0]) < 60 && Math.abs(g / n - c.rgb[1]) < 60 && Math.abs(b / n - c.rgb[2]) < 60
-}
-
-/**
- * Draw an SVG snapshot onto a new canvas. Safari loads the photos inside an SVG late, and draws them blank until
- * then; so it is loaded and drawn at least twice, and again (waiting longer each time) until the photos show.
- */
-async function svgToCanvas(svgUrl: string, w: number, h: number, ratio: number, checks: Check[] = []) {
+/** Draw an SVG snapshot onto a canvas and read it back as PNG; the canvas is released right away (iOS memory limit). */
+async function svgToPng(svgUrl: string, w: number, h: number, ratio: number) {
   const canvas = document.createElement('canvas')
   canvas.width = Math.round(w * ratio)
   canvas.height = Math.round(h * ratio)
-  const ctx = canvas.getContext('2d', { willReadFrequently: checks.length > 0 })
+  const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('The browser has no memory left for the image. Close other tabs and try again.')
-  const waits = [250, 120, 400, 700, 1000, 1500, 2000, 2500]
-  for (let pass = 0; pass < waits.length; pass++) {
+  // Safari leaves the photos inside an SVG blank until the SVG has been loaded once before, so it is loaded and drawn twice
+  for (let pass = 0; pass < 2; pass++) {
     const img = await loadImage(svgUrl)
     await img.decode?.().catch(() => undefined)
-    await wait(waits[pass])
+    await wait(pass ? 120 : 250)
     ctx.clearRect(0, 0, canvas.width, canvas.height)
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
-    if (pass >= 1 && checks.filter((c) => drawn(ctx, ratio, c)).length * 2 >= checks.length) break
   }
-  return canvas
-}
-
-/** Read a canvas back as PNG and release it right away (iOS memory limit). */
-async function canvasToPng(canvas: HTMLCanvasElement) {
   const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/png'))
   canvas.width = canvas.height = 0
   return blob
 }
 
-async function svgToPng(svgUrl: string, w: number, h: number, ratio: number, checks: Check[]) {
-  return canvasToPng(await svgToCanvas(svgUrl, w, h, ratio, checks))
-}
-
-/**
- * Blur one horizontal band of a canvas (device pixels), by shrinking it in halves and growing it back:
- * works in every browser (Safari ignores CSS blur inside a snapshot and has no canvas filter on older iOS).
- */
-function blurBand(canvas: HTMLCanvasElement, y0: number, y1: number, radius: number) {
-  const ctx = canvas.getContext('2d')!
-  const m = Math.ceil(radius * 2)
-  const sy = Math.max(0, Math.floor(y0 - m))
-  const sh = Math.min(canvas.height, Math.ceil(y1 + m)) - sy
-  if (sh <= 0 || radius < 0.5) return
-  const steps = Math.max(1, Math.round(Math.log2(Math.max(2, radius))))
-  const layers: HTMLCanvasElement[] = []
-  let cur: CanvasImageSource = canvas, cw = canvas.width, ch = sh, cy = sy
-  for (let i = 0; i < steps; i++) {
-    const c = document.createElement('canvas')
-    c.width = Math.max(1, Math.round(cw / 2))
-    c.height = Math.max(1, Math.round(ch / 2))
-    const x = c.getContext('2d')!
-    x.imageSmoothingQuality = 'high'
-    x.drawImage(cur, 0, cy, cw, ch, 0, 0, c.width, c.height)
-    layers.push(c)
-    cur = c; cw = c.width; ch = c.height; cy = 0
-  }
-  for (let i = layers.length - 2; i >= 0; i--) {
-    const x = layers[i].getContext('2d')!
-    x.imageSmoothingQuality = 'high'
-    x.clearRect(0, 0, layers[i].width, layers[i].height)
-    x.drawImage(layers[i + 1], 0, 0, layers[i].width, layers[i].height)
-  }
-  ctx.save()
-  ctx.beginPath()
-  ctx.rect(0, y0, canvas.width, y1 - y0)
-  ctx.clip()
-  ctx.clearRect(0, y0, canvas.width, y1 - y0) // the layer may be see-through: the sharp pixels must not show under the blur
-  ctx.imageSmoothingQuality = 'high'
-  ctx.drawImage(layers[0], 0, sy, canvas.width, sh)
-  ctx.restore()
-  for (const c of layers) c.width = c.height = 0
-}
-
 /** Characters XML does not allow (e.g. the vertical tab Google Docs puts in pasted text) make Safari refuse the whole snapshot. */
 const stripBadChars = (svgUrl: string) => svgUrl.replace(/%(0[0-8BCEF]|1[0-9A-F])/gi, '')
 
-const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' // a see-through pixel (a broken one showed as "?" in Safari)
+const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACw='
 
 const visibleIn = (el: Element, root: HTMLElement, rootBox: DOMRect) => {
   const clip = el.parentElement?.closest('[data-clip]')
@@ -158,76 +95,13 @@ export async function renderScreen(el: HTMLElement, w: number, h: number) {
   try {
     await wait(60) // let screens draw their snapshot-only parts
     await Promise.all([...el.querySelectorAll('img')].map((i) => i.decode().catch(() => undefined)))
-    const { restore, checks } = await inlineImages(el)
-    try { return await drawScreen(el, w, h, checks) } finally { restore() }
+    return await drawScreen(el, w, h)
   } finally {
     setSnapping(false)
   }
 }
 
-const copies = new Map<string, { url: string; px: ImageData }>()
-/**
- * Each photo goes into the picture straight from the copy already shown on screen, at its full size, so nothing
- * has to be loaded again while drawing (Safari can fail to re-read a stored photo). Also returns a few spots of
- * each visible photo with their colours, to check that the photos really came out in the picture.
- */
-async function inlineImages(root: HTMLElement) {
-  const undo: (() => void)[] = []
-  const checks: Check[] = []
-  const rootBox = root.getBoundingClientRect()
-  const scale = rootBox.width / root.offsetWidth || 1 // the preview is scaled down on screen
-  await Promise.all([...root.querySelectorAll('img')].map(async (img) => {
-    const src = img.currentSrc || img.src
-    if (!src || !img.naturalWidth) return
-    let copy = copies.get(src)
-    if (!copy) {
-      const c = document.createElement('canvas')
-      c.width = img.naturalWidth
-      c.height = img.naturalHeight
-      const x = c.getContext('2d', { willReadFrequently: true })
-      if (!x) return
-      x.drawImage(img, 0, 0)
-      const cover = getComputedStyle(img).objectFit === 'cover'
-      try {
-        const url = src.startsWith('data:') ? src : cover ? c.toDataURL('image/jpeg', 0.95) : c.toDataURL('image/png') // "contain" ones may be stickers with see-through parts
-        copy = { url, px: x.getImageData(0, 0, c.width, c.height) }
-      } catch { return }
-      c.width = c.height = 0
-      if (copies.size > 60) copies.clear()
-      copies.set(src, copy)
-    }
-    // spots to check: inside the photo, inside the picture, not covered by anything
-    const box = img.getBoundingClientRect()
-    const fit = getComputedStyle(img).objectFit
-    const nw = img.naturalWidth, nh = img.naturalHeight
-    const k = fit === 'cover' ? Math.max(box.width / nw, box.height / nh) : fit === 'contain' ? Math.min(box.width / nw, box.height / nh) : 0
-    for (const [fx, fy] of [[0.5, 0.5], [0.3, 0.3], [0.7, 0.7], [0.3, 0.7], [0.7, 0.3]]) {
-      const sx = box.left + fx * box.width, sy = box.top + fy * box.height
-      if (sx < rootBox.left || sx > rootBox.right || sy < rootBox.top || sy > rootBox.bottom) continue
-      const hit = document.elementFromPoint(sx, sy)
-      if (hit !== img) continue
-      const ix = Math.floor(k ? (fx * box.width - (box.width - nw * k) / 2) / k : fx * nw)
-      const iy = Math.floor(k ? (fy * box.height - (box.height - nh * k) / 2) / k : fy * nh)
-      if (ix < 2 || iy < 2 || ix > nw - 3 || iy > nh - 3) continue
-      let r = 0, g = 0, b = 0, a = 0
-      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-        const i = ((iy + dy) * nw + ix + dx) * 4
-        r += copy.px.data[i]; g += copy.px.data[i + 1]; b += copy.px.data[i + 2]; a += copy.px.data[i + 3]
-      }
-      if (a / 9 < 250) continue // see-through part of a sticker
-      checks.push({ x: (sx - rootBox.left) / scale, y: (sy - rootBox.top) / scale, rgb: [r / 9, g / 9, b / 9] })
-    }
-    if (src.startsWith('data:')) return
-    const { srcset } = img
-    img.srcset = ''
-    img.src = copy.url
-    await img.decode().catch(() => undefined)
-    undo.push(() => { img.src = src; img.srcset = srcset })
-  }))
-  return { restore: () => undo.forEach((f) => f()), checks }
-}
-
-async function drawScreen(el: HTMLElement, w: number, h: number, checks: Check[]) {
+async function drawScreen(el: HTMLElement, w: number, h: number) {
   const base = { width: w, height: h, style: { transform: 'none' }, cacheBust: false, imagePlaceholder: BLANK }
   const ratio = bestRatio(w, h)
   let lastSize = 0
@@ -235,35 +109,12 @@ async function drawScreen(el: HTMLElement, w: number, h: number, checks: Check[]
   // 1) as is  2) without embedded custom fonts (they can make the snapshot too big for Safari)  3) also at a smaller scale
   for (const [skipFonts, scale] of [[false, 1], [true, 1], [true, 0.6]] as const) {
     try {
-      const r = Math.max(1, ratio * scale)
-      const snap = async (filter: (n: HTMLElement) => boolean, extra: object = {}) => {
-        const restore = prepareSnapshot(el)
-        try { return stripBadChars(await toSvg(el, { ...base, skipFonts, filter, ...extra })) } finally { restore() }
-      }
-      const bands = el.dataset.blurBands ? (JSON.parse(el.dataset.blurBands) as [number, number, number][]) : null
-      if (!bands) {
-        const svg = await snap(notSkipped)
-        lastSize = svg.length
-        const blob = await svgToPng(svg, w, h, r, checks)
-        if (blob) return blob
-        continue
-      }
-      // Layers: 1) the wallpaper  2) the chat, blurred in bands where it runs under the bars  3) the bars on top
-      const has = (n: HTMLElement, a: string) => n instanceof Element && n.hasAttribute(a)
-      const clear = { backgroundColor: 'transparent', style: { ...base.style, background: 'none', backgroundImage: 'none', backgroundColor: 'transparent' } }
-      const wall = await snap((n) => notSkipped(n) && !has(n, 'data-snap-over') && !has(n, 'data-snap-under'))
-      lastSize = wall.length
-      const canvas = await svgToCanvas(wall, w, h, r)
-      const ctx = canvas.getContext('2d')!
-      for (const [attr, blur] of [['data-snap-wall', true], ['data-snap-under', false]] as const) {
-        // pass 2 skips the wallpaper and the bars; pass 3 the wallpaper and the chat
-        const svg = await snap((n) => notSkipped(n) && !has(n, 'data-snap-wall') && !has(n, blur ? 'data-snap-over' : attr), clear)
-        const layer = await svgToCanvas(svg, w, h, r, blur ? checks.filter((c) => !bands.some(([y0, y1]) => c.y > y0 - 30 && c.y < y1)) : [])
-        if (blur) for (const [y0, y1, px] of bands) blurBand(layer, y0 * r, y1 * r, px * r)
-        ctx.drawImage(layer, 0, 0)
-        layer.width = layer.height = 0
-      }
-      const blob = await canvasToPng(canvas)
+      const restore = prepareSnapshot(el)
+      let raw: string
+      try { raw = await toSvg(el, { ...base, skipFonts, filter: notSkipped }) } finally { restore() }
+      const svg = stripBadChars(raw)
+      lastSize = svg.length
+      const blob = await svgToPng(svg, w, h, Math.max(1, ratio * scale))
       if (blob) return blob
     } catch (e) {
       lastErr = e
@@ -301,7 +152,7 @@ export function useFitScale(w: number, h: number, pad = 24) {
 }
 
 /** Full-screen preview of a phone screen: shape (4:5 / Screen / 1:1), Save Image and Add to Batch. */
-export function PhonePreview({ w, h: screenH, filename, onClose, children, footer, fitH }: { w: number; h: number; filename: string; onClose: () => void; children: ReactNode; footer?: ReactNode | ((shape: Shape) => ReactNode); fitH?: number }) {
+export function PhonePreview({ w, h: screenH, filename, onClose, children, footer, fitH }: { w: number; h: number; filename: string; onClose: () => void; children: ReactNode; footer?: ReactNode; fitH?: number }) {
   const phone = useRef<HTMLDivElement>(null)
   const [picked, setShapeState] = useState<Shape>(savedShape)
   const setShape = (s: Shape) => { setShapeState(s); saveShape(s) }
@@ -363,7 +214,7 @@ export function PhonePreview({ w, h: screenH, filename, onClose, children, foote
         {toast && <div className="pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 rounded-full bg-[rgb(0_0_0/0.75)] px-4 py-2 text-[14px] font-medium text-white">{toast}</div>}
       </div>
       <div className="space-y-2.5 px-5 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-2" onClick={(e) => e.stopPropagation()}>
-        {typeof footer === 'function' ? footer(shape) : footer}
+        {footer}
         <div className="flex items-center gap-2">
           <div className="flex flex-1 rounded-full bg-[rgb(255_255_255/0.1)] p-1" role="radiogroup" aria-label="Image size">
             {shapes.map((o) => (

@@ -14,7 +14,7 @@ const listeners = new Set<() => void>()
 let version = 0
 const emit = () => { version++; listeners.forEach((l) => l()) }
 
-export const THEMED_APPS = ['messages', 'instagram', 'tiktok', 'bereal', 'lockscreen', 'facetime', 'x', 'whatsapp', 'drafting'] as const
+export const THEMED_APPS = ['messages', 'instagram', 'tiktok', 'bereal', 'lockscreen', 'facetime', 'x', 'drafting'] as const
 
 export const globalMode = (): Mode => (localStorage.getItem(KEY) === 'dark' ? 'dark' : 'light')
 export const appOverride = (app: string): Mode | undefined => {
@@ -50,7 +50,6 @@ async function setScreens(app: string | null, dark: boolean) {
       await db.ttInboxes.toCollection().modify(flip)
     }
     if (all || app === 'x') await db.xScreens.toCollection().modify(flip)
-    if (all || app === 'whatsapp') await db.chats.filter((c) => c.app === 'whatsapp').modify(flip)
   })
 }
 

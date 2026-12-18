@@ -285,16 +285,6 @@ public/
 - [x] Tampilan Reply + Keyboard: notifikasi putih, kolom Message (bisa diisi teks), keyboard iOS
 - [x] Pop-up Banner: notifikasi muncul di atas room chat (iMessage/Instagram/TikTok langsung dari data app) atau screenshot apa pun (ukuran bebas), gaya Light/Dark, posisi bisa digeser
 
-### Fase 4h — WhatsApp (live app)
-- [x] Langsung masuk app: splash, tab Updates / Calls / Contacts / Chats / You (tab bar kaca mengambang)
-- [x] Chats: filter All / Unread / Favourites / Groups, Archived, pin / mute / tandai belum dibaca (tekan lama)
-- [x] Chat room: wallpaper doodle, bubble + centang, reply, reaksi, typing, kirim sebagai karakter lain, foto, dialog dari story
-- [x] Header: pintasan Search / Contact info / Media / Theme / Mute; Contact & Group info; Chat theme & wallpaper
-- [x] Edit pesan (teks, pengirim, jam, tanggal, centang), duplikat, hapus; buat grup; ganti / tambah akun
-- [x] Save image chat (4:5 / Screen / 1:1 / Fit, jumlah pesan)
-- [x] Dihidupkan lagi & disamakan dengan screenshot asli (iOS, dark): bubble + ekor, doodle rapat, header & kolom ketik kaca, bubble Voice/Video call (+ missed), garis "N unread message", quote biru "You", jam ikut bahasa HP (07.03)
-- [x] Wallpaper chat otomatis ikut Chat wallpaper di Character info akun yang dipakai (kecuali chat punya tema sendiri)
-
 ### Fase 4g — Light / Dark Mode
 - [x] Settings → Appearance Light/Dark: berlaku ke semua app (halaman editor + semua layar: chat, post, profil, inbox)
 - [x] Tiap app punya tombol bulan/matahari sendiri di halaman pertamanya (editor + layar app itu)
