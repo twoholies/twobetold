@@ -242,11 +242,13 @@ export function ChatRoom({ id, w }: { id: string; w: number }) {
   return (
     <div className="absolute inset-0 overflow-hidden" style={{ ...wall, color: t.text }}>
       {/* messages */}
-      <div ref={scroller} className="absolute inset-0 overflow-y-auto overscroll-contain" style={{ paddingTop: `calc(${SAFE_TOP} + 72px)`, paddingBottom: bottomSpace }}>
+      <div ref={scroller} className="absolute inset-0 overflow-y-auto overscroll-contain" style={{ paddingTop: `calc(${SAFE_TOP} + 72px)` }}>
+        {/* the space under the last message is inside this box, so the sticky blur can reach the bottom of the screen (Safari keeps it inside) */}
         <div style={{ filter: 'opacity(1)' }}>
           <E2ENote t={t} />
           <MessageList chat={chat} msgs={msgs} me={L.me} people={L.people} t={t} width={w} query={search ?? undefined} hold={hold} onQuote={jump} />
-          <BubbleBlur height={bottomSpace + 24} bottom={-bottomSpace} />
+          <div aria-hidden style={{ height: bottomSpace }} />
+          <BubbleBlur height={bottomSpace + 24} />
         </div>
       </div>
 
