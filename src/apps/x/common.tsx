@@ -62,30 +62,35 @@ export function XText({ text, t, className = '', style }: { text: string; t: XTh
   )
 }
 
-function Img({ id, className = '', style }: { id?: string; className?: string; style?: React.CSSProperties }) {
-  const a = useAsset(id)
+function PostPhoto({ id, span }: { id: string; span: boolean }) {
+  const photo = useAsset(id)
   return (
-    <div className={`overflow-hidden ${className}`} style={{ background: '#2a2a2a', ...style }}>
-      {a && <img src={a.url} alt="" draggable={false} className="h-full w-full object-cover" style={{ maxWidth: 'none' }} />}
+    <div className="flex min-h-0 min-w-0 items-center justify-center" style={{ gridRow: span ? 'span 2' : undefined }}>
+      {photo && <img src={photo.url} alt="" draggable={false} className="h-full w-full object-contain" />}
     </div>
   )
 }
 
-/** Photos of a post: one wide photo, or a row you'd swipe (the next one cut off at the edge). */
+/** Keep every attachment inside the post, including in non-interactive exports. */
 export function XMedia({ ids, t, width, maxH = 420, radius = 15 }: { ids: string[]; t: XTheme; width: number; maxH?: number; radius?: number }) {
   const first = useAsset(ids[0])
   if (!ids.length) return null
-  const border = `0.5px solid ${t.line}`
+  const frame = { maxWidth: '100%', borderRadius: radius, border: `0.5px solid ${t.line}` }
   if (ids.length === 1) {
-    const ratio = first ? first.width / first.height : 4 / 3
-    const h = Math.min(maxH, Math.round(width / Math.max(ratio, 0.75)))
-    return <Img id={ids[0]} style={{ width, height: h, borderRadius: radius, border }} />
+    const ratio = first?.width && first.height ? first.width / first.height : 4 / 3
+    return (
+      <div className="mx-auto overflow-hidden" style={{ ...frame, width: Math.min(width, maxH * ratio), aspectRatio: ratio }}>
+        {first && <img src={first.url} alt="" draggable={false} className="h-full w-full object-contain" />}
+      </div>
+    )
   }
-  const itemW = Math.round(width * 0.585)
-  const h = Math.round(itemW * 1.4)
+  const rows = Math.ceil(ids.length / 2)
   return (
-    <div className="flex gap-[4px] overflow-hidden" style={{ width: width + 40, marginRight: -40 }}>
-      {ids.map((id) => <Img key={id} id={id} className="shrink-0" style={{ width: itemW, height: h, borderRadius: radius * 0.55, border }} />)}
+    <div className="grid grid-cols-2 gap-[4px] overflow-hidden" style={{
+      ...frame, width, height: Math.min(maxH, Math.round(width * (rows === 1 ? 0.65 : 1))),
+      gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`, background: t.card,
+    }}>
+      {ids.map((id, i) => <PostPhoto key={id} id={id} span={ids.length === 3 && i === 0} />)}
     </div>
   )
 }

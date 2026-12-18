@@ -29,7 +29,7 @@ function Thumb({ id, onRemove }: { id: string; onRemove: () => void }) {
   const a = useAsset(id)
   return (
     <span className="relative block h-[150px] w-[116px] shrink-0 overflow-hidden rounded-[14px] bg-[#2a2a2a]">
-      {a && <img src={a.url} alt="" className="h-full w-full object-cover" style={{ maxWidth: 'none' }} />}
+      {a && <img src={a.url} alt="" className="h-full w-full object-contain" style={{ maxWidth: 'none' }} />}
       <button type="button" aria-label="Remove photo" onClick={onRemove} className="absolute right-[6px] top-[6px] flex h-[26px] w-[26px] items-center justify-center rounded-full" style={{ background: 'rgb(0 0 0 / 0.7)' }}><X.close c="#fff" s={14} /></button>
     </span>
   )

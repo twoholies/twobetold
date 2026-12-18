@@ -114,7 +114,7 @@ function PostFields({ p, onChange, people, big }: { p: XPost; onChange: (p: XPos
         {big && <Row label="Show translation" right={<Toggle checked={!!p.translation} onChange={(v) => set({ translation: v })} />} />}
         {!big && <Row label="Pinned" right={<Toggle checked={!!p.pinned} onChange={(v) => set({ pinned: v })} />} />}
       </Section>
-      <Section header="Photos" footer="2 or more photos show as a row you’d swipe."><Photos ids={p.assetIds} onChange={(ids) => set({ assetIds: ids })} /></Section>
+      <Section header="Photos" footer="Multiple photos fit together in a grid."><Photos ids={p.assetIds} onChange={(ids) => set({ assetIds: ids })} /></Section>
       <Section header="Quoted post">
         {q ? (
           <>
