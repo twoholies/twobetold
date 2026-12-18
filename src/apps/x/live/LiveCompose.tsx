@@ -78,6 +78,7 @@ export function LiveCompose({ replyTo, quote, edit, w }: { replyTo?: string; quo
     L.pop()
   }
   const addPhotos = async () => {
+    if (ids.length >= 4) return
     const files = await pickFiles('image/*')
     const saved = await Promise.all(files.slice(0, 4 - ids.length).map((f) => saveImage(f, undefined, 1600)))
     setIds([...ids, ...saved])
@@ -116,7 +117,7 @@ export function LiveCompose({ replyTo, quote, edit, w }: { replyTo?: string; quo
           <span className="ml-auto flex gap-[20px]"><X.undo c={t.sub} s={21} /><span style={{ transform: 'scaleX(-1)' }}><X.undo c={t.sub} s={21} /></span></span>
         </div>
         <div className="flex h-[48px] items-center gap-[20px] px-[12px]" style={{ borderTop: `0.5px solid ${t.line}` }}>
-          {tools.map((Ic, i) => <button key={i} type="button" onClick={i < 2 ? addPhotos : undefined}><Ic c={t.blue} s={21} /></button>)}
+          {tools.map((Ic, i) => <button key={i} type="button" disabled={i < 2 && ids.length >= 4} className="disabled:opacity-40" onClick={i < 2 ? addPhotos : undefined}><Ic c={t.blue} s={21} /></button>)}
           <span className="ml-auto h-[19px] w-[19px] rounded-full" style={{ border: `2px solid ${t.line}` }} />
         </div>
       </div>

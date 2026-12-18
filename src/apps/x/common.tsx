@@ -87,7 +87,7 @@ export function XMedia({ ids, t, width, maxH = 420, radius = 15 }: { ids: string
   const rows = Math.ceil(ids.length / 2)
   return (
     <div className="grid grid-cols-2 gap-[4px] overflow-hidden" style={{
-      ...frame, width, height: Math.min(maxH, Math.round(width * (rows === 1 ? 0.65 : 1))),
+      ...frame, width, aspectRatio: "16 / 9", maxHeight: maxH,
       gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`, background: t.card,
     }}>
       {ids.map((id, i) => <PostPhoto key={id} id={id} span={ids.length === 3 && i === 0} />)}
