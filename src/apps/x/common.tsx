@@ -73,24 +73,20 @@ function PostPhoto({ id, span }: { id: string; span: boolean }) {
 
 /** Keep every attachment inside the post, including in non-interactive exports. */
 export function XMedia({ ids, t, width, maxH = 420, radius = 15 }: { ids: string[]; t: XTheme; width: number; maxH?: number; radius?: number }) {
-  const first = useAsset(ids[0])
   if (!ids.length) return null
-  const frame = { maxWidth: '100%', borderRadius: radius, border: `0.5px solid ${t.line}` }
-  if (ids.length === 1) {
-    const ratio = first?.width && first.height ? first.width / first.height : 4 / 3
-    return (
-      <div className="mx-auto overflow-hidden" style={{ ...frame, width: Math.min(width, maxH * ratio), aspectRatio: ratio }}>
-        {first && <img src={first.url} alt="" draggable={false} className="h-full w-full object-contain" />}
-      </div>
-    )
-  }
   const rows = Math.ceil(ids.length / 2)
+  // Overlay separators so the grid tracks retain exact 8:9 and 16:9 proportions.
   return (
-    <div className="grid grid-cols-2 gap-[4px] overflow-hidden" style={{
-      ...frame, width, aspectRatio: "16 / 9", maxHeight: maxH,
-      gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`, background: t.card,
+    <div className="relative mx-auto grid overflow-hidden" style={{
+      width: Math.min(width, maxH * 16 / 9), maxWidth: '100%', aspectRatio: '16 / 9',
+      borderRadius: radius, background: t.card,
+      gridTemplateColumns: ids.length === 1 ? '1fr' : 'repeat(2, minmax(0, 1fr))',
+      gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`,
     }}>
       {ids.map((id, i) => <PostPhoto key={id} id={id} span={ids.length === 3 && i === 0} />)}
+      {ids.length > 1 && <div className="absolute inset-y-0 left-1/2 w-[2px] -translate-x-1/2" style={{ background: t.bg }} />}
+      {rows === 2 && <div className="absolute right-0 top-1/2 h-[2px] -translate-y-1/2" style={{ left: ids.length === 3 ? '50%' : 0, background: t.bg }} />}
+      <div className="pointer-events-none absolute inset-0" style={{ borderRadius: radius, border: `0.5px solid ${t.line}` }} />
     </div>
   )
 }
