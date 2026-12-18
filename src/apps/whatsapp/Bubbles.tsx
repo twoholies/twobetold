@@ -47,13 +47,24 @@ function Sticker({ id }: { id: string }) {
 const fmtDur = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`
 const rnd = (seed: string) => { let h = [...seed].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 9); return () => ((h = (h * 1103515245 + 12345) >>> 0) / 4294967296) }
 
-/** Voice note waveform (made up from the message id, so it stays the same). */
-function Wave({ seed, c }: { seed: string; c: string }) {
+/** Voice note waveform (made up from the message id, so it stays the same): bars, with dots where it is quiet. */
+function Wave({ seed, c, knob }: { seed: string; c: string; knob: string }) {
   const r = rnd(seed)
+  const n = 44
+  // a few loud stretches and quiet gaps, like speech
+  const amp: number[] = []
+  let loud = r() > 0.3
+  for (let i = 0; i < n; i++) {
+    if (r() < 0.12) loud = !loud
+    amp.push(loud ? 0.3 + r() * 0.7 : 0)
+  }
   return (
-    <svg width="100%" height="24" viewBox="0 0 160 24" preserveAspectRatio="none">
-      <circle cx="4" cy="12" r="4.5" fill={c} />
-      {Array.from({ length: 36 }, (_, i) => { const hh = 3 + r() * 17; return <rect key={i} x={12 + i * 4.1} y={12 - hh / 2} width="2.2" height={hh} rx="1.1" fill={c} opacity={0.75} /> })}
+    <svg width="100%" height="26" viewBox="0 0 186 26" preserveAspectRatio="none" className="block">
+      {amp.map((a, i) => {
+        const x = 15 + i * 4
+        return a ? <rect key={i} x={x} y={13 - (4 + a * 18) / 2} width="2.2" height={4 + a * 18} rx="1.1" fill={c} /> : <circle key={i} cx={x + 1.1} cy="13" r="1.1" fill={c} />
+      })}
+      <circle cx="6.5" cy="13" r="6.5" fill={knob} />
     </svg>
   )
 }
@@ -97,11 +108,11 @@ const corners = (_mine: boolean, _tail: boolean, r = 18) => ({ borderRadius: r }
 /** The thin light edge along the bubble (iOS 26 look). */
 const rimOf = (t: WaTheme) => (t.dark ? 'rgb(255 255 255 / 0.07)' : 'rgb(255 255 255 / 0.55)')
 
-const CallIcon = ({ c, out, video, missed }: { c: string; out: boolean; video?: boolean; missed?: boolean }) => (
-  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke={missed ? '#f15c6d' : c} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+const CallIcon = ({ c, out, video }: { c: string; out: boolean; video?: boolean }) => (
+  <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
     {video
       ? <><rect x="2.5" y="7" width="12.5" height="10.5" rx="2.6" /><path d="m15 11 5-3v8.5l-5-3" /></>
-      : <path d="M6.2 4.2c.6-.5 1.5-.4 2 .2l1.8 2.4c.4.6.4 1.4-.1 1.9l-1 1.1c.9 1.9 2.4 3.4 4.3 4.3l1.1-1c.5-.5 1.3-.5 1.9-.1l2.4 1.8c.6.5.7 1.4.2 2l-1 1.2c-.7.8-1.8 1.1-2.8.8C10.5 17.5 6.5 13.5 5.2 9c-.3-1 0-2.1.8-2.8z" fill={missed ? '#f15c6d' : c} stroke="none" />}
+      : <path d="M6.2 4.2c.6-.5 1.5-.4 2 .2l1.8 2.4c.4.6.4 1.4-.1 1.9l-1 1.1c.9 1.9 2.4 3.4 4.3 4.3l1.1-1c.5-.5 1.3-.5 1.9-.1l2.4 1.8c.6.5.7 1.4.2 2l-1 1.2c-.7.8-1.8 1.1-2.8.8C10.5 17.5 6.5 13.5 5.2 9c-.3-1 0-2.1.8-2.8z" fill={c} stroke="none" />}
     {!video && (out ? <path d="M14.5 9.5 19.5 4.5M15.8 4.5h3.7v3.7" strokeWidth="1.6" /> : <path d="M19.5 4.5 14.5 9.5M14.5 5.8v3.7h3.7" strokeWidth="1.6" />)}
   </svg>
 )
@@ -209,15 +220,15 @@ export function MessageList({ chat, msgs, me, people, t, width, query, hold, onQ
                     {!contNext && <Tail mine={mine} color={bg} rim={rimOf(t)} />}
                   </div>
                 ) : (
-                  <div className="relative" style={{ background: bg, ...corners(mine, !contNext), padding: photo || m.kind === 'location' ? 3 : m.kind === 'call' ? 0 : quoted ? '4px 4px 7px 4px' : '6px 11px 7px 12px', color: t.text, boxShadow: `inset 0 0 0 0.75px ${rimOf(t)}${t.dark ? '' : ', 0 1px 0.5px rgb(11 20 26 / 0.10)'}` }}>
+                  <div className="relative" style={{ background: bg, ...corners(mine, !contNext), padding: photo || m.kind === 'location' ? 3 : m.kind === 'call' ? 0 : m.kind === 'voice' ? '7px 12px 7px 0' : quoted ? '4px 4px 7px 4px' : '6px 11px 7px 12px', color: t.text, boxShadow: `inset 0 0 0 0.75px ${rimOf(t)}${t.dark ? '' : ', 0 1px 0.5px rgb(11 20 26 / 0.10)'}` }}>
                     {!contNext && <Tail mine={mine} color={bg} rim={rimOf(t)} />}
-                    {showName && <div className="text-[13.5px] font-semibold" style={{ color: nameColor(m.senderId), padding: photo ? '3px 7px 4px' : '0 0 1px' }}>{people.user(m.senderId).name}</div>}
+                    {showName && <div className="text-[13.5px] font-semibold" style={{ color: nameColor(m.senderId, t.dark), padding: photo ? '3px 7px 4px' : '0 0 1px' }}>{people.user(m.senderId).name}</div>}
                     {quoted && (
                       <button type="button" onClick={() => onQuote?.(quoted.id)} className="mb-[5px] flex w-full min-w-[180px] overflow-hidden rounded-[14px] text-left" style={{ background: mine ? t.quoteOut : t.quote }}>
-                        <span className="my-[0px] w-[4px] shrink-0" style={{ background: quoted.senderId === me ? t.you : nameColor(quoted.senderId) }} />
-                        <span className="min-w-0 py-[8px] pl-[10px] pr-[12px]">
-                          <span className="block text-[15px] font-semibold leading-[19px]" style={{ color: quoted.senderId === me ? t.you : nameColor(quoted.senderId) }}>{quoted.senderId === me ? 'You' : people.user(quoted.senderId).name}</span>
-                          <span className="mt-[2px] line-clamp-2 block text-[14.5px] leading-[19px]" style={{ color: t.dark ? 'rgb(255 255 255 / 0.72)' : '#667781' }}>{previewOf(quoted)}</span>
+                        <span className="my-[0px] w-[4px] shrink-0" style={{ background: quoted.senderId === me ? t.you : nameColor(quoted.senderId, t.dark) }} />
+                        <span className="min-w-0 py-[9px] pl-[11px] pr-[14px]">
+                          <span className="block text-[16px] font-semibold leading-[20px]" style={{ color: quoted.senderId === me ? t.you : nameColor(quoted.senderId, t.dark) }}>{quoted.senderId === me ? 'You' : people.user(quoted.senderId).name}</span>
+                          <span className="mt-[3px] line-clamp-2 block text-[15px] leading-[20px]" style={{ color: t.quoteText }}>{previewOf(quoted)}</span>
                         </span>
                       </button>
                     )}
@@ -267,22 +278,22 @@ export function MessageList({ chat, msgs, me, people, t, width, query, hold, onQ
                       </div>
                     ) : m.kind === 'call' ? (
                       <div className="relative flex items-center gap-[13px] py-[11px] pl-[12px] pr-[14px]" style={{ minWidth: 186 }}>
-                        <span className="flex h-[45px] w-[45px] shrink-0 items-center justify-center rounded-full" style={{ background: t.dark ? 'rgb(0 0 0 / 0.32)' : 'rgb(255 255 255 / 0.6)' }}>
-                          <CallIcon c={t.text} out={mine} video={m.call?.video} missed={m.call?.missed} />
+                        <span className="flex h-[45px] w-[45px] shrink-0 items-center justify-center rounded-full" style={{ background: t.dark ? `rgb(0 0 0 / ${mine ? 0.3 : 0.25})` : mine ? 'rgb(255 255 255 / 0.55)' : 'rgb(0 0 0 / 0.04)' }}>
+                          <CallIcon c={m.call?.missed ? t.missed : t.text} out={mine} video={m.call?.video} />
                         </span>
                         <span className="min-w-0 pb-[2px] pr-[50px]">
                           <span className="block text-[17px] font-semibold leading-[22px]">{m.call?.missed ? 'Missed ' + (m.call?.video ? 'video' : 'voice') : m.call?.video ? 'Video' : 'Voice'} call</span>
-                          <span className="block text-[17px] leading-[22px]" style={{ color: t.meta }}>{m.call?.length || (m.call?.missed ? 'Tap to call back' : mine ? 'No answer' : 'Missed')}</span>
+                          <span className="block text-[17px] leading-[22px]" style={{ color: t.sub2 }}>{m.call?.length || (m.call?.missed ? 'Tap to call back' : mine ? 'No answer' : 'Missed')}</span>
                         </span>
                         <span className="absolute bottom-[9px] right-[13px] text-[12px] tracking-[0.2px]" style={{ color: t.meta }}>{clock(at)}</span>
                       </div>
                     ) : m.kind === 'voice' ? (
-                      <div className="flex items-center gap-[10px]" style={{ width: Math.min(maxW - 20, 280) }}>
-                        <span className="relative"><WaAvatar id={m.senderId} assetId={people.user(m.senderId).avatarAssetId} size={46} /><span className="absolute -bottom-[2px] -right-[4px]"><W.mic c={mine ? t.greenText : '#53bdeb'} s={17} w={2.2} /></span></span>
-                        <svg width="20" height="22" viewBox="0 0 20 22" className="shrink-0"><path d="M3 2.5v17l15-8.5z" fill={t.meta} /></svg>
-                        <span className="min-w-0 flex-1">
-                          <Wave seed={m.id} c={t.meta} />
-                          <span className="mt-[4px] flex items-center justify-between text-[12px]" style={{ color: t.meta }}><span>{fmtDur(m.voiceDuration ?? 5)}</span>{meta}</span>
+                      <div className="flex items-center gap-[12px] py-[5px] pl-[12px] pr-[2px]" style={{ width: Math.min(maxW - 20, 300) }}>
+                        <span className="relative shrink-0"><WaAvatar id={m.senderId} assetId={people.user(m.senderId).avatarAssetId} size={47} /><span className="absolute -bottom-[4px] -right-[6px]"><W.mic c={mine ? (t.dark ? 'rgb(255 255 255 / 0.6)' : 'rgb(0 0 0 / 0.55)') : t.greenText} s={19} w={2} /></span></span>
+                        <svg width="24" height="24" viewBox="0 0 24 24" className="ml-[14px] shrink-0"><path d="M6 4.6c0-1 1.1-1.6 2-1.1l12 7.4c.8.5.8 1.7 0 2.2l-12 7.4c-.9.5-2-.1-2-1.1z" fill={t.dark ? 'rgb(255 255 255 / 0.7)' : 'rgb(0 0 0 / 0.6)'} /></svg>
+                        <span className="min-w-0 flex-1 pt-[16px]">
+                          <Wave seed={m.id} c={t.dark ? 'rgb(255 255 255 / 0.35)' : 'rgb(0 0 0 / 0.3)'} knob={t.dark ? '#e9edef' : '#0a0a0a'} />
+                          <span className="mt-[6px] flex items-center justify-between text-[12px]" style={{ color: t.meta }}><span>{fmtDur(m.voiceDuration ?? 5)}</span>{meta}</span>
                         </span>
                       </div>
                     ) : (

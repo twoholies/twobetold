@@ -10,6 +10,7 @@ import { useKeyboardInset } from '../x/live/LiveCompose'
 import { chatName, edgeFade, glass, GlassBtn, tintedGlass, has, othersOf, previewOf, SAFE_TOP, toggleIn, useLive, WaAvatar } from './common'
 import { chatTheme, E2ENote, MessageList, useWallpaper } from './Bubbles'
 import { W } from './icons'
+import { nameColor } from './theme'
 
 const EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🙏', '🔥']
 
@@ -260,9 +261,9 @@ export function ChatRoom({ id, w }: { id: string; w: number }) {
         )}
         {replyTo && (
           <div className="relative mx-[12px] mb-[6px] flex items-stretch gap-[8px] overflow-hidden rounded-[18px] p-[6px]" style={glass(t)}>
-            <span className="w-[4px] shrink-0 rounded-full bg-[#06cf9c]" />
+            <span className="w-[4px] shrink-0 rounded-full" style={{ background: replyTo.senderId === L.me ? t.you : nameColor(replyTo.senderId, t.dark) }} />
             <div className="min-w-0 flex-1 py-[2px]">
-              <div className="text-[13px] font-semibold text-[#06cf9c]">{replyTo.senderId === L.me ? 'You' : L.people.user(replyTo.senderId).name}</div>
+              <div className="text-[13px] font-semibold" style={{ color: replyTo.senderId === L.me ? t.you : nameColor(replyTo.senderId, t.dark) }}>{replyTo.senderId === L.me ? 'You' : L.people.user(replyTo.senderId).name}</div>
               <div className="truncate text-[14px]" style={{ color: t.sub }}>{previewOf(replyTo)}</div>
             </div>
             <button type="button" aria-label="Cancel reply" onClick={() => setReplyTo(null)} className="px-[6px]"><W.close c={t.sub} s={16} /></button>

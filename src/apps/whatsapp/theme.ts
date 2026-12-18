@@ -24,9 +24,12 @@ export function waTheme(dark: boolean) {
         tick: '#53bdeb',
         pill: '#161717',
         bar: 'rgb(18 19 19 / 0.96)',
-        quote: '#1d1e1e',
-        quoteOut: 'rgb(0 0 0 / 0.18)',
-        you: '#53a6fd',
+        quote: 'rgb(0 0 0 / 0.18)',
+        quoteOut: 'rgb(0 0 0 / 0.22)',
+        quoteText: 'rgb(255 255 255 / 0.75)',
+        you: '#6aa2e8',
+        sub2: 'rgb(255 255 255 / 0.55)',
+        missed: '#f15c6d',
       }
     : {
         dark: false,
@@ -47,20 +50,32 @@ export function waTheme(dark: boolean) {
         doodle: 'rgb(90 70 40 / 0.125)',
         inBg: '#ffffff',
         outBg: '#d9fdd3',
-        meta: 'rgb(0 0 0 / 0.45)',
-        tick: '#53bdeb',
+        meta: 'rgb(0 0 0 / 0.5)',
+        tick: '#3e7fc6',
         pill: '#ffffff',
         bar: 'rgb(247 247 247 / 0.96)',
-        quote: 'rgb(0 0 0 / 0.05)',
-        quoteOut: 'rgb(0 0 0 / 0.06)',
-        you: '#2a7de1',
+        quote: 'rgb(0 0 0 / 0.04)',
+        quoteOut: 'rgb(0 0 0 / 0.05)',
+        quoteText: 'rgb(0 0 0 / 0.75)',
+        you: '#7c5b40',
+        sub2: 'rgb(0 0 0 / 0.6)',
+        missed: '#dc2941',
       }
 }
 export type WaTheme = ReturnType<typeof waTheme>
 
-/** Sender name colors in groups. */
-export const NAME_COLORS = ['#1fa855', '#e5427f', '#7f66ff', '#ff6b35', '#02a698', '#d3396d', '#3b82f6', '#c27c0e']
-export const nameColor = (id: string) => NAME_COLORS[[...id].reduce((a, c) => a + c.charCodeAt(0), 0) % NAME_COLORS.length]
+/** Sender name colours (group names, quotes): [light mode, dark mode], softer in dark like WhatsApp. */
+export const NAME_COLORS: [string, string][] = [
+  ['#8a6240', '#c6ac8c'], // tan
+  ['#1f74d4', '#6aa2e8'], // blue
+  ['#c4387a', '#f27ab0'], // pink
+  ['#6f53d1', '#a991f7'], // purple
+  ['#1b8f50', '#5fd38f'], // green
+  ['#c4561d', '#ff9a62'], // orange
+  ['#0e8a82', '#4fd1c5'], // teal
+  ['#b8352a', '#ff7b6b'], // red
+]
+export const nameColor = (id: string, dark = false) => NAME_COLORS[[...id].reduce((a, c) => a + c.charCodeAt(0), 0) % NAME_COLORS.length][dark ? 1 : 0]
 
 /** Solid wallpaper colors offered in Chat theme. */
 export const WALL_COLORS = ['#faf6f0', '#dfeee4', '#d9e6f2', '#efe0ea', '#f6ead2', '#e5e5e5', '#1d2a32', '#0b1014', '#3b2f2a', '#20302a']
