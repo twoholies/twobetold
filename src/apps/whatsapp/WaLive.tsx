@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db } from '../../db/schema'
+import { db, type Chat } from '../../db/schema'
 import { chatMessages } from '../../db/messages'
 import { createCharacter, updateCharacter } from '../../db/drafting'
 import { setAppIdentity } from '../../lib/appIdentity'
@@ -16,6 +16,7 @@ import { ChatRoom } from './ChatRoom'
 import { ChatInfo, ChatTheme, EditMessage, EditProfile, GroupName, MediaPage, NewChat, NewGroup, Starred } from './Pages'
 import { Archived, CallsTab, ChatsTab, CommunitiesTab, TabBar, totalUnread, UpdatesTab, useWaChats, YouTab } from './Tabs'
 import { ChatShot, ShotCount } from './Shot'
+import { ChatScrollProvider, ScrollBar, useChatScroll } from '../messages/chatScroll'
 import { W } from './icons'
 import { waTheme } from './theme'
 
@@ -41,8 +42,6 @@ export default function WaLive() {
   const sheetId = useRef(0)
   const [splash, setSplash] = useState(true)
   const [shot, setShot] = useState<string | null>(null)
-  const [shotH, setShotH] = useState<number | undefined>()
-  const [shotLast, setShotLast] = useState<number | undefined>()
   const keyRef = useRef(1)
   const scrollRef = useRef<HTMLDivElement>(null)
 
@@ -65,7 +64,7 @@ export default function WaLive() {
       },
       setTab,
       sheet: (title, actions) => setSheetRaw({ title, actions, id: ++sheetId.current }),
-      shot: (id) => { setShotLast(undefined); setShot(id) },
+      shot: (id) => setShot(id),
       switchTo,
       addAccount: async () => {
         const name = prompt('Name for the new account')?.trim()
@@ -140,15 +139,27 @@ export default function WaLive() {
             </div>
           </div>
         </div>
-        {shot && (
-          <PhonePreview w={DEVICES.pro.w} h={DEVICES.pro.h} fitH={shotH} filename={`${shotChat ? chatName(shotChat, me!, people) : 'WhatsApp'} chat.png`} onClose={() => setShot(null)}
-            footer={shotTotal > 5 ? <ShotCount value={shotLast} onChange={setShotLast} total={shotTotal} /> : undefined}>
-            <ChatShot id={shot} last={shotLast} onMeasure={(h) => setShotH((cur) => (Math.abs((cur ?? 0) - h) > 1 ? h : cur))} />
-          </PhonePreview>
+        {shot && shotChat?.id === shot && (
+          <ShotPreview key={shot} chat={shotChat} filename={`${chatName(shotChat, me!, people)} chat.png`} total={shotTotal} onClose={() => setShot(null)} />
         )}
         <ActionSheet open={!!sheet} onClose={() => { const id = sheet?.id; setSheetRaw((cur) => (cur?.id === id ? null : cur)) }} title={sheet?.title} actions={sheet?.actions ?? []} />
       </div>
     </LiveCtx.Provider>
+  )
+}
+
+/** Save image: one screen of the chat, scrolled like the Messages preview (drag it, or the slider), or the whole chat with "Fit". */
+function ShotPreview({ chat, filename, total, onClose }: { chat: Chat; filename: string; total: number; onClose: () => void }) {
+  const [last, setLast] = useState<number | undefined>(undefined)
+  const [h, setH] = useState<number>()
+  const sc = useChatScroll(chat)
+  return (
+    <PhonePreview w={DEVICES.pro.w} h={DEVICES.pro.h} fitH={h} filename={filename} onClose={onClose}
+      footer={(shape) => (shape === 'fit' ? (total > 5 ? <ShotCount value={last} onChange={setLast} total={total} /> : undefined) : <ScrollBar {...sc} />)}>
+      <ChatScrollProvider value={sc.ctx}>
+        <ChatShot id={chat.id} last={last} onMeasure={(v) => setH((cur) => (Math.abs((cur ?? 0) - v) > 1 ? v : cur))} />
+      </ChatScrollProvider>
+    </PhonePreview>
   )
 }
 

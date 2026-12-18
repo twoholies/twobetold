@@ -7,7 +7,7 @@ import { pickFiles } from '../../lib/files'
 import { ask } from '../instagram/editor'
 import { DialogueImport } from '../messages/DialogueImport'
 import { useKeyboardInset } from '../x/live/LiveCompose'
-import { chatName, edgeFade, glass, GlassBtn, tintedGlass, has, othersOf, previewOf, SAFE_TOP, toggleIn, useLive, WaAvatar } from './common'
+import { BubbleBlur, chatName, glass, headBar, GlassBtn, tintedGlass, has, othersOf, previewOf, SAFE_TOP, toggleIn, useLive, WaAvatar } from './common'
 import { chatTheme, E2ENote, MessageList, useWallpaper } from './Bubbles'
 import { Ticks, W } from './icons'
 import { nameColor } from './theme'
@@ -237,18 +237,22 @@ export function ChatRoom({ id, w }: { id: string; w: number }) {
   const jump = (mid: string) => scroller.current?.querySelector(`[data-msg="${mid}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' })
   const chars = new Map(L.people.chars.map((c) => [c.id, c]))
   const iconC = t.text
+  const bottomSpace = (kb || 0) + 90 + (replyTo ? 58 : 0) + (as ? 30 : 0)
 
   return (
     <div className="absolute inset-0 overflow-hidden" style={{ ...wall, color: t.text }}>
       {/* messages */}
-      <div ref={scroller} className="absolute inset-0 overflow-y-auto overscroll-contain" style={{ paddingTop: `calc(${SAFE_TOP} + 72px)`, paddingBottom: (kb || 0) + 90 + (replyTo ? 58 : 0) + (as ? 30 : 0) }}>
-        <E2ENote t={t} />
-        <MessageList chat={chat} msgs={msgs} me={L.me} people={L.people} t={t} width={w} query={search ?? undefined} hold={hold} onQuote={jump} />
+      <div ref={scroller} className="absolute inset-0 overflow-y-auto overscroll-contain" style={{ paddingTop: `calc(${SAFE_TOP} + 72px)`, paddingBottom: bottomSpace }}>
+        <div style={{ filter: 'opacity(1)' }}>
+          <E2ENote t={t} />
+          <MessageList chat={chat} msgs={msgs} me={L.me} people={L.people} t={t} width={w} query={search ?? undefined} hold={hold} onQuote={jump} />
+          <BubbleBlur height={bottomSpace + 24} bottom={-bottomSpace} />
+        </div>
       </div>
 
       {/* header */}
       <div className="absolute inset-x-0 top-0 z-10" style={{ paddingTop: SAFE_TOP }}>
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[calc(100%+26px)]" style={edgeFade(t, 'top')} />
+        <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: headBar(t) }} />
         {search === null ? (
           <div className="relative flex h-[62px] items-center gap-[10px] px-[20px] pb-[6px]">
             <GlassBtn label="Back" onClick={L.pop} size={44} style={{ ...glass(t), width: unreadElsewhere ? 'auto' : 44, padding: unreadElsewhere ? '0 12px 0 9px' : 0, gap: 2 }}>
@@ -278,7 +282,6 @@ export function ChatRoom({ id, w }: { id: string; w: number }) {
 
       {/* composer */}
       <div className="absolute inset-x-0 bottom-0 z-10" style={{ paddingBottom: kb ? kb + 6 : 'max(env(safe-area-inset-bottom), 10px)', transition: 'padding .25s' }}>
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[calc(100%+22px)]" style={edgeFade(t, 'bottom')} />
         {as && (
           <div className="relative mx-[12px] mb-[6px] flex items-center justify-between rounded-full px-[14px] py-[5px] text-[13px]" style={glass(t)}>
             <span>Sending as <b className="font-semibold">{L.people.user(as).name}</b></span>

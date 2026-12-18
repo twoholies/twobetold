@@ -1,11 +1,12 @@
-import { useContext, useLayoutEffect, useRef, useState } from 'react'
+import { useContext, useLayoutEffect, useRef } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db, type ScreenSettings } from '../../db/schema'
+import { db, type Chat, type ScreenSettings } from '../../db/schema'
 import { chatMessages, DEFAULT_SCREEN } from '../../db/messages'
 import { ShapeCtx, useShaped, useSnapping } from '../../ui/shape'
+import { useChatColumn } from '../messages/chatScroll'
 import StatusBar from '../messages/StatusBar'
 import { DEVICES } from '../messages/PhoneScreen'
-import { chatName, edgeFade, glass, othersOf, tintedGlass, useLive, WaAvatar } from './common'
+import { BubbleBlur, chatName, glass, headBar, othersOf, tintedGlass, useLive, WaAvatar } from './common'
 import { chatTheme, E2ENote, MessageList, useWallpaper } from './Bubbles'
 import { statusLine } from './ChatRoom'
 import { W } from './icons'
@@ -13,64 +14,66 @@ import type { WaTheme } from './theme'
 
 /**
  * Glass buttons. On screen they blur what is behind them; in the saved picture (which can't use backdrop blur)
- * the area behind them is already a blurred copy of the chat, so they only add a light tint and rim.
+ * they are a denser tint with the same rim, over bubbles that are already blurred there.
  */
 const pane = (t: WaTheme, snap: boolean) => snap
-  ? { background: t.dark ? 'rgb(60 60 62 / 0.55)' : 'rgb(255 255 255 / 0.6)', boxShadow: t.dark ? 'inset 0 1px 0.5px rgb(255 255 255 / 0.25), inset 0 0 0 0.5px rgb(255 255 255 / 0.12)' : 'inset 0 1px 0.5px rgb(255 255 255 / 0.95), inset 0 0 0 0.5px rgb(0 0 0 / 0.06)' }
+  ? { background: t.dark ? 'rgb(34 34 36 / 0.78)' : 'rgb(255 255 255 / 0.78)', boxShadow: t.dark ? 'inset 0 1px 0.5px rgb(255 255 255 / 0.25), inset 0 0 0 0.5px rgb(255 255 255 / 0.12)' : 'inset 0 1px 0.5px rgb(255 255 255 / 0.95), inset 0 0 0 0.5px rgb(0 0 0 / 0.06)' }
   : glass(t)
-/** The tint over the blurred edge, fading into the chat. */
-const tint = (t: WaTheme, dir: string) => { const c = t.dark ? '0 0 0' : '255 255 255'; return { background: `linear-gradient(${dir}, rgb(${c} / 0.5), rgb(${c} / 0.32) 70%, rgb(${c} / 0))` } }
-/** Blur bands for the saved picture: [from, to, blur], strongest under the bars, softer where they end. */
-const TOP_BANDS: [number, number, number][] = [[0, 110, 14], [110, 122, 8], [122, 132, 3]]
-const BOTTOM_BANDS: [number, number, number][] = [[0, 72, 14], [72, 82, 8], [82, 90, 3]] // measured from the bottom
+/** Blur for bubbles under the composer in the saved picture: [from, to, blur] from the bottom, easing off upwards. */
+const BOTTOM_BANDS: [number, number, number][] = (() => {
+  const solid = 70, end = 114, blur = 10, steps = 12
+  const out: [number, number, number][] = [[0, solid, blur]]
+  const step = (end - solid) / steps
+  for (let i = 0; i < steps; i++) out.push([solid + i * step, solid + (i + 1) * step, blur * (1 - (i + 0.5) / steps) ** 1.4])
+  return out
+})()
+const HEAD = 47 + 62
+const FOOT = 96
 
 /** Save image: the chat as a phone screenshot. */
 export function ChatShot({ id, last, onMeasure }: { id: string; last?: number; onMeasure: (h: number) => void }) {
-  const L = useLive()
   const chat = useLiveQuery(() => db.chats.get(id), [id])
-  const all = useLiveQuery(() => chatMessages(id), [id]) ?? []
+  const { w, h } = useShaped(DEVICES.pro)
+  return chat ? <Shot chat={chat} last={last} onMeasure={onMeasure} /> : <div style={{ width: w, height: h }} />
+}
+
+function Shot({ chat, last, onMeasure }: { chat: Chat; last?: number; onMeasure: (h: number) => void }) {
+  const L = useLive()
+  const all = useLiveQuery(() => chatMessages(chat.id), [chat.id]) ?? []
   const t = chatTheme(chat, L.t)
   const wall = useWallpaper(chat, t, L.people.chars.find((c) => c.id === L.me)?.chatWallpaperAssetId)
-  const shape = useContext(ShapeCtx)
+  const fit = useContext(ShapeCtx) === 'fit'
   const { w, h } = useShaped(DEVICES.pro)
-  const body = useRef<HTMLDivElement>(null)
   const snap = useSnapping()
-  const [bodyTop, setBodyTop] = useState(0)
+  // "Fit" shows the chat whole (or its last few messages); the other shapes show one screen of it, scrolled to the part picked.
+  const col = useChatColumn(chat, HEAD + 10, h - FOOT)
+  const body = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
-    const el = body.current
+    const el = fit ? body.current : col.inner.current
     if (!el) return
-    const f = () => { onMeasure(el.offsetHeight); setBodyTop(el.offsetTop) }
+    const f = () => onMeasure(el.offsetHeight + (fit ? 0 : HEAD + 10 + FOOT))
     f()
     const ro = new ResizeObserver(f)
     ro.observe(el)
     return () => ro.disconnect()
   })
-  if (!chat) return <div style={{ width: w, height: h }} />
-  const msgs = last ? all.slice(-last) : all
+  const msgs = fit && last ? all.slice(-last) : all
   const others = othersOf(chat, L.me)
   const other = L.people.user(others[0] ?? L.me)
   const s = { ...DEFAULT_SCREEN, darkMode: t.dark } as ScreenSettings
-  const fit = shape === 'fit'
   const status = statusLine(chat, others.map((o) => L.people.user(o).name).concat('You'))
-  const content = <>{(!last || last >= all.length) && <E2ENote t={t} />}<MessageList chat={chat} msgs={msgs} me={L.me} people={L.people} t={t} width={w} /></>
-  // a blurred copy of the screen, cut to one band (rows outside the band are left out of the picture)
-  const band = (y0: number, y1: number, blur: number) => (
-    <div key={`${y0}-${blur}`} aria-hidden data-clip className="pointer-events-none absolute inset-x-0 z-[5] overflow-hidden" style={{ top: y0, height: y1 - y0 }}>
-      <div className="absolute left-0" style={{ top: -y0, width: w, height: h, filter: `blur(${blur}px)`, ...wall }}>
-        <div className="absolute inset-x-0" style={{ top: bodyTop, paddingTop: 47 + 72, paddingBottom: 96 }}>{content}</div>
-      </div>
-    </div>
-  )
+  // Bubbles going under the composer blur; inside the column so the wallpaper stays sharp. The saved picture blurs them on the canvas instead.
+  const blur = (top: number) => !snap && <BubbleBlur top={h - FOOT - 24 - top} height={FOOT + 24} />
+  const content = <>{msgs.length === all.length && <E2ENote t={t} />}<MessageList chat={chat} msgs={msgs} me={L.me} people={L.people} t={t} width={w} /></>
   return (
-    <div className="relative overflow-hidden" style={{ width: w, height: h, ...wall, color: t.text, fontFamily: 'var(--font-sans)' }}>
-      <div ref={body} className={`${fit ? 'relative' : 'absolute inset-x-0 bottom-0'}`} style={{ paddingTop: 47 + 72, paddingBottom: 96 }}>
-        {content}
-      </div>
-      {snap && TOP_BANDS.map(([a, b, bl]) => band(a, b, bl))}
-      {snap && BOTTOM_BANDS.map(([a, b, bl]) => band(h - b, h - a, bl))}
+    <div className="relative overflow-hidden" data-blur-bands={JSON.stringify(BOTTOM_BANDS.map(([a, b, bl]) => [h - b, h - a, bl]))} {...(fit ? {} : col.handlers)}
+      style={{ width: w, height: h, color: t.text, fontFamily: 'var(--font-sans)', ...(fit ? {} : col.dragStyle) }}>
+      <div data-snap-wall aria-hidden className="absolute inset-0" style={wall} />
+      {fit
+        ? <div ref={body} data-snap-under className="relative" style={{ paddingTop: HEAD + 10, paddingBottom: FOOT, filter: 'opacity(1)' }}>{content}{blur(0)}</div>
+        : <div ref={col.inner} data-snap-under className="absolute inset-x-0" style={{ top: col.top, filter: 'opacity(1)' }}>{content}{blur(col.top)}</div>}
       {/* header */}
-      <div className="absolute inset-x-0 top-0 z-10" style={{ paddingTop: 47 }}>
-        <div aria-hidden className="absolute inset-x-0 top-0 h-[calc(100%+26px)]" style={snap ? tint(t, '180deg') : edgeFade(t, 'top')} />
+      <div data-snap-over className="absolute inset-x-0 top-0 z-10" style={{ paddingTop: 47, background: headBar(t) }}>
         <div className="relative flex h-[62px] items-center gap-[10px] px-[20px] pb-[6px]">
           <span className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full" style={pane(t, snap)}><W.back c={t.text} s={22} /></span>
           <WaAvatar id={others[0]} assetId={chat.isGroup ? chat.groupAvatarAssetId : other.avatarAssetId} size={40} group={chat.isGroup} />
@@ -84,15 +87,14 @@ export function ChatShot({ id, last, onMeasure }: { id: string; last?: number; o
         </div>
       </div>
       {/* composer */}
-      <div className="absolute inset-x-0 bottom-0 z-10 h-[92px]" style={snap ? tint(t, '0deg') : edgeFade(t, 'bottom')} />
-      <div className="absolute inset-x-0 bottom-0 z-10 flex items-end gap-[10px] px-[16px] pb-[30px] pt-[8px]">
+      <div data-snap-over className="absolute inset-x-0 bottom-0 z-10 flex items-end gap-[10px] px-[16px] pb-[30px] pt-[8px]">
         <span className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full" style={pane(t, snap)}><W.plus c={t.text} s={24} w={1.8} /></span>
         <span className="flex h-[40px] flex-1 items-center justify-end rounded-full pr-[9px]" style={pane(t, snap)}><W.sticker c={t.text} s={23} /></span>
         <span className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full" style={pane(t, snap)}><W.camera c={t.text} s={23} /></span>
         <span className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full" style={tintedGlass(t)}><W.mic c={t.dark ? '#0a0a0a' : '#fff'} s={21} w={2} /></span>
       </div>
-      <div className="absolute inset-x-0 top-0 z-20"><StatusBar s={s} color={t.dark ? '#fff' : '#000'} /></div>
-      <div className="absolute bottom-[8px] left-1/2 z-20 h-[5px] w-[139px] -translate-x-1/2 rounded-full" style={{ background: t.text }} />
+      <div data-snap-over className="absolute inset-x-0 top-0 z-20"><StatusBar s={s} color={t.dark ? '#fff' : '#000'} /></div>
+      <div data-snap-over className="absolute bottom-[8px] left-1/2 z-20 h-[5px] w-[139px] -translate-x-1/2 rounded-full" style={{ background: t.text }} />
     </div>
   )
 }

@@ -124,6 +124,25 @@ export const edgeFade = (t: WaTheme, side: 'top' | 'bottom'): CSSProperties => {
   }
 }
 
+/** The chat header: a solid bar (the chat is cut off under it, as in WhatsApp). */
+export const headBar = (t: WaTheme) => (t.dark ? '#121212' : '#f7f7f7')
+
+/**
+ * Bubbles going under the composer get blurry, more the lower they are; the wallpaper stays sharp.
+ * It sits inside the message column, which is its own backdrop root, so the backdrop is only the bubbles.
+ */
+export function BubbleBlur({ height, bottom = 0, top }: { height: number; bottom?: number; top?: number }) {
+  const layer = (blur: number, from: number, to: number) => {
+    const m = `linear-gradient(180deg, transparent ${from}%, #000 ${to}%)`
+    return <div className="absolute inset-0" style={{ backdropFilter: `blur(${blur}px)`, WebkitBackdropFilter: `blur(${blur}px)`, maskImage: m, WebkitMaskImage: m }} />
+  }
+  return (
+    <div aria-hidden className={`pointer-events-none inset-x-0 z-[1] ${top === undefined ? 'sticky' : 'absolute'}`} style={top === undefined ? { bottom, height, marginTop: -height } : { top, height }}>
+      {layer(2, 0, 30)}{layer(5, 25, 60)}{layer(10, 50, 85)}
+    </div>
+  )
+}
+
 /** Round glass button (header actions). */
 export function GlassBtn({ children, onClick, label, size = 38, style }: { children: ReactNode; onClick?: () => void; label: string; size?: number; style?: CSSProperties }) {
   const L = useLive()
