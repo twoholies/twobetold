@@ -47,7 +47,7 @@ export function ChatShot({ id, last, onMeasure }: { id: string; last?: number; o
         <MessageList chat={chat} msgs={msgs} me={L.me} people={L.people} t={t} width={w} />
       </div>
       {/* header */}
-      <div className="absolute inset-x-0 top-0 z-10" style={{ paddingTop: 47, background: t.bar }}>
+      <div className="absolute inset-x-0 top-0 z-10" style={{ paddingTop: 47, background: t.dark ? '#121313' : '#f7f7f7' }}>
         <div className="flex h-[62px] items-center gap-[10px] px-[20px] pb-[6px]">
           <span className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full" style={pane(t)}><W.back c={t.text} s={22} /></span>
           <WaAvatar id={others[0]} assetId={chat.isGroup ? chat.groupAvatarAssetId : other.avatarAssetId} size={40} group={chat.isGroup} />

@@ -6,7 +6,7 @@ import { saveImage, updateCharacter } from '../../db/drafting'
 import { pickFiles } from '../../lib/files'
 import { setAppIdentity } from '../../lib/appIdentity'
 import { useAsset } from '../../lib/useAssetUrl'
-import { chatName, clock, doodleUrl, glass, GlassBtn, has, othersOf, previewOf, SAFE_TOP, toggleIn, useLive, WaAvatar } from './common'
+import { chatName, clock, glass, useDoodle, GlassBtn, has, othersOf, previewOf, SAFE_TOP, toggleIn, useLive, WaAvatar } from './common'
 import { chatTheme, timesOf, useWallpaper } from './Bubbles'
 import { statusLine } from './ChatRoom'
 import { W } from './icons'
@@ -252,13 +252,15 @@ export function ChatTheme({ id }: { id: string }) {
   const t = chatTheme(chat, L.t)
   const accountWall = L.people.chars.find((c) => c.id === L.me)?.chatWallpaperAssetId
   const wall = useWallpaper(chat, t, accountWall)
+  const lines = useDoodle(t.doodle)
   if (!chat) return null
   const cur = chat.wa?.wallpaper ?? accountWall ?? 'doodle'
   const set = (wa: Partial<NonNullable<typeof chat.wa>>) => updateChat(id, { wa: { ...chat.wa, ...wa } })
   const photo = async () => { const f = await pickFiles('image/*'); if (f[0]) set({ wallpaper: await saveImage(f[0], undefined, 1600) }) }
   const isAsset = cur !== 'doodle' && cur !== 'none' && !cur.startsWith('#')
+  const custom = cur.startsWith('#') && !WALL_COLORS.includes(cur)
   const swatch = (key: string, style: React.CSSProperties, label?: string) => (
-    <button key={key} type="button" aria-label={label ?? key} onClick={() => set({ wallpaper: key })} className="relative h-[64px] w-full rounded-[14px]" style={{ ...style, boxShadow: `inset 0 0 0 0.5px ${L.t.line}` }}>
+    <button key={key} type="button" aria-label={label ?? key} onClick={() => set({ wallpaper: key })} className="relative h-[64px] w-full shrink-0 rounded-[14px]" style={{ ...style, boxShadow: `inset 0 0 0 0.5px ${L.t.line}` }}>
       {cur === key && <span className="absolute right-[5px] top-[5px]"><W.checkCircle c="#111" s={20} /></span>}
     </button>
   )
@@ -272,8 +274,14 @@ export function ChatTheme({ id }: { id: string }) {
           <div className="w-[75%] rounded-[14px] px-[10px] py-[6px] text-[14px]" style={{ background: t.inBg, color: t.text }}>Are you free later?</div>
         </div>
         <div className="flex h-[360px] w-[84px] flex-col gap-[8px] overflow-y-auto">
-          {swatch('doodle', { backgroundColor: t.wall, backgroundImage: doodleUrl(t.doodle), backgroundSize: '180px 180px' }, 'Default')}
+          {swatch('doodle', { backgroundColor: t.wall, backgroundImage: lines, backgroundSize: '200% auto', backgroundPosition: 'center' }, 'Default')}
           {WALL_COLORS.map((c) => swatch(c, { background: c }))}
+          {/* any colour: the system colour picker */}
+          <label className="relative flex h-[64px] w-full shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-[14px]"
+            style={custom ? { background: cur, boxShadow: `inset 0 0 0 0.5px ${L.t.line}` } : { background: 'conic-gradient(#ff3b30, #ff9500, #ffcc00, #34c759, #00c7be, #007aff, #af52de, #ff2d55, #ff3b30)' }}>
+            <input type="color" aria-label="Pick a colour" value={cur.startsWith('#') ? cur : '#1d2a32'} onChange={(e) => set({ wallpaper: e.target.value })} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
+            {custom ? <span className="absolute right-[5px] top-[5px]"><W.checkCircle c="#111" s={20} /></span> : <span className="rounded-full bg-black/35 px-[7px] py-[2px] text-[11px] font-semibold text-white">Pick</span>}
+          </label>
           <button type="button" onClick={photo} className="relative flex h-[64px] w-full shrink-0 items-center justify-center overflow-hidden rounded-[14px]" style={{ background: L.t.card }}>
             {isAsset ? <AssetThumb id={cur} /> : <W.media c={L.t.text} s={24} />}
             {isAsset && <span className="absolute right-[5px] top-[5px]"><W.checkCircle c="#111" s={20} /></span>}
@@ -286,9 +294,9 @@ export function ChatTheme({ id }: { id: string }) {
         ))}
       </div>
       {cur.startsWith('#') && (
-        <div className="mx-[16px] mt-[14px]"><Group><Item label="Doodles" chevron={false} onClick={() => set({ doodle: !chat.wa?.doodle })} right={<Check on={!!chat.wa?.doodle} />} /></Group></div>
+        <div className="mx-[16px] mt-[14px]"><Group><Item label="Doodles" chevron={false} onClick={() => set({ doodle: chat.wa?.doodle === false })} right={<Check on={chat.wa?.doodle !== false} />} /></Group></div>
       )}
-      <p className="mx-[32px] mt-[10px] text-[13px]" style={{ color: L.t.sub }}>Default follows the app’s light or dark mode. The last tile picks a photo as the wallpaper. Without a choice, the chat uses the chat wallpaper from this person’s Character info.</p>
+      <p className="mx-[32px] mt-[10px] text-[13px]" style={{ color: L.t.sub }}>Default is the WhatsApp doodle and follows light or dark. Pick any colour with the rainbow tile, or a photo with the last tile. Without a choice, the chat uses the chat wallpaper from this person’s Character info.</p>
     </Page>
   )
 }

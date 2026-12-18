@@ -1,8 +1,9 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { useAsset, useAssetUrl } from '../../lib/useAssetUrl'
 import type { Chat, Message } from '../../db/schema'
-import { clock, dayLabel, doodleUrl, previewOf, sameDay, WaAvatar, type WaPeople } from './common'
+import { clock, dayLabel, doodleInk, previewOf, sameDay, WaAvatar, type WaPeople } from './common'
 import { Ticks, W } from './icons'
+import { useDoodle } from './common'
 import { nameColor, waTheme, type WaTheme } from './theme'
 
 /** The chat's own light / dark choice (Chat theme), else the app's. */
@@ -14,11 +15,12 @@ export function useWallpaper(chat: Chat | undefined, t: WaTheme, accountWall?: s
   const w = chat?.wa?.wallpaper ?? accountWall ?? 'doodle'
   const isAsset = w !== 'doodle' && w !== 'none' && !w.startsWith('#')
   const url = useAssetUrl(isAsset ? w : undefined)
+  const color = w.startsWith('#') ? w : t.wall
+  const doodle = w === 'doodle' || (w.startsWith('#') && chat?.wa?.doodle !== false)
+  const lines = useDoodle(doodle && !isAsset && w !== 'none' ? (w === 'doodle' ? t.doodle : doodleInk(color)) : undefined)
   if (isAsset) return { backgroundColor: t.wall, backgroundImage: url ? `url(${url})` : undefined, backgroundSize: 'cover', backgroundPosition: 'center' }
   if (w === 'none') return { backgroundColor: t.dark ? '#000' : '#fff' }
-  const color = w.startsWith('#') ? w : t.wall
-  const doodle = w === 'doodle' || chat?.wa?.doodle
-  return { backgroundColor: color, backgroundImage: doodle ? doodleUrl(t.doodle) : undefined, backgroundSize: '360px 360px' }
+  return { backgroundColor: color, backgroundImage: doodle ? lines : undefined, backgroundSize: '100% auto', backgroundRepeat: 'repeat-y' }
 }
 
 /** Each message's time: its own, else the one before it (dialogue imports have none). */

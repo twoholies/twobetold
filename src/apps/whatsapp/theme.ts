@@ -17,7 +17,7 @@ export function waTheme(dark: boolean) {
         glass: 'rgb(30 31 32 / 0.82)',
         glassLine: 'rgb(255 255 255 / 0.10)',
         wall: '#0a0a0a',
-        doodle: 'rgb(255 255 255 / 0.12)',
+        doodle: 'rgb(255 255 255 / 0.095)',
         inBg: '#242626',
         outBg: '#144d37',
         meta: 'rgb(255 255 255 / 0.55)',
@@ -43,8 +43,8 @@ export function waTheme(dark: boolean) {
         greenText: '#1daa61',
         glass: 'rgb(250 250 250 / 0.72)',
         glassLine: 'rgb(0 0 0 / 0.06)',
-        wall: '#efeae2',
-        doodle: 'rgb(90 70 40 / 0.13)',
+        wall: '#faf6f0',
+        doodle: 'rgb(90 70 40 / 0.125)',
         inBg: '#ffffff',
         outBg: '#d9fdd3',
         meta: 'rgb(0 0 0 / 0.45)',
@@ -63,4 +63,4 @@ export const NAME_COLORS = ['#1fa855', '#e5427f', '#7f66ff', '#ff6b35', '#02a698
 export const nameColor = (id: string) => NAME_COLORS[[...id].reduce((a, c) => a + c.charCodeAt(0), 0) % NAME_COLORS.length]
 
 /** Solid wallpaper colors offered in Chat theme. */
-export const WALL_COLORS = ['#f5f1eb', '#dfeee4', '#d9e6f2', '#efe0ea', '#f6ead2', '#e5e5e5', '#1d2a32', '#0b1014', '#3b2f2a', '#20302a']
+export const WALL_COLORS = ['#faf6f0', '#dfeee4', '#d9e6f2', '#efe0ea', '#f6ead2', '#e5e5e5', '#1d2a32', '#0b1014', '#3b2f2a', '#20302a']
