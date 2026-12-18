@@ -29,14 +29,11 @@ body {
 }
 
 /* Phone-sized stage: full screen on iPhone, centered column on larger screens.
-   --app-h is set by lib/viewport.ts when iOS gives a Home Screen app a page area
-   shorter than the screen (it left a band at the bottom). */
+   The Home Screen app uses a solid black status bar (not see-through): with the see-through
+   one, recent iOS made the page shorter than the screen and left a band at the bottom. */
 .stage {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: var(--app-h, 100%);
+  inset: 0;
   background: #000;
   width: 100%;
   max-width: 440px;
