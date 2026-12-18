@@ -7,7 +7,7 @@ import { pickFiles } from '../../lib/files'
 import { ask } from '../instagram/editor'
 import { DialogueImport } from '../messages/DialogueImport'
 import { useKeyboardInset } from '../x/live/LiveCompose'
-import { chatName, glass, GlassBtn, has, othersOf, previewOf, SAFE_TOP, toggleIn, useLive, WaAvatar } from './common'
+import { chatName, edgeFade, glass, GlassBtn, tintedGlass, has, othersOf, previewOf, SAFE_TOP, toggleIn, useLive, WaAvatar } from './common'
 import { chatTheme, E2ENote, MessageList, useWallpaper } from './Bubbles'
 import { W } from './icons'
 
@@ -220,9 +220,10 @@ export function ChatRoom({ id, w }: { id: string; w: number }) {
       </div>
 
       {/* header */}
-      <div className="absolute inset-x-0 top-0 z-10" style={{ paddingTop: SAFE_TOP, background: t.bar, backdropFilter: 'blur(14px) saturate(160%)', WebkitBackdropFilter: 'blur(14px) saturate(160%)' }}>
+      <div className="absolute inset-x-0 top-0 z-10" style={{ paddingTop: SAFE_TOP }}>
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[calc(100%+26px)]" style={edgeFade(t, 'top')} />
         {search === null ? (
-          <div className="flex h-[62px] items-center gap-[10px] px-[20px] pb-[6px]">
+          <div className="relative flex h-[62px] items-center gap-[10px] px-[20px] pb-[6px]">
             <GlassBtn label="Back" onClick={L.pop} size={44} style={{ ...glass(t), width: unreadElsewhere ? 'auto' : 44, padding: unreadElsewhere ? '0 12px 0 9px' : 0, gap: 2 }}>
               <W.back c={iconC} s={22} />{unreadElsewhere > 0 && <span className="text-[16px] font-medium">{unreadElsewhere}</span>}
             </GlassBtn>
@@ -236,7 +237,7 @@ export function ChatRoom({ id, w }: { id: string; w: number }) {
               : <span className="flex h-[44px] shrink-0 items-center gap-[26px] rounded-full px-[15px]" style={glass(t)}><W.video c={iconC} s={26} w={1.7} /><W.phone c={iconC} s={23} w={1.7} /></span>}
           </div>
         ) : (
-          <div className="flex h-[56px] items-center gap-[10px] px-[12px]">
+          <div className="relative flex h-[56px] items-center gap-[10px] px-[12px]">
             <div className="flex h-[40px] flex-1 items-center gap-[8px] rounded-full px-[12px]" style={glass(t)}>
               <W.search c={t.sub} s={17} />
               <input autoFocus value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search" className="min-w-0 flex-1 bg-transparent text-[16px] outline-none" style={{ color: t.text }}
@@ -250,14 +251,15 @@ export function ChatRoom({ id, w }: { id: string; w: number }) {
 
       {/* composer */}
       <div className="absolute inset-x-0 bottom-0 z-10" style={{ paddingBottom: kb ? kb + 6 : 'max(env(safe-area-inset-bottom), 10px)', transition: 'padding .25s' }}>
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[calc(100%+22px)]" style={edgeFade(t, 'bottom')} />
         {as && (
-          <div className="mx-[12px] mb-[6px] flex items-center justify-between rounded-full px-[14px] py-[5px] text-[13px]" style={glass(t)}>
+          <div className="relative mx-[12px] mb-[6px] flex items-center justify-between rounded-full px-[14px] py-[5px] text-[13px]" style={glass(t)}>
             <span>Sending as <b className="font-semibold">{L.people.user(as).name}</b></span>
             <button type="button" aria-label="Stop" onClick={() => setAs(null)}><W.close c={t.sub} s={15} /></button>
           </div>
         )}
         {replyTo && (
-          <div className="mx-[12px] mb-[6px] flex items-stretch gap-[8px] overflow-hidden rounded-[18px] p-[6px]" style={glass(t)}>
+          <div className="relative mx-[12px] mb-[6px] flex items-stretch gap-[8px] overflow-hidden rounded-[18px] p-[6px]" style={glass(t)}>
             <span className="w-[4px] shrink-0 rounded-full bg-[#06cf9c]" />
             <div className="min-w-0 flex-1 py-[2px]">
               <div className="text-[13px] font-semibold text-[#06cf9c]">{replyTo.senderId === L.me ? 'You' : L.people.user(replyTo.senderId).name}</div>
@@ -266,7 +268,7 @@ export function ChatRoom({ id, w }: { id: string; w: number }) {
             <button type="button" aria-label="Cancel reply" onClick={() => setReplyTo(null)} className="px-[6px]"><W.close c={t.sub} s={16} /></button>
           </div>
         )}
-        <div className="flex items-end gap-[10px] px-[16px] pb-[2px] pt-[6px]">
+        <div className="relative flex items-end gap-[10px] px-[16px] pb-[2px] pt-[6px]">
           <button type="button" aria-label="Attach" onClick={plus} className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full" style={glass(t)}><W.plus c={iconC} s={24} w={1.8} /></button>
           <div className="flex min-h-[40px] flex-1 items-center rounded-[20px] pl-[14px] pr-[9px]" style={glass(t)}>
             <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="" rows={1}
@@ -274,13 +276,13 @@ export function ChatRoom({ id, w }: { id: string; w: number }) {
             <button type="button" aria-label="Sticker" onClick={sticker}><W.sticker c={iconC} s={23} /></button>
           </div>
           {text.trim() ? (
-            <button type="button" aria-label="Send" onClick={() => send()} className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full" style={{ background: t.green }}>
+            <button type="button" aria-label="Send" onClick={() => send()} className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full" style={tintedGlass(t)}>
               <svg width="19" height="19" viewBox="0 0 24 24" fill="#fff"><path d="M4 20.5V14l9-2-9-2V3.5L21.5 12z" /></svg>
             </button>
           ) : (
             <>
               <button type="button" aria-label="Camera" onClick={photos} className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full" style={glass(t)}><W.camera c={iconC} s={23} /></button>
-              <button type="button" aria-label="Voice note" onClick={voice} className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full" style={{ background: t.green }}><W.mic c={t.dark ? '#0a0a0a' : '#fff'} s={21} w={2} /></button>
+              <button type="button" aria-label="Voice note" onClick={voice} className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full" style={tintedGlass(t)}><W.mic c={t.dark ? '#0a0a0a' : '#fff'} s={21} w={2} /></button>
             </>
           )}
         </div>

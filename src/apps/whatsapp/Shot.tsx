@@ -5,14 +5,16 @@ import { chatMessages, DEFAULT_SCREEN } from '../../db/messages'
 import { ShapeCtx, useShaped } from '../../ui/shape'
 import StatusBar from '../messages/StatusBar'
 import { DEVICES } from '../messages/PhoneScreen'
-import { chatName, othersOf, useLive, WaAvatar } from './common'
+import { chatName, glass, othersOf, tintedGlass, useLive, WaAvatar } from './common'
 import { chatTheme, E2ENote, MessageList, useWallpaper } from './Bubbles'
 import { statusLine } from './ChatRoom'
 import { W } from './icons'
 import type { WaTheme } from './theme'
 
 /** Solid stand-in for the glass (the saved image can't blur). */
-const pane = (t: WaTheme) => ({ background: t.dark ? '#1e1f20' : 'rgb(255 255 255 / 0.96)', boxShadow: `inset 0 0 0 0.5px ${t.glassLine}, 0 2px 10px rgb(0 0 0 / ${t.dark ? 0.35 : 0.08})` })
+const pane = (t: WaTheme) => ({ ...glass(t, t.dark ? 'rgb(46 46 48 / 0.88)' : 'rgb(255 255 255 / 0.84)'), backdropFilter: undefined, WebkitBackdropFilter: undefined })
+/** The scroll-edge fade, drawn without blur (a saved image can't blur what is behind it). */
+const fade = (t: WaTheme, dir: string) => { const c = t.dark ? '0 0 0' : '255 255 255'; return { background: `linear-gradient(${dir}, rgb(${c}), rgb(${c}) 74%, rgb(${c} / 0))` } }
 
 /** Save image: the chat as a phone screenshot. */
 export function ChatShot({ id, last, onMeasure }: { id: string; last?: number; onMeasure: (h: number) => void }) {
@@ -47,8 +49,9 @@ export function ChatShot({ id, last, onMeasure }: { id: string; last?: number; o
         <MessageList chat={chat} msgs={msgs} me={L.me} people={L.people} t={t} width={w} />
       </div>
       {/* header */}
-      <div className="absolute inset-x-0 top-0 z-10" style={{ paddingTop: 47, background: t.dark ? '#121313' : '#f7f7f7' }}>
-        <div className="flex h-[62px] items-center gap-[10px] px-[20px] pb-[6px]">
+      <div className="absolute inset-x-0 top-0 z-10" style={{ paddingTop: 47 }}>
+        <div aria-hidden className="absolute inset-x-0 top-0 h-[calc(100%+26px)]" style={fade(t, '180deg')} />
+        <div className="relative flex h-[62px] items-center gap-[10px] px-[20px] pb-[6px]">
           <span className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full" style={pane(t)}><W.back c={t.text} s={22} /></span>
           <WaAvatar id={others[0]} assetId={chat.isGroup ? chat.groupAvatarAssetId : other.avatarAssetId} size={40} group={chat.isGroup} />
           <span className="min-w-0 flex-1 leading-[19px]">
@@ -61,11 +64,12 @@ export function ChatShot({ id, last, onMeasure }: { id: string; last?: number; o
         </div>
       </div>
       {/* composer */}
+      <div className="absolute inset-x-0 bottom-0 z-10 h-[120px]" style={fade(t, '0deg')} />
       <div className="absolute inset-x-0 bottom-0 z-10 flex items-end gap-[10px] px-[16px] pb-[30px] pt-[8px]">
         <span className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full" style={pane(t)}><W.plus c={t.text} s={24} w={1.8} /></span>
         <span className="flex h-[40px] flex-1 items-center justify-end rounded-full pr-[9px]" style={pane(t)}><W.sticker c={t.text} s={23} /></span>
         <span className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full" style={pane(t)}><W.camera c={t.text} s={23} /></span>
-        <span className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full" style={{ background: t.green }}><W.mic c={t.dark ? '#0a0a0a' : '#fff'} s={21} w={2} /></span>
+        <span className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full" style={tintedGlass(t)}><W.mic c={t.dark ? '#0a0a0a' : '#fff'} s={21} w={2} /></span>
       </div>
       <div className="absolute inset-x-0 top-0 z-20"><StatusBar s={s} color={t.dark ? '#fff' : '#000'} /></div>
       <div className="absolute bottom-[8px] left-1/2 z-20 h-[5px] w-[139px] -translate-x-1/2 rounded-full" style={{ background: t.text }} />

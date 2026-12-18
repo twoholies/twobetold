@@ -89,12 +89,40 @@ export function WaAvatar({ id, assetId, size = 40, group, style, self }: { id?: 
 }
 
 /** Liquid-glass surface (blurred, translucent). */
-export const glass = (t: WaTheme): CSSProperties => ({
-  background: t.glass,
-  backdropFilter: 'blur(20px) saturate(180%)',
-  WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-  boxShadow: `inset 0 0 0 0.5px ${t.glassLine}, 0 4px 18px rgb(0 0 0 / ${t.dark ? 0.35 : 0.08})`,
+/**
+ * Liquid Glass (iOS 26): see-through, blurred and brightened, with a light rim along the top edge
+ * and a soft drop shadow so it floats over the chat.
+ */
+export const glass = (t: WaTheme, tint?: string): CSSProperties => ({
+  background: tint ?? t.glass,
+  backgroundImage: t.dark
+    ? 'linear-gradient(180deg, rgb(255 255 255 / 0.10), rgb(255 255 255 / 0.02) 55%, rgb(255 255 255 / 0.05))'
+    : 'linear-gradient(180deg, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.12) 55%, rgb(255 255 255 / 0.3))',
+  backdropFilter: 'blur(14px) saturate(190%) brightness(1.04)',
+  WebkitBackdropFilter: 'blur(14px) saturate(190%) brightness(1.04)',
+  boxShadow: t.dark
+    ? 'inset 0 1px 0.5px rgb(255 255 255 / 0.28), inset 0 -0.5px 0.5px rgb(255 255 255 / 0.10), inset 0 0 0 0.5px rgb(255 255 255 / 0.12), 0 8px 24px rgb(0 0 0 / 0.40)'
+    : 'inset 0 1px 0.5px rgb(255 255 255 / 0.95), inset 0 -1px 1px rgb(0 0 0 / 0.05), inset 0 0 0 0.5px rgb(255 255 255 / 0.7), 0 0 0 0.5px rgb(0 0 0 / 0.05), 0 8px 24px rgb(0 0 0 / 0.10)',
 })
+
+/** Coloured glass (the green mic / send button). */
+export const tintedGlass = (t: WaTheme): CSSProperties => ({
+  ...glass(t, t.dark ? 'rgb(33 192 99 / 0.92)' : 'rgb(37 211 102 / 0.85)'),
+  backgroundImage: 'linear-gradient(180deg, rgb(255 255 255 / 0.28), rgb(255 255 255 / 0) 60%)',
+})
+
+/** The soft blurred edge behind a floating header or composer: content fades under it (iOS 26 scroll edge). */
+export const edgeFade = (t: WaTheme, side: 'top' | 'bottom'): CSSProperties => {
+  const dir = side === 'top' ? '180deg' : '0deg'
+  const c = t.dark ? '0 0 0' : '255 255 255'
+  return {
+    background: `linear-gradient(${dir}, rgb(${c} / ${t.dark ? 0.68 : 0.72}), rgb(${c} / 0.32) 55%, rgb(${c} / 0))`,
+    backdropFilter: 'blur(10px)',
+    WebkitBackdropFilter: 'blur(10px)',
+    maskImage: `linear-gradient(${dir}, #000 45%, transparent)`,
+    WebkitMaskImage: `linear-gradient(${dir}, #000 45%, transparent)`,
+  }
+}
 
 /** Round glass button (header actions). */
 export function GlassBtn({ children, onClick, label, size = 38, style }: { children: ReactNode; onClick?: () => void; label: string; size?: number; style?: CSSProperties }) {
