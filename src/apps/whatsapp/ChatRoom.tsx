@@ -9,10 +9,27 @@ import { DialogueImport } from '../messages/DialogueImport'
 import { useKeyboardInset } from '../x/live/LiveCompose'
 import { chatName, edgeFade, glass, GlassBtn, tintedGlass, has, othersOf, previewOf, SAFE_TOP, toggleIn, useLive, WaAvatar } from './common'
 import { chatTheme, E2ENote, MessageList, useWallpaper } from './Bubbles'
-import { W } from './icons'
+import { Ticks, W } from './icons'
 import { nameColor } from './theme'
 
 const EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🙏', '🔥']
+
+type TickStatus = Message['status']
+const TICKS: [string, TickStatus][] = [['Sent', undefined], ['Delivered', 'delivered'], ['Read', 'read']]
+const tickName = (st: TickStatus) => TICKS.find(([, v]) => v === st)?.[0] ?? 'Sent'
+
+/** Ticks given to new messages you send (remembered on this device). */
+const NEW_TICKS_KEY = 'wa.newTicks'
+const readNewTicks = (): TickStatus => { const v = localStorage.getItem(NEW_TICKS_KEY); return v === 'delivered' || v === 'read' ? v : undefined }
+
+/** A sheet to pick Sent / Delivered / Read. */
+function pickTicks(L: ReturnType<typeof useLive>, title: string, cur: TickStatus, set: (st: TickStatus) => void) {
+  L.sheet(title, TICKS.map(([label, st]) => ({
+    label: <span className="flex items-center gap-[10px]">{label}<Ticks status={st} c="#8e8e93" blue="#3e7fc6" s={17} /></span>,
+    selected: cur === st,
+    onClick: () => set(st),
+  })))
+}
 
 /** Header line under the name. */
 export function statusLine(chat: { isGroup: boolean; wa?: { status?: string } }, names: string[]) {
@@ -51,6 +68,9 @@ function MessageMenu({ m, mine, onClose, onReply, onEdit, onSender }: { m: Messa
     [m.starred ? 'Unstar' : 'Star', (p) => <W.star {...p} />, () => { updateMessage(m.id, { starred: !m.starred }); onClose() }],
     ['Edit', W.pencil, () => { onClose(); onEdit() }],
     ['Change sender', W.swap, () => { onClose(); onSender() }],
+    ...(mine && m.kind !== 'system' && m.kind !== 'unread' && m.kind !== 'typing'
+      ? [[`Ticks: ${tickName(m.status)}`, (p: { c: string; s: number }) => <Ticks status="read" c={p.c} blue={p.c} s={p.s} />, () => { onClose(); pickTicks(L, 'Ticks', m.status, (st) => updateMessage(m.id, { status: st })) }] as [string, (p: { c: string; s: number }) => React.ReactNode, () => void]]
+      : []),
     ['Delete', W.trash, () => { onClose(); if (confirm('Delete this message?')) deleteMessage(m.id) }, true],
   ]
   const card = { ...glass(t), background: t.dark ? 'rgb(40 40 42 / 0.88)' : 'rgb(250 250 250 / 0.9)' }
@@ -122,6 +142,7 @@ export function ChatRoom({ id, w }: { id: string; w: number }) {
   const [shortcuts, setShortcuts] = useState(false)
   const [search, setSearch] = useState<string | null>(null)
   const [dialogue, setDialogue] = useState(false)
+  const [newTicks, setNewTicks] = useState<TickStatus>(readNewTicks)
   const scroller = useRef<HTMLDivElement>(null)
   const press = useRef<number | undefined>(undefined)
   const kb = useKeyboardInset()
@@ -153,7 +174,7 @@ export function ChatRoom({ id, w }: { id: string; w: number }) {
     if (!body && !extra.assetIds) return
     const typing = msgs.find((m) => m.kind === 'typing' && m.senderId === sender)
     if (typing) await deleteMessage(typing.id)
-    await addMessage(id, { kind: extra.assetIds ? 'photo' : 'text', senderId: sender, text: body || undefined, replyToId: replyTo?.id, at: Date.now(), ...extra })
+    await addMessage(id, { kind: extra.assetIds ? 'photo' : 'text', senderId: sender, text: body || undefined, replyToId: replyTo?.id, at: Date.now(), ...(sender === L.me ? { status: newTicks } : {}), ...extra })
     setText('')
     setReplyTo(null)
   }
@@ -168,7 +189,10 @@ export function ChatRoom({ id, w }: { id: string; w: number }) {
     if (cur) await deleteMessage(cur.id)
     else await addMessage(id, { kind: 'typing', senderId: who, at: Date.now() })
   }
-  const post = (msg: Partial<Message>) => addMessage(id, { kind: 'text', senderId: sender, at: Date.now(), ...msg } as Parameters<typeof addMessage>[1])
+  const post = (msg: Partial<Message>) => addMessage(id, { kind: 'text', senderId: sender, at: Date.now(), ...(sender === L.me ? { status: newTicks } : {}), ...msg } as Parameters<typeof addMessage>[1])
+  const chooseNewTicks = () => pickTicks(L, 'Ticks for new messages you send', newTicks, (st) => { setNewTicks(st); if (st) localStorage.setItem(NEW_TICKS_KEY, st); else localStorage.removeItem(NEW_TICKS_KEY) })
+  const allTicks = () => pickTicks(L, 'Set the ticks of all your messages in this chat', undefined, (st) =>
+    Promise.all(msgs.filter((m) => m.senderId === L.me && !['system', 'unread', 'typing'].includes(m.kind)).map((m) => updateMessage(m.id, { status: st }))))
   const voice = () => { const v = prompt('Voice note length (seconds)', '5'); const sec = Number(v); if (v !== null && sec > 0) post({ kind: 'voice', voiceDuration: sec }) }
   const location = () => { const v = prompt('Place name (optional)', ''); if (v !== null) post({ kind: 'location', text: v.trim() || undefined }) }
   const poll = () => {
@@ -201,6 +225,8 @@ export function ChatRoom({ id, w }: { id: string; w: number }) {
     ...others.map((o) => ({ label: as === o ? `Stop sending as ${L.people.user(o).name}` : `Send as ${L.people.user(o).name}`, onClick: () => setAs(as === o ? null : o) })),
     ...others.slice(0, chat.isGroup ? 3 : 1).map((o) => ({ label: msgs.some((m) => m.kind === 'typing' && m.senderId === o) ? `Hide “typing…” (${L.people.user(o).name})` : `Show “typing…” (${L.people.user(o).name})`, onClick: () => typing(o) })),
     { label: 'Dialogue from Story…', onClick: () => setDialogue(true) },
+    { label: `Ticks for new messages: ${tickName(newTicks)}`, onClick: chooseNewTicks },
+    { label: 'Ticks of all my messages…', onClick: allTicks },
     { label: 'Save chat as image', onClick: () => L.shot(id) },
   ])
   const hold = (m: Message) => ({
