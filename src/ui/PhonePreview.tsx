@@ -144,10 +144,54 @@ export async function renderScreen(el: HTMLElement, w: number, h: number) {
   try {
     await wait(60) // let screens draw their snapshot-only parts
     await Promise.all([...el.querySelectorAll('img')].map((i) => i.decode().catch(() => undefined)))
-    return await drawScreen(el, w, h)
+    const restore = await shrinkImages(el, Math.min(3, bestRatio(w, h))) // 3× is an iPhone's own sharpness
+    try { return await drawScreen(el, w, h) } finally { restore() }
   } finally {
     setSnapping(false)
   }
+}
+
+const shrunk = new Map<string, string>()
+/**
+ * Photos are stored up to 1600 px but often shown at 200. Put into the snapshot as they are, they make it huge:
+ * slow, and Safari may give up on them (a "?" in the picture). So each one is swapped, only while the picture
+ * is drawn, for a copy at the size it is shown (at the picture's resolution).
+ */
+async function shrinkImages(root: HTMLElement, ratio: number) {
+  const undo: (() => void)[] = []
+  const scale = root.getBoundingClientRect().width / root.offsetWidth || 1 // the preview is scaled down on screen
+  await Promise.all([...root.querySelectorAll('img')].map(async (img) => {
+    const src = img.currentSrc || img.src
+    if (!src || src.startsWith('data:') || !img.naturalWidth) return
+    const box = img.getBoundingClientRect()
+    const bw = (box.width / scale) * ratio, bh = (box.height / scale) * ratio
+    if (!bw || !bh) return
+    const cover = getComputedStyle(img).objectFit === 'cover'
+    const k = Math.min(1, (cover ? Math.max : Math.min)(bw / img.naturalWidth, bh / img.naturalHeight) * 1.1)
+    if (k > 0.8) return // already about the right size
+    const cw = Math.max(1, Math.round(img.naturalWidth * k)), ch = Math.max(1, Math.round(img.naturalHeight * k))
+    const key = `${src} ${cw}x${ch}`
+    let url = shrunk.get(key)
+    if (!url) {
+      const c = document.createElement('canvas')
+      c.width = cw
+      c.height = ch
+      const x = c.getContext('2d')
+      if (!x) return
+      x.imageSmoothingQuality = 'high'
+      x.drawImage(img, 0, 0, cw, ch)
+      url = cover ? c.toDataURL('image/jpeg', 0.88) : c.toDataURL('image/png') // "contain" ones may be stickers with see-through parts
+      c.width = c.height = 0
+      if (shrunk.size > 200) shrunk.clear()
+      shrunk.set(key, url)
+    }
+    const { srcset } = img
+    img.srcset = ''
+    img.src = url
+    await img.decode().catch(() => undefined)
+    undo.push(() => { img.src = src; img.srcset = srcset })
+  }))
+  return () => undo.forEach((f) => f())
 }
 
 async function drawScreen(el: HTMLElement, w: number, h: number) {
