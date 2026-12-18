@@ -66,7 +66,7 @@ function PostPhoto({ id, span }: { id: string; span: boolean }) {
   const photo = useAsset(id)
   return (
     <div className="flex min-h-0 min-w-0 items-center justify-center" style={{ gridRow: span ? 'span 2' : undefined }}>
-      {photo && <img src={photo.url} alt="" draggable={false} className="h-full w-full object-contain" />}
+      {photo && <img src={photo.url} alt="" draggable={false} className="h-full w-full object-cover" />}
     </div>
   )
 }
@@ -75,10 +75,11 @@ function PostPhoto({ id, span }: { id: string; span: boolean }) {
 export function XMedia({ ids, t, width, maxH = 420, radius = 15 }: { ids: string[]; t: XTheme; width: number; maxH?: number; radius?: number }) {
   if (!ids.length) return null
   const rows = Math.ceil(ids.length / 2)
+  const aspectRatio = ids.length === 1 ? 4 / 5 : 16 / 9
   // Overlay separators so the grid tracks retain exact 8:9 and 16:9 proportions.
   return (
     <div className="relative mx-auto grid overflow-hidden" style={{
-      width: Math.min(width, maxH * 16 / 9), maxWidth: '100%', aspectRatio: '16 / 9',
+      width: Math.min(width, maxH * aspectRatio), maxWidth: '100%', aspectRatio,
       borderRadius: radius, background: t.card,
       gridTemplateColumns: ids.length === 1 ? '1fr' : 'repeat(2, minmax(0, 1fr))',
       gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`,
