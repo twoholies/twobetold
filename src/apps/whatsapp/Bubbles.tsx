@@ -77,25 +77,32 @@ function FakeMap({ seed, dark }: { seed: string; dark: boolean }) {
   )
 }
 
-/** The little curl at the bottom corner of the last bubble in a run (WhatsApp for iOS). */
-function Tail({ mine, color }: { mine: boolean; color: string }) {
+/**
+ * The tail of the last bubble in a run, measured from WhatsApp for iOS: the bubble keeps its
+ * round 18pt corner, and a small horn leaves that curve, dips down to a sharp tip about 5pt
+ * outside the bubble, then sweeps back up the side. Drawn for the right side; mirrored for the left.
+ */
+function Tail({ mine, color, rim }: { mine: boolean; color: string; rim?: string }) {
   return (
-    <svg width="10" height="17" viewBox="0 0 10 17" className="pointer-events-none absolute bottom-0" style={mine ? { right: -5 } : { left: -5, transform: 'scaleX(-1)' }}>
-      <path d="M0 0c0 8 1.4 12.6 5.6 15.2.9.5 2.6 1.1 4 1.4.5.1.4.4-.1.4H0z" fill={color} />
+    <svg width="13" height="14" viewBox="0 0 13 14" className="pointer-events-none absolute bottom-0 overflow-visible" style={mine ? { right: -5 } : { left: -5, transform: 'scaleX(-1)' }}>
+      <path d="M8 .5 0 2l1 8.2Q7 14 13 14Q8.5 9 8 .5z" fill={color} />
+      {rim && <path d="M1 10.2Q7 14 13 14Q8.5 9 8 .5" fill="none" stroke={rim} strokeWidth="0.75" />}
     </svg>
   )
 }
 
-/** Bubble corners: the corner with the tail is tight so the curl joins it. */
-const corners = (mine: boolean, tail: boolean, r = 18) =>
-  ({ borderRadius: r, ...(tail ? (mine ? { borderBottomRightRadius: 4 } : { borderBottomLeftRadius: 4 }) : {}) })
+/** Bubble corners: all round; the tail sits on the curve. */
+const corners = (_mine: boolean, _tail: boolean, r = 18) => ({ borderRadius: r })
+
+/** The thin light edge along the bubble (iOS 26 look). */
+const rimOf = (t: WaTheme) => (t.dark ? 'rgb(255 255 255 / 0.07)' : 'rgb(255 255 255 / 0.55)')
 
 const CallIcon = ({ c, out, video, missed }: { c: string; out: boolean; video?: boolean; missed?: boolean }) => (
   <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke={missed ? '#f15c6d' : c} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
     {video
       ? <><rect x="2.5" y="7" width="12.5" height="10.5" rx="2.6" /><path d="m15 11 5-3v8.5l-5-3" /></>
-      : <path d="M5.6 4h2.6l1.4 3.8-1.9 1.2a10.6 10.6 0 0 0 5.9 5.9l1.2-1.9 3.8 1.4v2.6a1.9 1.9 0 0 1-2 1.9C9.4 18.4 4.3 13.3 3.7 6a1.9 1.9 0 0 1 1.9-2z" />}
-    {!video && (out ? <path d="M15 9l5.5-5.5M16.5 3.5h4v4" /> : <path d="M20.5 3.5 15 9M15 5v4h4" />)}
+      : <path d="M6.2 4.2c.6-.5 1.5-.4 2 .2l1.8 2.4c.4.6.4 1.4-.1 1.9l-1 1.1c.9 1.9 2.4 3.4 4.3 4.3l1.1-1c.5-.5 1.3-.5 1.9-.1l2.4 1.8c.6.5.7 1.4.2 2l-1 1.2c-.7.8-1.8 1.1-2.8.8C10.5 17.5 6.5 13.5 5.2 9c-.3-1 0-2.1.8-2.8z" fill={missed ? '#f15c6d' : c} stroke="none" />}
+    {!video && (out ? <path d="M14.5 9.5 19.5 4.5M15.8 4.5h3.7v3.7" strokeWidth="1.6" /> : <path d="M19.5 4.5 14.5 9.5M14.5 5.8v3.7h3.7" strokeWidth="1.6" />)}
   </svg>
 )
 
@@ -199,11 +206,11 @@ export function MessageList({ chat, msgs, me, people, t, width, query, hold, onQ
                 ) : m.kind === 'typing' ? (
                   <div className="relative flex h-[36px] items-center gap-[4px] px-[14px]" style={{ background: bg, ...corners(mine, !contNext) }}>
                     {[0, 1, 2].map((d) => <span key={d} className="typing-dot h-[7px] w-[7px] rounded-full" style={{ background: t.meta, animationDelay: `${d * 0.18}s` }} />)}
-                    {!contNext && <Tail mine={mine} color={bg} />}
+                    {!contNext && <Tail mine={mine} color={bg} rim={rimOf(t)} />}
                   </div>
                 ) : (
-                  <div className="relative" style={{ background: bg, ...corners(mine, !contNext, m.kind === 'call' ? 22 : 18), padding: photo || m.kind === 'location' || m.kind === 'call' ? 3 : quoted ? '4px 4px 7px 4px' : '6px 11px 7px 12px', color: t.text, boxShadow: t.dark ? undefined : '0 1px 0.5px rgb(11 20 26 / 0.13)' }}>
-                    {!contNext && <Tail mine={mine} color={bg} />}
+                  <div className="relative" style={{ background: bg, ...corners(mine, !contNext), padding: photo || m.kind === 'location' ? 3 : m.kind === 'call' ? 0 : quoted ? '4px 4px 7px 4px' : '6px 11px 7px 12px', color: t.text, boxShadow: `inset 0 0 0 0.75px ${rimOf(t)}${t.dark ? '' : ', 0 1px 0.5px rgb(11 20 26 / 0.10)'}` }}>
+                    {!contNext && <Tail mine={mine} color={bg} rim={rimOf(t)} />}
                     {showName && <div className="text-[13.5px] font-semibold" style={{ color: nameColor(m.senderId), padding: photo ? '3px 7px 4px' : '0 0 1px' }}>{people.user(m.senderId).name}</div>}
                     {quoted && (
                       <button type="button" onClick={() => onQuote?.(quoted.id)} className="mb-[5px] flex w-full min-w-[180px] overflow-hidden rounded-[14px] text-left" style={{ background: mine ? t.quoteOut : t.quote }}>
@@ -259,15 +266,15 @@ export function MessageList({ chat, msgs, me, people, t, width, query, hold, onQ
                         <div className="-mx-[9px] -mb-[7px] mt-[4px] border-t py-[10px] text-center text-[16px] font-medium" style={{ borderColor: t.line, color: t.greenText }}>Message</div>
                       </div>
                     ) : m.kind === 'call' ? (
-                      <div className="relative flex items-center gap-[14px] rounded-[19px] py-[9px] pl-[10px] pr-[14px]" style={{ background: t.dark ? '#1d1e1e' : 'rgb(0 0 0 / 0.04)', minWidth: 170 }}>
-                        <span className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full" style={{ background: t.dark ? '#111212' : 'rgb(0 0 0 / 0.06)' }}>
+                      <div className="relative flex items-center gap-[13px] py-[11px] pl-[12px] pr-[14px]" style={{ minWidth: 186 }}>
+                        <span className="flex h-[45px] w-[45px] shrink-0 items-center justify-center rounded-full" style={{ background: t.dark ? 'rgb(0 0 0 / 0.32)' : 'rgb(255 255 255 / 0.6)' }}>
                           <CallIcon c={t.text} out={mine} video={m.call?.video} missed={m.call?.missed} />
                         </span>
-                        <span className="min-w-0 pb-[12px] pr-[30px]">
+                        <span className="min-w-0 pb-[2px] pr-[50px]">
                           <span className="block text-[17px] font-semibold leading-[22px]">{m.call?.missed ? 'Missed ' + (m.call?.video ? 'video' : 'voice') : m.call?.video ? 'Video' : 'Voice'} call</span>
-                          <span className="block text-[16px] leading-[21px]" style={{ color: t.meta }}>{m.call?.length || (m.call?.missed ? (mine ? 'No answer' : 'Tap to call back') : '')}</span>
+                          <span className="block text-[17px] leading-[22px]" style={{ color: t.meta }}>{m.call?.length || (m.call?.missed ? 'Tap to call back' : mine ? 'No answer' : 'Missed')}</span>
                         </span>
-                        <span className="absolute bottom-[6px] right-[11px]">{meta}</span>
+                        <span className="absolute bottom-[9px] right-[13px] text-[12px] tracking-[0.2px]" style={{ color: t.meta }}>{clock(at)}</span>
                       </div>
                     ) : m.kind === 'voice' ? (
                       <div className="flex items-center gap-[10px]" style={{ width: Math.min(maxW - 20, 280) }}>
