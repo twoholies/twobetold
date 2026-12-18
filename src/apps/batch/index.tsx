@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import JSZip from 'jszip'
 import { db, type BatchItem } from '../../db/schema'
 import { APPS } from '../registry'
-import { formatBytes, saveFile } from '../../lib/files'
+import { formatBytes, saveFile, tryShare } from '../../lib/files'
 import { Page, Section, Toast } from '../../ui/ios'
 import { errText } from '../../ui/PhonePreview'
 import { SortableList, type HandleProps } from '../../ui/Sortable'
@@ -53,9 +53,9 @@ export default function BatchApp() {
     setBusy('save')
     try {
       const fs = files()
-      if (navigator.canShare?.({ files: fs })) {
-        try { await navigator.share({ files: fs }); flash('Saved') } catch (e) { if ((e as DOMException).name !== 'AbortError') throw e }
-      } else await zip(fs)
+      const shared = await tryShare(fs)
+      if (shared) flash('Shared')
+      else if (shared === undefined) await zip(fs)
     } catch (e) {
       alert(`Could not save: ${errText(e)}`)
     } finally { setBusy('') }

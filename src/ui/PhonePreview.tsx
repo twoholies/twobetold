@@ -8,7 +8,7 @@ import { appOfPath } from '../lib/appearance'
 import { FitHCtx, SHAPES, ShapeCtx, savedShape, saveShape, setSnapping, shapeH, type Shape } from './shape'
 
 /** Biggest pixel ratio that stays under Safari's canvas limit (16.7 MP), at most 4×. */
-export const bestRatio = (w: number, h: number) => Math.max(1, Math.min(4, Math.floor(Math.sqrt(16_000_000 / (w * h)) * 10) / 10))
+export const bestRatio = (w: number, h: number) => Math.min(4, 16384 / Math.max(w, h), Math.sqrt(16_000_000 / (w * h)))
 
 const loadImage = (url: string) =>
   new Promise<HTMLImageElement>((res, rej) => {
@@ -23,27 +23,30 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 /** Draw an SVG snapshot onto a canvas and read it back as PNG; the canvas is released right away (iOS memory limit). */
 async function svgToPng(svgUrl: string, w: number, h: number, ratio: number) {
   const canvas = document.createElement('canvas')
-  canvas.width = Math.round(w * ratio)
-  canvas.height = Math.round(h * ratio)
-  const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error('The browser has no memory left for the image. Close other tabs and try again.')
-  // Safari leaves the photos inside an SVG blank until the SVG has been loaded once before, so it is loaded and drawn twice
-  for (let pass = 0; pass < 2; pass++) {
-    const img = await loadImage(svgUrl)
-    await img.decode?.().catch(() => undefined)
-    await wait(pass ? 120 : 250)
-    ctx.clearRect(0, 0, canvas.width, canvas.height)
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+  try {
+    canvas.width = Math.floor(w * ratio)
+    canvas.height = Math.floor(h * ratio)
+    const ctx = canvas.getContext('2d')
+    if (!ctx) throw new Error('The browser has no memory left for the image. Close other tabs and try again.')
+    // Safari leaves the photos inside an SVG blank until the SVG has been loaded once before, so it is loaded and drawn twice
+    for (let pass = 0; pass < 2; pass++) {
+      const img = await loadImage(svgUrl)
+      await img.decode?.().catch(() => undefined)
+      await wait(pass ? 120 : 250)
+      ctx.clearRect(0, 0, canvas.width, canvas.height)
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+    }
+    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/png'))
+    if (blob?.size) return { blob, width: canvas.width, height: canvas.height }
+  } finally {
+    canvas.width = canvas.height = 0
   }
-  const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/png'))
-  canvas.width = canvas.height = 0
-  return blob
 }
 
 /** Characters XML does not allow (e.g. the vertical tab Google Docs puts in pasted text) make Safari refuse the whole snapshot. */
 const stripBadChars = (svgUrl: string) => svgUrl.replace(/%(0[0-8BCEF]|1[0-9A-F])/gi, '')
 
-const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACw='
+const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
 
 const visibleIn = (el: Element, root: HTMLElement, rootBox: DOMRect) => {
   const clip = el.parentElement?.closest('[data-clip]')
@@ -62,10 +65,14 @@ const visibleIn = (el: Element, root: HTMLElement, rootBox: DOMRect) => {
 function prepareSnapshot(root: HTMLElement) {
   const undo: (() => void)[] = []
   const rootBox = root.getBoundingClientRect()
+  // Padding shifts live rows until cloning drops the skipped ones. Measure photos first.
+  const hidden = [...root.querySelectorAll('img')].filter(img => !visibleIn(img, root, rootBox))
   const lists = new Map<HTMLElement, HTMLElement[]>()
   for (const r of root.querySelectorAll<HTMLElement>('[data-row]')) {
     const list = r.parentElement!
-    lists.set(list, [...(lists.get(list) ?? []), r])
+    const rows = lists.get(list)
+    if (rows) rows.push(r)
+    else lists.set(list, [r])
   }
   for (const [list, rows] of lists) {
     const shown = rows.map((r) => visibleIn(r, root, rootBox))
@@ -76,8 +83,8 @@ function prepareSnapshot(root: HTMLElement) {
     if (pad) list.style.paddingTop = `${(parseFloat(getComputedStyle(list).paddingTop) || 0) + pad}px`
     undo.push(() => { list.style.paddingTop = paddingTop; rows.forEach((r) => r.removeAttribute('data-snap-skip')) })
   }
-  for (const img of root.querySelectorAll('img')) {
-    if (img.closest('[data-snap-skip]') || visibleIn(img, root, rootBox)) continue
+  for (const img of hidden) {
+    if (img.closest('[data-snap-skip]')) continue
     const { src } = img
     const { width, height } = img.style
     img.style.width = `${img.offsetWidth}px`
@@ -90,15 +97,26 @@ function prepareSnapshot(root: HTMLElement) {
 const notSkipped = (node: HTMLElement) => !(node instanceof Element && node.hasAttribute('data-snap-skip'))
 
 /** Render a phone screen to a PNG at the best quality the browser can draw. */
-export async function renderScreen(el: HTMLElement, w: number, h: number) {
+async function captureScreen(el: HTMLElement, w: number, h: number) {
   setSnapping(true)
   try {
     await wait(60) // let screens draw their snapshot-only parts
-    await Promise.all([...el.querySelectorAll('img')].map((i) => i.decode().catch(() => undefined)))
+    const box = el.getBoundingClientRect()
+    const visible = [...el.querySelectorAll('img')].filter(img => visibleIn(img, el, box))
+    await Promise.all(visible.map(async img => {
+      try { await img.decode() } catch {
+        if (!img.naturalWidth) throw new Error('A visible photo could not load. Check the preview or replace the photo and try again.')
+      }
+    }))
+    await document.fonts.ready
     return await drawScreen(el, w, h)
   } finally {
     setSnapping(false)
   }
+}
+
+export async function renderScreen(el: HTMLElement, w: number, h: number) {
+  return (await captureScreen(el, w, h)).blob
 }
 
 async function drawScreen(el: HTMLElement, w: number, h: number) {
@@ -114,7 +132,7 @@ async function drawScreen(el: HTMLElement, w: number, h: number) {
       try { raw = await toSvg(el, { ...base, skipFonts, filter: notSkipped }) } finally { restore() }
       const svg = stripBadChars(raw)
       lastSize = svg.length
-      const blob = await svgToPng(svg, w, h, Math.max(1, ratio * scale))
+      const blob = await svgToPng(svg, w, h, ratio * scale)
       if (blob) return blob
     } catch (e) {
       lastErr = e
@@ -127,7 +145,7 @@ async function drawScreen(el: HTMLElement, w: number, h: number) {
 /** Readable text for anything thrown (an image load failure throws an Event, whose message is undefined). */
 export const errText = (e: unknown) => (e instanceof Error ? e.message : e instanceof Event ? `an image could not be loaded (${e.type})` : String(e))
 
-export const cleanName = (filename: string) => filename.replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || 'screenshot.png'
+export const cleanName = (filename: string) => (filename.replace(/\.png$/i, '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || 'screenshot') + '.png'
 
 export async function exportScreen(el: HTMLElement, w: number, h: number, filename: string) {
   await saveFile(await renderScreen(el, w, h), cleanName(filename))
@@ -168,17 +186,16 @@ export function PhonePreview({ w, h: screenH, filename, onClose, children, foote
   const draw = async () => {
     const el = phone.current?.firstElementChild as HTMLElement | null
     if (!el) throw new Error('Nothing to draw.')
-    return renderScreen(el, w, h)
+    return captureScreen(el, w, h)
   }
   const run = async (kind: 'save' | 'batch') => {
     if (busy) return
     setBusy(kind)
     try {
-      const blob = await draw()
+      const { blob, width, height } = await draw()
       if (kind === 'save') await saveFile(blob, cleanName(name))
       else {
-        const r = bestRatio(w, h)
-        await db.batch.add({ id: newId(), filename: cleanName(name), blob, w: Math.round(w * r), h: Math.round(h * r), app: appOfPath(location.hash.slice(1)), createdAt: Date.now() })
+        await db.batch.add({ id: newId(), filename: cleanName(name), blob, w: width, h: height, app: appOfPath(location.hash.slice(1)), createdAt: Date.now() })
         setToast('Added to Batch Export')
         setTimeout(() => setToast(''), 1600)
       }
@@ -190,10 +207,10 @@ export function PhonePreview({ w, h: screenH, filename, onClose, children, foote
   }
   const pill = 'rounded-full px-4 py-1.5 text-[15px] font-semibold disabled:opacity-60'
   return (
-    <div className="fixed inset-0 z-50 mx-auto flex max-w-[440px] flex-col bg-[#1c1c1e]" onClick={onClose}>
+    <div className="fixed inset-0 z-50 mx-auto flex max-w-[440px] flex-col bg-[#1c1c1e]" onClick={busy ? undefined : onClose}>
       <div className="flex items-center justify-between gap-2 px-4 pb-2 pt-[calc(env(safe-area-inset-top)+10px)] text-white">
         <button className={`${pill} bg-[rgb(255_255_255/0.15)]`}>Done</button>
-        <Link to="/batch" onClick={(e) => e.stopPropagation()} className="rounded-full px-3 py-1.5 text-[15px] text-[#0a84ff]">
+        <Link to="/batch" onClick={(e) => { e.stopPropagation(); if (busy) e.preventDefault() }} className="rounded-full px-3 py-1.5 text-[15px] text-[#0a84ff]">
           Batch{count ? ` (${count})` : ''}
         </Link>
         <button onClick={(e) => { e.stopPropagation(); run('save') }} disabled={!!busy} className={`${pill} bg-[#0a84ff]`}>
@@ -218,7 +235,7 @@ export function PhonePreview({ w, h: screenH, filename, onClose, children, foote
         <div className="flex items-center gap-2">
           <div className="flex flex-1 rounded-full bg-[rgb(255_255_255/0.1)] p-1" role="radiogroup" aria-label="Image size">
             {shapes.map((o) => (
-              <button key={o.value} type="button" role="radio" aria-checked={shape === o.value} onClick={() => setShape(o.value)}
+              <button key={o.value} type="button" disabled={!!busy} role="radio" aria-checked={shape === o.value} onClick={() => setShape(o.value)}
                 className={`flex-1 rounded-full py-1.5 text-[14px] ${shape === o.value ? 'bg-white font-semibold text-black' : 'text-white/70'}`}>
                 {o.label}
               </button>

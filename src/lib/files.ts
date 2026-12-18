@@ -1,14 +1,20 @@
+/** A cancelled share is intentional. Only unsupported or failed shares need a fallback. */
+export async function tryShare(files: File[]): Promise<boolean | undefined> {
+  try {
+    if (!navigator.canShare?.({ files })) return undefined
+    await navigator.share({ files })
+    return true
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') return false
+    return undefined
+  }
+}
+
 /** Save a file: iOS share sheet when available (Save to Files), otherwise a normal download. */
 export async function saveFile(blob: Blob, filename: string) {
   const file = new File([blob], filename, { type: blob.type })
-  if (navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file] })
-      return true
-    } catch (e) {
-      if ((e as DOMException).name === 'AbortError') return false
-    }
-  }
+  const shared = await tryShare([file])
+  if (shared !== undefined) return shared
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
