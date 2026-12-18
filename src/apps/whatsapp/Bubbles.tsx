@@ -171,7 +171,7 @@ export function MessageList({ chat, msgs, me, people, t, width, query, hold, onQ
           let count = 0
           for (const x of msgs.slice(i + 1)) if (x.senderId !== me && !['system', 'timestamp', 'unread', 'typing'].includes(x.kind)) count++
           return (
-            <div key={m.id} data-msg={m.id}>
+            <div key={m.id} data-msg={m.id} data-row>
               {newDay && <DateChip t={t}>{dayLabel(at)}</DateChip>}
               <div className="my-[10px] py-[6px] text-center text-[15px] font-semibold" style={{ background: t.dark ? 'rgb(0 0 0 / 0.42)' : 'rgb(255 255 255 / 0.55)', color: t.dark ? 'rgb(255 255 255 / 0.75)' : '#54656f', borderTop: `0.5px solid ${t.dark ? 'rgb(255 255 255 / 0.16)' : 'rgb(0 0 0 / 0.1)'}` }}>
                 {m.text || `${Math.max(count, 1)} unread message${count > 1 ? 's' : ''}`}
@@ -180,7 +180,7 @@ export function MessageList({ chat, msgs, me, people, t, width, query, hold, onQ
           )
         }
         if (m.kind === 'system' || m.kind === 'timestamp') {
-          return <div key={m.id}>{newDay && <DateChip t={t}>{dayLabel(at)}</DateChip>}<DateChip t={t}>{(m.text ?? '').replace('{who}', mine ? 'You' : people.user(m.senderId).name)}</DateChip></div>
+          return <div key={m.id} data-row>{newDay && <DateChip t={t}>{dayLabel(at)}</DateChip>}<DateChip t={t}>{(m.text ?? '').replace('{who}', mine ? 'You' : people.user(m.senderId).name)}</DateChip></div>
         }
         const contNext = next && next.senderId === m.senderId && !['system', 'timestamp', 'unread'].includes(next.kind) && sameDay(times[i + 1], at)
         const firstOfRun = !prev || prev.senderId !== m.senderId || newDay || ['system', 'timestamp', 'unread'].includes(prev.kind)
@@ -204,7 +204,7 @@ export function MessageList({ chat, msgs, me, people, t, width, query, hold, onQ
         )
         const dim = q && !(m.text ?? '').toLowerCase().includes(q)
         return (
-          <div key={m.id} data-msg={m.id}>
+          <div key={m.id} data-msg={m.id} data-row>
             {newDay && <DateChip t={t}>{dayLabel(at)}</DateChip>}
             <div className={`flex items-end px-[10px] ${mine ? 'justify-end' : 'justify-start'}`} style={{ marginTop: firstOfRun && !newDay ? 8 : 2, marginBottom: reacts.length ? 14 : 0, opacity: dim ? 0.45 : 1 }}>
               {chat.isGroup && !mine && <span className="mr-[6px] w-[28px] shrink-0">{!contNext && <WaAvatar id={m.senderId} assetId={people.user(m.senderId).avatarAssetId} size={28} />}</span>}
