@@ -78,7 +78,7 @@ export function XMedia({ ids, t, width, maxH = 420, radius = 15 }: { ids: string
   const aspectRatio = ids.length === 1 ? 4 / 5 : 16 / 9
   // Overlay separators so the grid tracks retain exact 8:9 and 16:9 proportions.
   return (
-    <div className="relative mx-auto grid overflow-hidden" style={{
+    <div className="relative grid overflow-hidden" style={{
       width: Math.min(width, maxH * aspectRatio), maxWidth: '100%', aspectRatio,
       borderRadius: radius, background: t.card,
       gridTemplateColumns: ids.length === 1 ? '1fr' : 'repeat(2, minmax(0, 1fr))',
