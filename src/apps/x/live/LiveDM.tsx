@@ -164,7 +164,11 @@ export function LiveDM({ id, preview = false }: { id: string; preview?: boolean 
   const scroller = useRef<HTMLDivElement>(null)
   const press = useRef<number | undefined>(undefined)
   const kb = useKeyboardInset()
+  const [selectedSender, setSelectedSender] = useState<string>()
+  useEffect(() => setSelectedSender(undefined), [id, L.me])
   const others = chat ? othersOf(chat, L.me) : []
+  const senderId = selectedSender && others.includes(selectedSender) ? selectedSender : L.me
+  const typingId = senderId === L.me ? others[0] : senderId
   const other = L.people.user(others[0] ?? L.me)
   const recvBg = t.dark ? '#2f3336' : '#eff3f4'
 
@@ -190,12 +194,12 @@ export function LiveDM({ id, preview = false }: { id: string; preview?: boolean 
     if (!/^(?:\d{1,3}:[0-5]\d|\d{1,4})$/.test(value)) return alert('Enter seconds or a duration like 0:07.')
     const seconds = value.split(':').reduce((total, n) => total * 60 + Number(n), 0)
     if (!seconds) return alert('Enter a duration greater than zero.')
-    return addMessage(id, { kind: 'voice', senderId: L.me, voiceDuration: seconds, at: Date.now() })
+    return addMessage(id, { kind: 'voice', senderId, voiceDuration: seconds, at: Date.now() })
   }
   const send = async (extra: Partial<Message> = {}) => {
     const body = text.trim()
     if (!body && !extra.assetIds) return
-    await addMessage(id, { kind: extra.assetIds ? 'photo' : 'text', senderId: L.me, text: extra.assetIds ? undefined : body, replyToId: replyTo?.id, at: Date.now(), ...extra })
+    await addMessage(id, { kind: extra.assetIds ? 'photo' : 'text', senderId, text: extra.assetIds ? undefined : body, replyToId: replyTo?.id, at: Date.now(), ...extra })
     if (!extra.assetIds) setText('')
     setReplyTo(null)
   }
@@ -296,10 +300,28 @@ export function LiveDM({ id, preview = false }: { id: string; preview?: boolean 
 
       {/* composer */}
       <div className="shrink-0" style={{ paddingBottom: preview ? 28 : kb ? kb + 6 : 'max(env(safe-area-inset-bottom), 10px)', transition: 'padding .25s' }}>
+        {!preview && (
+          <div role="group" aria-label="Message sender" className="flex gap-1.5 overflow-x-auto px-3 py-1">
+            {[L.me, ...others].map(person => {
+              const user = L.people.user(person)
+              const label = person === L.me ? 'Me' : user.name || user.handle
+              const active = person === senderId
+              return (
+                <button key={person} type="button" aria-label={`Send as ${label}`} aria-pressed={active}
+                  onPointerDown={e => e.preventDefault()} onClick={() => setSelectedSender(person)}
+                  className="flex max-w-[75%] shrink-0 items-center gap-1.5 rounded-full py-1 pl-1 pr-3 text-[13px] font-medium"
+                  style={{ background: active ? t.blue : t.field, color: active ? '#fff' : t.sub }}>
+                  <XAvatar u={user} size={24} />
+                  <span className="truncate">{label}</span>
+                </button>
+              )
+            })}
+          </div>
+        )}
         {replyTo && (
           <div className="mx-[12px] mb-[6px] flex items-start gap-[10px] rounded-[16px] px-[12px] py-[8px]" style={{ background: t.dark ? '#16181c' : '#f7f9f9', border: `0.5px solid ${t.line}` }}>
             <div className="min-w-0 flex-1">
-              <div className="text-[13px] font-bold">Replying to {replyTo.senderId === L.me ? 'yourself' : name(replyTo.senderId)}</div>
+              <div className="text-[13px] font-bold">Replying to {replyTo.senderId === senderId ? 'yourself' : name(replyTo.senderId)}</div>
               <div className="truncate text-[14px]" style={{ color: t.sub }}>{summary(replyTo)}</div>
             </div>
             <button type="button" aria-label="Cancel reply" onClick={() => setReplyTo(null)} className="pt-[2px]"><X.close c={t.sub} s={16} /></button>
@@ -321,13 +343,13 @@ export function LiveDM({ id, preview = false }: { id: string; preview?: boolean 
       <InsertSheet open={insertOpen} onClose={() => setInsertOpen(false)} actions={[
         { group: 'Media', label: 'Photos', onClick: photos },
         { group: 'Media', label: 'Voice message', onClick: voice },
-        { group: 'Media', label: 'Video', onClick: () => addMessage(id, { kind: 'video', senderId: L.me, at: Date.now() }) },
+        { group: 'Media', label: 'Video', onClick: () => addMessage(id, { kind: 'video', senderId, at: Date.now() }) },
         { group: 'Conversation', label: 'Time divider', onClick: () => {
           const value = ask('Time divider', divider(Date.now()))
           if (value) addMessage(id, { kind: 'timestamp', senderId: '', text: value })
         } },
-        { group: 'Conversation', label: 'Typing', detail: name(others[0]), onClick: () => addMessage(id, { kind: 'typing', senderId: others[0] }) },
-        { group: 'Conversation', label: 'Unsent message', onClick: () => addMessage(id, { kind: 'unsent', senderId: L.me }) },
+        { group: 'Conversation', label: 'Typing', detail: name(typingId), onClick: () => addMessage(id, { kind: 'typing', senderId: typingId }) },
+        { group: 'Conversation', label: 'Unsent message', onClick: () => addMessage(id, { kind: 'unsent', senderId }) },
         { group: 'Conversation', label: 'Story dialogue', onClick: () => setDialogue(true) },
       ]} />
       {panel === 'preview' && (
