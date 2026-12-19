@@ -78,13 +78,6 @@ function Bubble({ mine, tail, t, color, textColor, pad = 'px-[16px] py-[10.5px]'
       className={`relative text-left text-[17px] leading-[21px] ${pad}`}
       style={{ color: textColor ?? (mine ? t.sentText : t.recvText), marginBottom: tail ? TAIL_DROP - 2 : 0 }}
     >
-      {d && glass && (
-        <div
-          aria-hidden
-          className="absolute left-0 top-0"
-          style={{ width: w, height: h + TAIL_DROP, clipPath: `path('${d}')`, backdropFilter: 'blur(22px) saturate(160%)', WebkitBackdropFilter: 'blur(22px) saturate(160%)' }}
-        />
-      )}
       {d && (
         <svg aria-hidden width={w} height={h} className="absolute left-0 top-0 overflow-visible">
           {sent && (
@@ -96,7 +89,26 @@ function Bubble({ mine, tail, t, color, textColor, pad = 'px-[16px] py-[10.5px]'
               </linearGradient>
             </defs>
           )}
-          <path d={d} fill={fill} stroke={glass && t.recvRim ? t.recvRim : 'none'} strokeWidth={0.8} />
+          {glass && textBubble && (
+            <defs>
+              <linearGradient id={gid + 'shine'} x1="0" y1="0" x2="0" y2="1">
+                <stop stopColor="white" stopOpacity={t.dark ? .28 : .64} />
+                <stop offset=".22" stopColor="white" stopOpacity=".08" />
+                <stop offset=".58" stopColor="white" stopOpacity="0" />
+                <stop offset=".87" stopColor="#152039" stopOpacity=".1" />
+                <stop offset="1" stopColor="white" stopOpacity=".42" />
+              </linearGradient>
+              <linearGradient id={gid + 'rim'} x1="0" y1="0" x2="1" y2="1">
+                <stop stopColor="white" />
+                <stop offset=".45" stopColor="white" stopOpacity=".25" />
+                <stop offset="1" stopColor="white" stopOpacity=".94" />
+              </linearGradient>
+            </defs>
+          )}
+          <path d={d} fill={fill} stroke={glass && !textBubble && t.recvRim ? t.recvRim : 'none'} strokeWidth={0.8} />
+          {glass && textBubble && (
+            <path d={d} fill={`url(#${gid}shine)`} stroke={`url(#${gid}rim)`} strokeWidth={1.15} />
+          )}
         </svg>
       )}
       <div className="relative">{children}</div>

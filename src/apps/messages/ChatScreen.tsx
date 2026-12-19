@@ -1,3 +1,4 @@
+import { glassControl } from './glass'
 import { InsertSheet, type InsertAction } from './InsertSheet'
 import { DialogueImport } from './DialogueImport'
 import { asApp } from '../../lib/appIdentity'
@@ -65,6 +66,7 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
   const wallpaperUrl = ig ? undefined : povWallpaper
   const t = theme(chat.screen.darkMode, !!wallpaperUrl)
   const g = glassStyle(t)
+  const composerGlass = glassControl(t)
   const cast = [chat.povCharacterId, ...chat.participantIds]
   const history = useHistory(chat.id)
 
@@ -408,10 +410,10 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
           </div>
 
           <div className="relative flex items-end gap-2 px-3">
-            <button type="button" aria-label="Insert" onClick={() => setPlusSheet(true)} className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full" style={g}>
+            <button type="button" aria-label="Insert" onClick={() => setPlusSheet(true)} className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full" style={composerGlass}>
               {Icons.plus(t.icon)}
             </button>
-            <div className="flex min-h-[40px] flex-1 items-end rounded-[20px] py-[3px] pl-4 pr-[3px]" style={g}>
+            <div className="flex min-h-[40px] flex-1 items-end rounded-[20px] py-[3px] pl-4 pr-[3px]" style={composerGlass}>
               <textarea
                 ref={input}
                 rows={1}

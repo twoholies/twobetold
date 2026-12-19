@@ -5,11 +5,11 @@ import Avatar from '../../ui/Avatar'
 import { useAssetUrl } from '../../lib/useAssetUrl'
 import StatusBar from './StatusBar'
 import type { Theme } from './theme'
-import { glassStyle } from './glass'
+import { glassControl } from './glass'
 import { useChatColumn } from './chatScroll'
 import { chatTitle } from './names'
 
-export { glassStyle }
+export { glassStyle } from './glass'
 
 export const Icons = {
   back: (c: string) => (
@@ -67,7 +67,7 @@ export function BackPill({ t, count }: { t: Theme; count?: number }) {
   return (
     <span data-glass-control
       className={`flex h-[44px] items-center gap-[7px] rounded-full ${count ? 'pl-[15px] pr-[8px]' : 'w-[44px] justify-center pr-[2px]'}`}
-      style={glassStyle(t)}
+      style={glassControl(t)}
     >
       {Icons.back(t.icon)}
       {!!count && (
@@ -80,7 +80,7 @@ export function BackPill({ t, count }: { t: Theme; count?: number }) {
 }
 
 export const CircleButton = ({ t, children }: { t: Theme; children: ReactNode }) => (
-  <span data-glass-control className="flex h-[44px] w-[44px] items-center justify-center rounded-full" style={glassStyle(t)}>{children}</span>
+  <span data-glass-control className="flex h-[44px] w-[44px] items-center justify-center rounded-full" style={glassControl(t)}>{children}</span>
 )
 
 /** Fade behind floating glass bars (top or bottom). */
@@ -115,7 +115,7 @@ export function ChatHeader({ chat, chars, t, topInset, left, right, onTitle }: {
           </div>
           <button type="button" onClick={onTitle} className="pointer-events-auto absolute left-1/2 top-0 flex -translate-x-1/2 flex-col items-center" disabled={!onTitle}>
             <ChatAvatar chat={chat} chars={chars} size={60} ring={t.wallpaper ? undefined : t.bg} />
-            <span data-glass-control className="-mt-[6px] flex h-[31px] max-w-[260px] items-center gap-[5px] rounded-full pl-[13px] pr-[11px] text-[16px] font-semibold" style={{ ...glassStyle(t), color: t.text }}>
+            <span data-glass-control className="-mt-[6px] flex h-[31px] max-w-[260px] items-center gap-[5px] rounded-full pl-[13px] pr-[11px] text-[16px] font-semibold" style={{ ...glassControl(t), color: t.text }}>
               {/* the image export freezes text widths, so only shorten names that really are too long */}
               <span className={title.length > 24 ? 'truncate' : 'whitespace-nowrap'}>{title}</span>
               <svg width="7" height="11" viewBox="0 0 7 11" className="shrink-0 opacity-40"><path d="m1.2 1.2 4.3 4.3-4.3 4.3" fill="none" stroke={t.text} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -133,7 +133,7 @@ export function ChatHeader({ chat, chars, t, topInset, left, right, onTitle }: {
 
 /** Static composer, as it looks in a screenshot. */
 export function StaticComposer({ t, bottomInset = 30 }: { t: Theme; bottomInset?: number }) {
-  const g = glassStyle(t)
+  const g = glassControl(t)
   return (
     <div className="absolute inset-x-0 bottom-0 z-10" style={{ paddingBottom: bottomInset }}>
       {!t.wallpaper && <EdgeFade t={t} side="bottom" height="100%" />}
