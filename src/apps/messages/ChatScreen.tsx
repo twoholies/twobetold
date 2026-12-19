@@ -496,7 +496,6 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
         onAdded={(id) => { if (insertAfterId) setInsertAfterId(id) }}
       />
       <InsertSheet
-        compact={!ig}
         open={plusSheet}
         onClose={() => setPlusSheet(false)}
         title={`Insert${insertAfter ? ' after selected message' : ' at the end'}`}
@@ -548,7 +547,7 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
           { group: 'Conversation', short: 'Unsent message', detail: contactName(sender), label: `Unsent Message (${contactName(sender)})`, onClick: () => add({ kind: 'unsent', senderId }) },
           ...(ig && !tt ? [
             {
-              label: 'Story Reaction…',
+              group: 'Stories' as const, short: 'Reaction', label: 'Story Reaction…',
               onClick: async () => {
                 const f = await pickFile('image/*')
                 const emoji = ask('Reaction emoji (leave empty for none)', '😍')
@@ -557,7 +556,7 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
               },
             },
             {
-              label: 'Story Reply…',
+              group: 'Stories' as const, short: 'Reply', label: 'Story Reply…',
               onClick: async () => {
                 const f = await pickFile('image/*')
                 const text = ask('Reply to the story', '')
@@ -566,14 +565,14 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
               },
             },
             {
-              label: 'Story Mention…',
+              group: 'Stories' as const, short: 'Mention', label: 'Story Mention…',
               onClick: async () => {
                 const f = await pickFile('image/*')
                 add({ kind: 'story', senderId, story: { mode: 'mention' }, assetIds: f ? [await saveImage(f, undefined, 900)] : [] })
               },
             },
           ] : []),
-          ...(ig ? [{ label: 'Video', onClick: () => add({ kind: 'video', senderId }) }] : []),
+          ...(ig ? [{ group: 'Media' as const, label: 'Video', onClick: () => add({ kind: 'video', senderId }) }] : []),
         ] satisfies InsertAction[]).filter((a) => !ig || /^(Photos|Voice|Time|Typing|Unsent|Story|Video)/.test(String(a.label)))}
       />
       <ActionSheet

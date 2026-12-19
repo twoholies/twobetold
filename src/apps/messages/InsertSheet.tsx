@@ -1,24 +1,25 @@
-import { ActionSheet, Sheet, type SheetAction } from '../../ui/sheets'
+import { Sheet, type SheetAction } from '../../ui/sheets'
 
 const sections = [
   ['Media', 'M3 7h18v13H3z M3 17l5-5 4 4 3-3 6 6 M8 4h8'],
+  ['Stories', 'M12 3a9 9 0 1 1-9 9 M4 7h.1 M7 4h.1 M10 9l5 3-5 3z'],
   ['Location', 'M19 10c0 5-7 12-7 12S5 15 5 10a7 7 0 1 1 14 0 M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0'],
   ['Conversation', 'M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2 M7 9h10 M7 13h6'],
   ['Notices', 'M4 17h16l-2-4V9a6 6 0 0 0-12 0v4z M10 20q2 3 4 0 M12 2v1'],
 ] as const
 
 export type InsertAction = SheetAction & {
-  group?: typeof sections[number][0]
+  group: typeof sections[number][0]
   short?: string
   detail?: string
 }
 
-export function InsertSheet({ compact, actions, ...props }: Omit<React.ComponentProps<typeof ActionSheet>, 'actions'> & { compact: boolean; actions: InsertAction[] }) {
-  if (!compact) return <ActionSheet {...props} actions={actions} />
+export function InsertSheet({ actions, ...props }: Omit<React.ComponentProps<typeof Sheet>, 'children'> & { actions: InsertAction[] }) {
   return (
     <Sheet {...props}>
       {sections.map(([name, path]) => {
         const items = actions.filter(a => a.group === name)
+        if (!items.length) return null
         return (
           <section key={name} aria-label={name} className="mb-3">
             <h3 className="mb-1.5 flex items-center gap-1.5 px-2 text-[13px] font-medium text-black/60">

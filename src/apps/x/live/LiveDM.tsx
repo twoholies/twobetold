@@ -1,3 +1,4 @@
+import { InsertSheet } from '../../messages/InsertSheet'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Chat, type Message } from '../../../db/schema'
@@ -101,6 +102,7 @@ export function LiveDM({ id }: { id: string }) {
   const [text, setText] = useState('')
   const [replyTo, setReplyTo] = useState<Message | null>(null)
   const [menu, setMenu] = useState<Message | null>(null)
+  const [insertOpen, setInsertOpen] = useState(false)
   const [dialogue, setDialogue] = useState(false)
   const scroller = useRef<HTMLDivElement>(null)
   const press = useRef<number | undefined>(undefined)
@@ -224,10 +226,7 @@ export function LiveDM({ id }: { id: string }) {
           </div>
         )}
         <div className="flex items-end gap-[8px] px-[12px] pt-[6px]">
-          <button type="button" aria-label="Add" onClick={() => L.sheet(undefined, [
-            { label: 'Photo', onClick: photos },
-            { label: 'Dialogue from Story…', onClick: () => setDialogue(true) },
-          ])} className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full" style={{ background: t.field }}><X.plus c={t.text} s={20} /></button>
+          <button type="button" aria-label="Add" onClick={() => setInsertOpen(true)} className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full" style={{ background: t.field }}><X.plus c={t.text} s={20} /></button>
           <div className="flex min-h-[38px] flex-1 items-center rounded-[20px] pl-[14px] pr-[6px]" style={{ background: t.field }}>
             <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="Message" rows={1}
               className="block max-h-[120px] w-full resize-none bg-transparent py-[8px] text-[16px] leading-[21px] outline-none [field-sizing:content]" style={{ color: t.text, caretColor: t.blue }} />
@@ -239,6 +238,10 @@ export function LiveDM({ id }: { id: string }) {
       </div>
 
       {menu && <MessageMenu m={menu} mine={menu.senderId === L.me} onClose={() => setMenu(null)} onReply={() => setReplyTo(menu)} />}
+      <InsertSheet open={insertOpen} onClose={() => setInsertOpen(false)} actions={[
+        { group: 'Conversation', label: 'Photo', onClick: photos },
+        { group: 'Conversation', label: 'Story dialogue', onClick: () => setDialogue(true) },
+      ]} />
       <DialogueImport chat={chat} chars={chars} messages={msgs} open={dialogue} onClose={() => setDialogue(false)}
         commit={(fn) => fn()} who={(cid) => { const u = L.people.user(cid); return { name: u.handle, avatarAssetId: u.avatarAssetId } }} />
     </div>
