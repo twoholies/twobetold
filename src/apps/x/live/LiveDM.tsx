@@ -2,14 +2,20 @@ import { InsertSheet } from '../../messages/InsertSheet'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Chat, type Message } from '../../../db/schema'
-import { addMessage, chatMessages, createChat, deleteMessage, updateMessage } from '../../../db/messages'
+import { addMessage, reorderMessages, chatMessages, createChat, deleteMessage, updateMessage } from '../../../db/messages'
 import { saveImage } from '../../../db/drafting'
 import { count } from '../../../db/xlive'
 import { pickFiles } from '../../../lib/files'
 import { useAsset } from '../../../lib/useAssetUrl'
 import { ask } from '../../instagram/editor'
 import { DialogueImport } from '../../messages/DialogueImport'
-import { XAvatar } from '../common'
+import { PhonePreview } from '../../../ui/PhonePreview'
+import { Sheet } from '../../../ui/sheets'
+import { ScreenSection } from '../../../ui/ScreenSection'
+import { DragHandle, SortableList } from '../../../ui/Sortable'
+import { VoiceContent } from '../../messages/Media'
+import { theme } from '../../messages/theme'
+import { XAvatar, XPhone, xSize } from '../common'
 import { X } from '../icons'
 import { useKeyboardInset } from './LiveCompose'
 import { SAFE_TOP, useLive } from './ctx'
@@ -81,7 +87,7 @@ function MessageMenu({ m, mine, onClose, onReply }: { m: Message; mine: boolean;
           <button type="button" aria-label="More emoji" onClick={() => { const v = ask('Any emoji'); if (v) react(v) }} className="flex h-[40px] w-[40px] items-center justify-center rounded-full" style={{ background: t.dark ? '#2f3336' : '#eff3f4' }}><X.plus c={t.text} s={20} /></button>
         </div>
         <div className="my-[10px] max-w-[78%] rounded-[20px] px-[14px] py-[9px] text-[16px] leading-[21px]" style={mine ? { background: t.blue, color: '#fff' } : { background: t.dark ? '#2f3336' : '#eff3f4', color: t.text }}>
-          {m.text || (m.assetIds?.length ? '📷 Photo' : '')}
+          {summary(m)}
         </div>
         <div className="w-[230px] overflow-hidden rounded-[16px]" style={{ background: card }}>
           {items.map(([label, f, danger], i) => (
@@ -94,7 +100,18 @@ function MessageMenu({ m, mine, onClose, onReply }: { m: Message; mine: boolean;
   )
 }
 
-export function LiveDM({ id }: { id: string }) {
+function summary(m: Message) {
+  switch (m.kind) {
+    case 'photo': return 'Photo'
+    case 'voice': return 'Voice message'
+    case 'video': return 'Video'
+    case 'typing': return 'Typing…'
+    case 'unsent': return 'Unsent message'
+    default: return m.text ?? ''
+  }
+}
+
+export function LiveDM({ id, preview = false }: { id: string; preview?: boolean }) {
   const L = useLive()
   const { t } = L
   const chat = useLiveQuery(() => db.chats.get(id), [id])
@@ -102,6 +119,7 @@ export function LiveDM({ id }: { id: string }) {
   const [text, setText] = useState('')
   const [replyTo, setReplyTo] = useState<Message | null>(null)
   const [menu, setMenu] = useState<Message | null>(null)
+  const [panel, setPanel] = useState<'preview' | 'arrange' | 'settings' | null>(null)
   const [insertOpen, setInsertOpen] = useState(false)
   const [dialogue, setDialogue] = useState(false)
   const scroller = useRef<HTMLDivElement>(null)
@@ -113,13 +131,29 @@ export function LiveDM({ id }: { id: string }) {
 
   // opening the chat marks the other person's messages as seen
   useEffect(() => {
+    if (preview) return
     const unseen = msgs.filter((m) => m.senderId !== L.me && m.status !== 'read')
     if (unseen.length) Promise.all(unseen.map((m) => updateMessage(m.id, { status: 'read' })))
-  }, [msgs, L.me])
+  }, [msgs, L.me, preview])
   const n = msgs.length
   useLayoutEffect(() => { scroller.current?.scrollTo({ top: 1e9 }) }, [n, kb])
 
   if (!chat) return null
+  const size = xSize(chat.screen)
+  const options = () => L.sheet(undefined, [
+    { compactIcon: 'preview', label: 'Preview', onClick: () => setPanel('preview') },
+    { compactIcon: 'arrange', label: 'Arrange', onClick: () => setPanel('arrange') },
+    { compactIcon: 'dialogue', label: 'Story dialogue', onClick: () => setDialogue(true) },
+    { compactIcon: 'settings', label: 'Settings', onClick: () => setPanel('settings') },
+  ])
+  const voice = () => {
+    const value = ask('Voice message length (m:ss)', '0:07')
+    if (!value) return
+    if (!/^(?:\d{1,3}:[0-5]\d|\d{1,4})$/.test(value)) return alert('Enter seconds or a duration like 0:07.')
+    const seconds = value.split(':').reduce((total, n) => total * 60 + Number(n), 0)
+    if (!seconds) return alert('Enter a duration greater than zero.')
+    return addMessage(id, { kind: 'voice', senderId: L.me, voiceDuration: seconds, at: Date.now() })
+  }
   const send = async (extra: Partial<Message> = {}) => {
     const body = text.trim()
     if (!body && !extra.assetIds) return
@@ -135,7 +169,7 @@ export function LiveDM({ id }: { id: string }) {
   }
   const lastMine = [...msgs].reverse().find((m) => m.senderId === L.me)
   const lastMsg = msgs.at(-1)
-  const name = (who: string) => (who === L.me ? 'You' : L.people.user(who).name || L.people.user(who).handle)
+  const name = (who: string) => !who ? 'Time divider' : (who === L.me ? 'You' : L.people.user(who).name || L.people.user(who).handle)
   const hold = (m: Message) => ({
     onPointerDown: () => { press.current = window.setTimeout(() => { navigator.vibrate?.(10); setMenu(m) }, 450) },
     onPointerUp: () => clearTimeout(press.current), onPointerLeave: () => clearTimeout(press.current), onPointerMove: () => undefined,
@@ -146,15 +180,17 @@ export function LiveDM({ id }: { id: string }) {
   return (
     <div className="absolute inset-0 flex flex-col" style={{ background: t.bg }}>
       {/* header */}
-      <div className="relative z-10 flex h-[48px] shrink-0 items-center gap-[10px] px-[10px]" style={{ marginTop: SAFE_TOP, borderBottom: `0.5px solid ${t.line}` }}>
+      <div className="relative z-10 flex h-[48px] shrink-0 items-center gap-[10px] px-[10px]" style={{ marginTop: preview ? 50 : SAFE_TOP, borderBottom: `0.5px solid ${t.line}` }}>
         <button type="button" aria-label="Back" onClick={L.pop} className="p-[4px]"><X.back c={t.text} s={22} /></button>
         <button type="button" onClick={() => others[0] && L.push({ k: 'profile', id: others[0] })} className="flex min-w-0 items-center gap-[8px]">
           <XAvatar u={other} size={30} /><span className="truncate text-[16px] font-bold">{chat.isGroup ? chat.groupName || 'Group' : other.name || other.handle}</span>
         </button>
-        <span className="ml-auto flex items-center gap-[20px] pr-[6px]"><X.video c={t.text} s={24} /><X.phone c={t.text} s={21} /></span>
+        <span className="ml-auto flex items-center gap-[20px] pr-[6px]"><X.video c={t.text} s={24} /><X.phone c={t.text} s={21} />
+          {!preview && <button type="button" aria-label="Chat options" className="-mx-2 p-2" onClick={options}><X.dots c={t.text} s={20} /></button>}
+        </span>
       </div>
 
-      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-[12px]">
+      <div ref={scroller} className={preview ? 'flex min-h-0 flex-1 flex-col justify-end overflow-hidden px-[12px] [&>*]:shrink-0' : 'min-h-0 flex-1 overflow-y-auto overscroll-contain px-[12px]'}>
         {/* intro */}
         {!chat.isGroup && (
           <div className="flex flex-col items-center pb-[18px] pt-[22px] text-center">
@@ -172,8 +208,9 @@ export function LiveDM({ id }: { id: string }) {
           const showDate = m.at && (!prev?.at || m.at - prev.at > 3600_000)
           const groupedNext = next && next.senderId === m.senderId && !(next.at && m.at && next.at - m.at > 3600_000)
           const quoted = m.replyToId ? msgs.find((x) => x.id === m.replyToId) : undefined
+          if (m.kind === 'unsent') return <div key={m.id} {...hold(m)} className="py-2 text-center text-[13px]" style={{ color: t.sub }}>{name(m.senderId)} unsent a message</div>
           if (m.kind === 'system' || m.kind === 'timestamp') {
-            return <div key={m.id} className="py-[10px] text-center text-[13px]" style={{ color: t.sub }}>{m.text}</div>
+            return <div key={m.id} {...hold(m)} className="py-[10px] text-center text-[13px]" style={{ color: t.sub }}>{m.text}</div>
           }
           const r = 20
           const radius = mine ? `${r}px ${r}px ${groupedNext ? 6 : r}px ${r}px` : `${r}px ${r}px ${r}px ${groupedNext ? 6 : r}px`
@@ -186,7 +223,7 @@ export function LiveDM({ id }: { id: string }) {
                   {quoted && (
                     <>
                       <div className="mb-[3px] flex items-center gap-[4px] px-[4px] text-[12.5px]" style={{ color: t.sub }}><X.reply c={t.sub} s={12} />Replied to {name(quoted.senderId)}</div>
-                      <div className="mb-[-10px] max-w-full truncate rounded-[16px] px-[12px] pb-[14px] pt-[6px] text-[14px]" style={{ border: `1px solid ${t.line}`, color: t.sub }}>{quoted.text || '📷 Photo'}</div>
+                      <div className="mb-[-10px] max-w-full truncate rounded-[16px] px-[12px] pb-[14px] pt-[6px] text-[14px]" style={{ border: `1px solid ${t.line}`, color: t.sub }}>{summary(quoted)}</div>
                     </>
                   )}
                   <div className="relative select-none [-webkit-touch-callout:none]" {...hold(m)}>
@@ -194,7 +231,10 @@ export function LiveDM({ id }: { id: string }) {
                       <div className="flex flex-col gap-[3px]">{m.assetIds.map((a) => <Photo key={a} id={a} mine={mine} />)}</div>
                     ) : (
                       <div className="whitespace-pre-wrap px-[14px] py-[8px] text-[16px] leading-[21px] [overflow-wrap:anywhere]" style={mine ? { background: t.blue, color: '#fff', borderRadius: radius } : { background: recvBg, color: t.text, borderRadius: radius }}>
-                        {m.text}
+                        {m.kind === 'voice' ? <VoiceContent m={m} mine={mine} t={{ ...theme(t.dark), sent: t.blue }} />
+                          : m.kind === 'typing' ? <span aria-label="Typing" className="tracking-[3px] opacity-60">•••</span>
+                          : m.kind === 'video' ? <span className="flex items-center gap-2"><X.video c={mine ? '#fff' : t.text} s={18} />Video</span>
+                          : m.text}
                       </div>
                     )}
                   </div>
@@ -212,15 +252,16 @@ export function LiveDM({ id }: { id: string }) {
           )
         })}
         <div className="h-[8px]" />
+        {preview && <div style={{ flex: '1 1 0', minHeight: 0 }} />}
       </div>
 
       {/* composer */}
-      <div className="shrink-0" style={{ paddingBottom: kb ? kb + 6 : 'max(env(safe-area-inset-bottom), 10px)', transition: 'padding .25s' }}>
+      <div className="shrink-0" style={{ paddingBottom: preview ? 28 : kb ? kb + 6 : 'max(env(safe-area-inset-bottom), 10px)', transition: 'padding .25s' }}>
         {replyTo && (
           <div className="mx-[12px] mb-[6px] flex items-start gap-[10px] rounded-[16px] px-[12px] py-[8px]" style={{ background: t.dark ? '#16181c' : '#f7f9f9', border: `0.5px solid ${t.line}` }}>
             <div className="min-w-0 flex-1">
               <div className="text-[13px] font-bold">Replying to {replyTo.senderId === L.me ? 'yourself' : name(replyTo.senderId)}</div>
-              <div className="truncate text-[14px]" style={{ color: t.sub }}>{replyTo.text || '📷 Photo'}</div>
+              <div className="truncate text-[14px]" style={{ color: t.sub }}>{summary(replyTo)}</div>
             </div>
             <button type="button" aria-label="Cancel reply" onClick={() => setReplyTo(null)} className="pt-[2px]"><X.close c={t.sub} s={16} /></button>
           </div>
@@ -239,9 +280,39 @@ export function LiveDM({ id }: { id: string }) {
 
       {menu && <MessageMenu m={menu} mine={menu.senderId === L.me} onClose={() => setMenu(null)} onReply={() => setReplyTo(menu)} />}
       <InsertSheet open={insertOpen} onClose={() => setInsertOpen(false)} actions={[
-        { group: 'Conversation', label: 'Photo', onClick: photos },
+        { group: 'Media', label: 'Photos', onClick: photos },
+        { group: 'Media', label: 'Voice message', onClick: voice },
+        { group: 'Media', label: 'Video', onClick: () => addMessage(id, { kind: 'video', senderId: L.me, at: Date.now() }) },
+        { group: 'Conversation', label: 'Time divider', onClick: () => {
+          const value = ask('Time divider', divider(Date.now()))
+          if (value) addMessage(id, { kind: 'timestamp', senderId: '', text: value })
+        } },
+        { group: 'Conversation', label: 'Typing', detail: name(others[0]), onClick: () => addMessage(id, { kind: 'typing', senderId: others[0] }) },
+        { group: 'Conversation', label: 'Unsent message', onClick: () => addMessage(id, { kind: 'unsent', senderId: L.me }) },
         { group: 'Conversation', label: 'Story dialogue', onClick: () => setDialogue(true) },
       ]} />
+      {panel === 'preview' && (
+        <PhonePreview {...size} filename={`${chat.groupName || other.handle} DM.png`} onClose={() => setPanel(null)}>
+          <XPhone s={chat.screen} t={t}><div className="pointer-events-none absolute inset-0"><LiveDM id={id} preview /></div></XPhone>
+        </PhonePreview>
+      )}
+      <Sheet open={panel === 'arrange' || panel === 'settings'} onClose={() => setPanel(null)} title={panel === 'arrange' ? 'Arrange messages' : 'Chat settings'}>
+        {panel === 'arrange' ? (
+          <div className="rounded-2xl bg-white px-3">
+            {!msgs.length && <p className="py-4 text-center text-sm">No messages to arrange yet.</p>}
+            <SortableList items={msgs} onReorder={reorderMessages} render={(m, handle) => (
+              <div className="flex min-h-[48px] items-center gap-2 py-1">
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-xs text-black/60">{m.senderId ? name(m.senderId) : 'Time divider'}</div>
+                  <div className="truncate text-[15px]">{summary(m)}</div>
+                </div>
+                <DragHandle {...handle} />
+              </div>
+            )} />
+          </div>
+        ) : <ScreenSection s={chat.screen} noDark onChange={changes => db.chats.update(id, c => { Object.assign(c.screen, changes) })} />}
+        <button type="button" className="mt-2 min-h-[44px] w-full rounded-2xl bg-white font-medium" onClick={() => setPanel(null)}>Done</button>
+      </Sheet>
       <DialogueImport chat={chat} chars={chars} messages={msgs} open={dialogue} onClose={() => setDialogue(false)}
         commit={(fn) => fn()} who={(cid) => { const u = L.people.user(cid); return { name: u.handle, avatarAssetId: u.avatarAssetId } }} />
     </div>
@@ -254,10 +325,10 @@ function lastLine(m: Message | undefined, me: string, nameOf: (id: string) => st
   if (!m) return ''
   const you = m.senderId === me
   const mine = m.reactions.find((r) => r.characterId === me)
-  if (mine && !you) return `You reacted ${mine.emoji} to “${m.text ?? 'a photo'}”`
+  if (mine && !you) return `You reacted ${mine.emoji} to “${summary(m)}”`
   const r = m.reactions.find((x) => x.characterId !== me)
-  if (r && you) return `Reacted ${r.emoji} to “${m.text ?? 'a photo'}”`
-  const body = m.kind === 'photo' ? 'Sent a photo' : m.text ?? ''
+  if (r && you) return `Reacted ${r.emoji} to “${summary(m)}”`
+  const body = m.kind === 'photo' ? 'Sent a photo' : summary(m)
   return you ? `You: ${body}` : body
 }
 
