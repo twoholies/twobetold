@@ -112,3 +112,11 @@ input, textarea, [contenteditable] { user-select: text; -webkit-user-select: tex
   --color-black: #000;
   color-scheme: light;
 }
+
+/* WebKit can rasterize rounded shadows as offset rectangles in SVG snapshots.
+   BlurredColumn already supplies the edge blur for iMessage exports. */
+[data-imessage-export] * {
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}

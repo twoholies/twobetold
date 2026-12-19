@@ -227,9 +227,10 @@ export function PhoneFrame({ chat, chars, t, wallpaperUrl, children }: {
 }) {
   const { w: W, h: H } = useShaped(DEVICES[chat.screen.device ?? 'pro'])
   // A short chat starts under the header; a long one shows its newest messages (or the part scrolled to) and runs under the header.
+  const snapping = useSnapping()
   const { inner, top, handlers, dragStyle } = useChatColumn(chat, HEADER_SPACE, H - COMPOSER_SPACE)
   return (
-    <div className="relative overflow-hidden" {...handlers} style={{ width: W, height: H, background: t.bg, fontFamily: 'var(--font-sans)', color: t.text, ...dragStyle }}>
+    <div data-imessage-export={snapping || undefined} className="relative overflow-hidden" {...handlers} style={{ width: W, height: H, background: t.bg, fontFamily: 'var(--font-sans)', color: t.text, ...dragStyle }}>
       <Wallpaper url={wallpaperUrl} />
       <BlurredColumn top={top} h={H} inner={inner}>{children}</BlurredColumn>
       <ChatHeader chat={chat} chars={chars} t={t} topInset={<StatusBar s={chat.screen} color={t.text} />} />
