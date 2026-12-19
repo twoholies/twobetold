@@ -120,8 +120,3 @@ input, textarea, [contenteditable] { user-select: text; -webkit-user-select: tex
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
-
-/* Keep the translucent name pill clear of the avatar during export. */
-[data-imessage-export] .imessage-title {
-  margin-top: 0;
-}

@@ -142,7 +142,7 @@ export function ChatHeader({ chat, chars, t, topInset, left, right, onTitle }: {
           </div>
           <button type="button" onClick={onTitle} className="pointer-events-auto absolute left-1/2 top-0 flex -translate-x-1/2 flex-col items-center" disabled={!onTitle}>
             <ChatAvatar chat={chat} chars={chars} size={60} ring={t.wallpaper ? undefined : t.bg} />
-            <span className="imessage-title -mt-[6px] flex h-[31px] max-w-[260px] items-center gap-[5px] rounded-full pl-[13px] pr-[11px] text-[16px] font-semibold" style={{ ...glassStyle(t), color: t.text }}>
+            <span className="-mt-[6px] flex h-[31px] max-w-[260px] items-center gap-[5px] rounded-full pl-[13px] pr-[11px] text-[16px] font-semibold" style={{ ...glassStyle(t), color: t.text }}>
               {/* the image export freezes text widths, so only shorten names that really are too long */}
               <span className={title.length > 24 ? 'truncate' : 'whitespace-nowrap'}>{title}</span>
               <svg width="7" height="11" viewBox="0 0 7 11" className="shrink-0 opacity-40"><path d="m1.2 1.2 4.3 4.3-4.3 4.3" fill="none" stroke={t.text} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -193,6 +193,34 @@ export const DEVICES = { pro: { w: 393, h: 852 }, max: { w: 430, h: 932 } }
 const HEADER_SPACE = 142
 const COMPOSER_SPACE = 88
 
+/**
+ * Messages that pass under the header or the composer go blurry, more the further in they are.
+ * On screen the header and composer do that with backdrop-filter. Snapshots can't draw backdrop-filter,
+ * so only while one is taken the column is drawn again in thin clipped bands, each with a stronger CSS blur
+ * (drawing those copies all the time made long chats with photos slow on iPhone).
+ */
+const TOP_BANDS = [[0, 72, 9], [72, 100, 6], [100, 120, 3.5], [120, 134, 1.5]] as const
+const BOTTOM_BANDS = [[96, 84, 1.5], [84, 70, 3.5], [70, 50, 6], [50, 0, 9]] as const // distances from the bottom
+function BlurredColumn({ top, h, inner, children }: { top: number; h: number; inner: React.RefObject<HTMLDivElement | null>; children: ReactNode }) {
+  const snap = useSnapping()
+  const sharpTop = snap ? TOP_BANDS[TOP_BANDS.length - 1][1] : 0
+  const sharpBottom = snap ? h - BOTTOM_BANDS[0][0] : h
+  const band = (y0: number, y1: number, blur: number) => (
+    <div key={`${y0}-${blur}`} aria-hidden data-clip className="pointer-events-none absolute inset-x-0 overflow-hidden" style={{ top: y0, height: y1 - y0 }}>
+      <div className="absolute inset-x-0 px-[18px]" style={{ top: top - y0, filter: `blur(${blur}px)` }}>{children}</div>
+    </div>
+  )
+  return (
+    <>
+      <div data-clip className="absolute inset-x-0 overflow-hidden" style={{ top: sharpTop, height: sharpBottom - sharpTop }}>
+        <div ref={inner} className="absolute inset-x-0 px-[18px]" style={{ top: top - sharpTop }}>{children}</div>
+      </div>
+      {snap && TOP_BANDS.map(([a, b, blur]) => band(a, b, blur))}
+      {snap && BOTTOM_BANDS.map(([a, b, blur]) => band(h - a, h - b, blur))}
+    </>
+  )
+}
+
 /** A complete phone screen (393×852, or 430×932 for Pro Max), for preview / export. */
 export function PhoneFrame({ chat, chars, t, wallpaperUrl, children }: {
   chat: Chat; chars: Map<string, Character>; t: Theme; wallpaperUrl?: string; children: ReactNode
@@ -201,27 +229,10 @@ export function PhoneFrame({ chat, chars, t, wallpaperUrl, children }: {
   // A short chat starts under the header; a long one shows its newest messages (or the part scrolled to) and runs under the header.
   const snapping = useSnapping()
   const { inner, top, handlers, dragStyle } = useChatColumn(chat, HEADER_SPACE, H - COMPOSER_SPACE)
-  // Keep the scroll position but omit messages behind the controls in saved images.
-  const inset = snapping ? HEADER_SPACE : 0
-  const bottom = snapping ? COMPOSER_SPACE : 0
-  useLayoutEffect(() => {
-    const column = inner.current
-    if (!snapping || !column) return
-    // Hide small fragments at either edge without shifting the selected conversation.
-    const fragments = [...column.querySelectorAll<HTMLElement>('[data-row]')].filter(row => {
-      const start = top + row.offsetTop
-      const visible = Math.min(start + row.offsetHeight, H - bottom) - Math.max(start, inset)
-      return visible > 0 && visible < Math.min(40, row.offsetHeight)
-    })
-    fragments.forEach(row => { row.style.visibility = 'hidden' })
-    return () => fragments.forEach(row => { row.style.visibility = '' })
-  }, [snapping, inner, top, H, bottom, inset])
   return (
     <div data-imessage-export={snapping || undefined} className="relative overflow-hidden" {...handlers} style={{ width: W, height: H, background: t.bg, fontFamily: 'var(--font-sans)', color: t.text, ...dragStyle }}>
       <Wallpaper url={wallpaperUrl} />
-      <div data-clip className="absolute inset-x-0 overflow-hidden" style={{ top: inset, bottom }}>
-        <div ref={inner} className="absolute inset-x-0 px-[18px]" style={{ top: top - inset }}>{children}</div>
-      </div>
+      <BlurredColumn top={top} h={H} inner={inner}>{children}</BlurredColumn>
       <ChatHeader chat={chat} chars={chars} t={t} topInset={<StatusBar s={chat.screen} color={t.text} />} />
       <StaticComposer t={t} />
       {/* home indicator */}
