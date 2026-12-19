@@ -98,6 +98,10 @@ const notSkipped = (node: HTMLElement) => !(node instanceof Element && node.hasA
 
 /** Render a phone screen to a PNG at the best quality the browser can draw. */
 async function captureScreen(el: HTMLElement, w: number, h: number) {
+  if (el.hasAttribute('data-imessage-frame')) {
+    const { renderMessages } = await import('../apps/messages/renderMessages')
+    return renderMessages(el, w, h, bestRatio(w, h))
+  }
   setSnapping(true)
   try {
     await wait(60) // let screens draw their snapshot-only parts
@@ -180,6 +184,7 @@ export function PhonePreview({ w, h: screenH, filename, onClose, children, foote
   const shapes = fitH ? [...SHAPES, { value: 'fit' as Shape, label: 'Fit' }] : SHAPES
   const [box, scale] = useFitScale(w, h)
   const [busy, setBusy] = useState<'save' | 'batch' | null>(null)
+  const [preparing, setPreparing] = useState(false)
   const [toast, setToast] = useState('')
   const count = useLiveQuery(() => db.batch.count(), [])
   const name = shapedName(filename, shape)
@@ -192,7 +197,8 @@ export function PhonePreview({ w, h: screenH, filename, onClose, children, foote
     if (busy) return
     setBusy(kind)
     try {
-      const { blob, width, height } = await draw()
+      setPreparing(!!phone.current?.firstElementChild?.hasAttribute('data-imessage-frame'))
+      const { blob, width, height } = await draw().finally(() => setPreparing(false))
       if (kind === 'save') await saveFile(blob, cleanName(name))
       else {
         await db.batch.add({ id: newId(), filename: cleanName(name), blob, w: width, h: height, app: appOfPath(location.hash.slice(1)), createdAt: Date.now() })
@@ -228,6 +234,7 @@ export function PhonePreview({ w, h: screenH, filename, onClose, children, foote
             </FitHCtx.Provider>
           </ShapeCtx.Provider>
         </div>
+        {preparing && <div role="status" className="pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/75 px-4 py-2 text-sm text-white">Preparing image…</div>}
         {toast && <div className="pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 rounded-full bg-[rgb(0_0_0/0.75)] px-4 py-2 text-[14px] font-medium text-white">{toast}</div>}
       </div>
       <div className="space-y-2.5 px-5 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-2" onClick={(e) => e.stopPropagation()}>

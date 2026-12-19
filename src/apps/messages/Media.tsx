@@ -53,7 +53,7 @@ export function SinglePhoto({ assetId, mine, tail }: { assetId: string; mine: bo
   const d = bubblePath(w, h, { tail, mine })
   return (
     <div className="relative" style={{ width: w, height: h, marginBottom: tail ? TAIL_DROP - 2 : 0 }}>
-      <div className="absolute left-0 top-0 bg-black/10" style={{ width: w, height: h + TAIL_DROP, clipPath: `path('${d}')` }}>
+      <div data-photo-pending={!a || undefined} className="absolute left-0 top-0 bg-black/10" style={{ width: w, height: h + TAIL_DROP, clipPath: `path('${d}')` }}>
         {a && <img src={a.url} alt="" draggable={false} className="h-full w-full object-cover" />}
       </div>
       <span
@@ -71,6 +71,8 @@ function StackCard({ assetId, top, left, w, h }: { assetId: string; top: number;
   return (
     <div
       className="absolute overflow-hidden rounded-[16px] bg-black/10"
+      data-stack-card
+      data-photo-pending={!a || undefined}
       style={{ top, left, width: w, height: h, boxShadow: '0 3px 14px rgb(0 0 0 / 0.22)' }}
     >
       {a && <img src={a.url} alt="" draggable={false} className="h-full w-full object-cover" />}
@@ -96,7 +98,7 @@ export function PhotoStack({ assetIds, mine }: { assetIds: string[]; mine: boole
   const last = cards.at(-1)
   const height = last ? last.top + last.h : 0
   return (
-    <div className="relative" style={{ width: W + SHIFT, height }}>
+    <div data-photo-pending={!assets || undefined} className="relative" style={{ width: W + SHIFT, height }}>
       {cards.map((c) => <StackCard key={c.id + c.top} assetId={c.id} top={c.top} left={c.left} w={W} h={c.h} />)}
     </div>
   )
@@ -105,7 +107,7 @@ export function PhotoStack({ assetIds, mine }: { assetIds: string[]; mine: boole
 function DeckCard({ assetId, style, dim }: { assetId: string; style: React.CSSProperties; dim?: number }) {
   const a = useAsset(assetId)
   return (
-    <div className="absolute overflow-hidden rounded-[18px] bg-[#2a2a2a]" style={style}>
+    <div data-photo-pending={!a || undefined} className="absolute overflow-hidden rounded-[18px] bg-[#2a2a2a]" style={style}>
       {a && <img src={a.url} alt="" draggable={false} className="absolute inset-0 h-full w-full object-cover" style={{ maxWidth: 'none' }} />}
       {!!dim && <div className="absolute inset-0 bg-black" style={{ opacity: dim }} />}
     </div>

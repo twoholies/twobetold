@@ -15,7 +15,7 @@ import { DeleteButton, DragHandle, SortableList } from '../../ui/Sortable'
 import Avatar from '../../ui/Avatar'
 import { Missing } from '../drafting/common'
 import { buildRows, MessageList, type BubbleCtx } from './Bubbles'
-import { BackPill, ChatHeader, CircleButton, DEVICES, EdgeBlur, EdgeFade, glassStyle, Icons, PhoneFrame, Wallpaper, WaveButton } from './PhoneScreen'
+import { BackPill, ChatHeader, CircleButton, DEVICES, EdgeFade, glassStyle, Icons, PhoneFrame, Wallpaper, WaveButton } from './PhoneScreen'
 import { useAssetUrl } from '../../lib/useAssetUrl'
 import { saveImage } from '../../db/drafting'
 import { pickFile, pickFiles } from '../../lib/files'
@@ -264,7 +264,7 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
   const sender = chars.get(senderId)
 
   return (
-    <div className="ui-light relative h-full overflow-hidden" style={{ background: ig ? it.bg : t.bg, color: t.text }}>
+    <div data-imessage-editor={!ig || undefined} className="ui-light relative h-full overflow-hidden" style={{ background: ig ? it.bg : t.bg, color: t.text }}>
       <Wallpaper url={wallpaperUrl} />
       {/* conversation */}
       <div
@@ -347,7 +347,7 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
             paddingBottom: inset ? 6 : 'calc(env(safe-area-inset-bottom) + 6px)',
           }}
         >
-          {t.wallpaper ? <EdgeBlur side="bottom" height="100%" /> : <EdgeFade t={t} side="bottom" height="100%" solid />}
+          {!t.wallpaper && <EdgeFade t={t} side="bottom" height="100%" solid />}
           {replyTo && !editingId && (
             <div className="relative mx-3 mb-1.5 flex items-center gap-2 rounded-full px-3 py-1.5 text-[13px]" style={{ ...g, color: t.text }}>
               <span className="min-w-0 flex-1 truncate">

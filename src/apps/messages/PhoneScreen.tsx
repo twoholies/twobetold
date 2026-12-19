@@ -1,5 +1,5 @@
-import { useShaped, useSnapping } from '../../ui/shape'
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useShaped } from '../../ui/shape'
+import type { ReactNode } from 'react'
 import type { Character, Chat } from '../../db/schema'
 import Avatar from '../../ui/Avatar'
 import { useAssetUrl } from '../../lib/useAssetUrl'
@@ -65,7 +65,7 @@ export function ChatAvatar({ chat, chars, size, ring }: { chat: Chat; chars: Map
 /** The back button: a glass pill with a chevron and the unread badge. */
 export function BackPill({ t, count }: { t: Theme; count?: number }) {
   return (
-    <span
+    <span data-glass-control
       className={`flex h-[44px] items-center gap-[7px] rounded-full ${count ? 'pl-[15px] pr-[8px]' : 'w-[44px] justify-center pr-[2px]'}`}
       style={glassStyle(t)}
     >
@@ -80,42 +80,15 @@ export function BackPill({ t, count }: { t: Theme; count?: number }) {
 }
 
 export const CircleButton = ({ t, children }: { t: Theme; children: ReactNode }) => (
-  <span className="flex h-[44px] w-[44px] items-center justify-center rounded-full" style={glassStyle(t)}>{children}</span>
+  <span data-glass-control className="flex h-[44px] w-[44px] items-center justify-center rounded-full" style={glassStyle(t)}>{children}</span>
 )
 
-/** Progressive blur + fade behind floating glass bars (top or bottom). */
+/** Fade behind floating glass bars (top or bottom). */
 export function EdgeFade({ t, side, height, solid }: { t: Theme; side: 'top' | 'bottom'; height: number | string; solid?: boolean }) {
   const dir = side === 'top' ? 'to bottom' : 'to top'
   return (
     <div className={`pointer-events-none absolute inset-x-0 ${side === 'top' ? 'top-0' : 'bottom-0'}`} style={{ height }}>
-      <div
-        className="absolute inset-0"
-        style={{
-          backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)',
-          maskImage: `linear-gradient(${dir}, black 40%, transparent)`, WebkitMaskImage: `linear-gradient(${dir}, black 40%, transparent)`,
-        }}
-      />
       <div className="absolute inset-0" style={{ background: solid ? `linear-gradient(${dir}, ${t.fade} 70%, ${t.fadeClear})` : `linear-gradient(${dir}, ${t.fade} 10%, ${t.dark ? 'rgb(0 0 0 / 0.7)' : 'rgb(255 255 255 / 0.75)'} 45%, ${t.fadeClear})` }} />
-    </div>
-  )
-}
-
-/** Backdrop blur only (no tint), fading out towards the content — for chats with a wallpaper. */
-export function EdgeBlur({ side, height }: { side: 'top' | 'bottom'; height: number | string }) {
-  const dir = side === 'top' ? 'to bottom' : 'to top'
-  const layer = (blur: number, stop: string) => (
-    <div
-      className="absolute inset-0"
-      style={{
-        backdropFilter: `blur(${blur}px)`, WebkitBackdropFilter: `blur(${blur}px)`,
-        maskImage: `linear-gradient(${dir}, black ${stop}, transparent)`, WebkitMaskImage: `linear-gradient(${dir}, black ${stop}, transparent)`,
-      }}
-    />
-  )
-  return (
-    <div className={`pointer-events-none absolute inset-x-0 ${side === 'top' ? 'top-0' : 'bottom-0'}`} style={{ height }}>
-      {layer(3, '75%')}
-      {layer(8, '45%')}
     </div>
   )
 }
@@ -133,7 +106,7 @@ export function ChatHeader({ chat, chars, t, topInset, left, right, onTitle }: {
   const title = chatTitle(chat, chars)
   return (
     <div className="pointer-events-none absolute inset-x-0 top-0 z-10">
-      {t.wallpaper ? <EdgeBlur side="top" height="100%" /> : <EdgeFade t={t} side="top" height="100%" />}
+      {!t.wallpaper && <EdgeFade t={t} side="top" height="100%" />}
       <div className="relative">
         {topInset}
         <div className="relative flex items-start justify-between px-[18px] pb-[18px]">
@@ -142,7 +115,7 @@ export function ChatHeader({ chat, chars, t, topInset, left, right, onTitle }: {
           </div>
           <button type="button" onClick={onTitle} className="pointer-events-auto absolute left-1/2 top-0 flex -translate-x-1/2 flex-col items-center" disabled={!onTitle}>
             <ChatAvatar chat={chat} chars={chars} size={60} ring={t.wallpaper ? undefined : t.bg} />
-            <span className="-mt-[6px] flex h-[31px] max-w-[260px] items-center gap-[5px] rounded-full pl-[13px] pr-[11px] text-[16px] font-semibold" style={{ ...glassStyle(t), color: t.text }}>
+            <span data-glass-control className="-mt-[6px] flex h-[31px] max-w-[260px] items-center gap-[5px] rounded-full pl-[13px] pr-[11px] text-[16px] font-semibold" style={{ ...glassStyle(t), color: t.text }}>
               {/* the image export freezes text widths, so only shorten names that really are too long */}
               <span className={title.length > 24 ? 'truncate' : 'whitespace-nowrap'}>{title}</span>
               <svg width="7" height="11" viewBox="0 0 7 11" className="shrink-0 opacity-40"><path d="m1.2 1.2 4.3 4.3-4.3 4.3" fill="none" stroke={t.text} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -163,10 +136,10 @@ export function StaticComposer({ t, bottomInset = 30 }: { t: Theme; bottomInset?
   const g = glassStyle(t)
   return (
     <div className="absolute inset-x-0 bottom-0 z-10" style={{ paddingBottom: bottomInset }}>
-      {t.wallpaper ? <EdgeBlur side="bottom" height="100%" /> : <EdgeFade t={t} side="bottom" height="100%" />}
+      {!t.wallpaper && <EdgeFade t={t} side="bottom" height="100%" />}
       <div className="relative flex items-center gap-[10px] px-[18px] pt-[14px]">
-        <span className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full" style={g}>{Icons.plus(t.icon)}</span>
-        <span className="flex h-[40px] flex-1 items-center justify-between rounded-full pl-[15px] pr-[3px] text-[17px]" style={{ ...g, color: t.dark || t.wallpaper ? 'rgb(235 235 245 / 0.6)' : t.sub }}>
+        <span data-glass-control className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full" style={g}>{Icons.plus(t.icon)}</span>
+        <span data-glass-control className="flex h-[40px] flex-1 items-center justify-between rounded-full pl-[15px] pr-[3px] text-[17px]" style={{ ...g, color: t.dark || t.wallpaper ? 'rgb(235 235 245 / 0.6)' : t.sub }}>
           iMessage
           <WaveButton />
         </span>
@@ -185,7 +158,7 @@ export const WaveButton = () => (
 /** The chat background: the phone owner's wallpaper, if any. */
 export function Wallpaper({ url }: { url?: string }) {
   if (!url) return null
-  return <div aria-hidden className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${url})` }} />
+  return <div data-wallpaper aria-hidden className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${url})` }} />
 }
 
 export const DEVICES = { pro: { w: 393, h: 852 }, max: { w: 430, h: 932 } }
@@ -193,46 +166,19 @@ export const DEVICES = { pro: { w: 393, h: 852 }, max: { w: 430, h: 932 } }
 const HEADER_SPACE = 142
 const COMPOSER_SPACE = 88
 
-/**
- * Messages that pass under the header or the composer go blurry, more the further in they are.
- * On screen the header and composer do that with backdrop-filter. Snapshots can't draw backdrop-filter,
- * so only while one is taken the column is drawn again in thin clipped bands, each with a stronger CSS blur
- * (drawing those copies all the time made long chats with photos slow on iPhone).
- */
-const TOP_BANDS = [[0, 72, 9], [72, 100, 6], [100, 120, 3.5], [120, 134, 1.5]] as const
-const BOTTOM_BANDS = [[96, 84, 1.5], [84, 70, 3.5], [70, 50, 6], [50, 0, 9]] as const // distances from the bottom
-function BlurredColumn({ top, h, inner, children }: { top: number; h: number; inner: React.RefObject<HTMLDivElement | null>; children: ReactNode }) {
-  const snap = useSnapping()
-  const sharpTop = snap ? TOP_BANDS[TOP_BANDS.length - 1][1] : 0
-  const sharpBottom = snap ? h - BOTTOM_BANDS[0][0] : h
-  const band = (y0: number, y1: number, blur: number) => (
-    <div key={`${y0}-${blur}`} aria-hidden data-clip className="pointer-events-none absolute inset-x-0 overflow-hidden" style={{ top: y0, height: y1 - y0 }}>
-      <div className="absolute inset-x-0 px-[18px]" style={{ top: top - y0, filter: `blur(${blur}px)` }}>{children}</div>
-    </div>
-  )
-  return (
-    <>
-      <div data-clip className="absolute inset-x-0 overflow-hidden" style={{ top: sharpTop, height: sharpBottom - sharpTop }}>
-        <div ref={inner} className="absolute inset-x-0 px-[18px]" style={{ top: top - sharpTop }}>{children}</div>
-      </div>
-      {snap && TOP_BANDS.map(([a, b, blur]) => band(a, b, blur))}
-      {snap && BOTTOM_BANDS.map(([a, b, blur]) => band(h - a, h - b, blur))}
-    </>
-  )
-}
-
 /** A complete phone screen (393×852, or 430×932 for Pro Max), for preview / export. */
 export function PhoneFrame({ chat, chars, t, wallpaperUrl, children }: {
   chat: Chat; chars: Map<string, Character>; t: Theme; wallpaperUrl?: string; children: ReactNode
 }) {
   const { w: W, h: H } = useShaped(DEVICES[chat.screen.device ?? 'pro'])
   // A short chat starts under the header; a long one shows its newest messages (or the part scrolled to) and runs under the header.
-  const snapping = useSnapping()
   const { inner, top, handlers, dragStyle } = useChatColumn(chat, HEADER_SPACE, H - COMPOSER_SPACE)
   return (
-    <div data-imessage-export={snapping || undefined} className="relative overflow-hidden" {...handlers} style={{ width: W, height: H, background: t.bg, fontFamily: 'var(--font-sans)', color: t.text, ...dragStyle }}>
+    <div data-imessage-frame data-photo-pending={chars.get(chat.povCharacterId)?.chatWallpaperAssetId && !wallpaperUrl || undefined} className="relative overflow-hidden" {...handlers} style={{ width: W, height: H, background: t.bg, fontFamily: 'var(--font-sans)', color: t.text, ...dragStyle }}>
       <Wallpaper url={wallpaperUrl} />
-      <BlurredColumn top={top} h={H} inner={inner}>{children}</BlurredColumn>
+      <div data-clip className="absolute inset-0 overflow-hidden">
+        <div ref={inner} className="absolute inset-x-0 px-[18px]" style={{ top }}>{children}</div>
+      </div>
       <ChatHeader chat={chat} chars={chars} t={t} topInset={<StatusBar s={chat.screen} color={t.text} />} />
       <StaticComposer t={t} />
       {/* home indicator */}

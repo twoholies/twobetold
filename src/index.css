@@ -114,9 +114,13 @@ input, textarea, [contenteditable] { user-select: text; -webkit-user-select: tex
 }
 
 /* WebKit can rasterize rounded shadows as offset rectangles in SVG snapshots.
-   BlurredColumn already supplies the edge blur for iMessage exports. */
+   Draw those shadows directly on Canvas instead. */
 [data-imessage-export] * {
   box-shadow: none !important;
+}
+
+[data-imessage-frame] *,
+[data-imessage-editor] * {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
