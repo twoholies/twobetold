@@ -1,3 +1,4 @@
+import StatusBar from './StatusBar'
 import { glassControl } from './glass'
 import { InsertSheet, type InsertAction } from './InsertSheet'
 import { DialogueImport } from './DialogueImport'
@@ -272,7 +273,12 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
       <div
         ref={scroller}
         className={`absolute inset-0 overflow-y-auto ${ig ? 'px-[8px]' : 'px-[18px]'}`}
-        style={{ paddingTop: `calc(env(safe-area-inset-top) + ${ig ? 60 : 112}px)`, paddingBottom: bottomH + inset + 12 }}
+        style={{
+          // Keep scrolling messages below the simulated status bar.
+          top: ig ? 0 : 'calc(env(safe-area-inset-top) + 50px)',
+          paddingTop: ig ? 'calc(env(safe-area-inset-top) + 60px)' : 112,
+          paddingBottom: bottomH + inset + 12,
+        }}
       >
         {messages.length === 0 && (
           <p className="py-10 text-center text-[14px]" style={{ color: t.sub }}>
@@ -318,7 +324,11 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
         chat={chat}
         chars={chars}
         t={t}
-        topInset={<div style={{ height: 'env(safe-area-inset-top)' }} />}
+        topInset={
+          <div style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+            <StatusBar s={chat.screen} color={t.text} />
+          </div>
+        }
         onTitle={() => navigate(`${base}/${chat.id}/info`)}
         left={
           <Link to="/messages" aria-label="Back to chats" className="block">
