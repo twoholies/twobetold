@@ -1,3 +1,4 @@
+import { InsertSheet, type InsertAction } from './InsertSheet'
 import { DialogueImport } from './DialogueImport'
 import { asApp } from '../../lib/appIdentity'
 import { shownTime } from '../../lib/datetime'
@@ -494,26 +495,27 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
         who={ig && people ? (id) => { const u = people.user(id); return { name: u.username, avatarAssetId: u.avatarAssetId } } : undefined}
         onAdded={(id) => { if (insertAfterId) setInsertAfterId(id) }}
       />
-      <ActionSheet
+      <InsertSheet
+        compact={!ig}
         open={plusSheet}
         onClose={() => setPlusSheet(false)}
         title={`Insert${insertAfter ? ' after selected message' : ' at the end'}`}
         actions={([
-          { label: 'Dialogue from Story…', onClick: () => setDialogueSheet(true) },
+          { group: 'Conversation', short: 'Story dialogue', label: 'Dialogue from Story…', onClick: () => setDialogueSheet(true) },
           {
-            label: 'Photos…',
+            group: 'Media', short: 'Photos', label: 'Photos…',
             onClick: async () => {
               const files = await pickFiles('image/*')
               if (files.length) add({ kind: 'photo', senderId, assetIds: await savePhotos(files) })
             },
           },
           {
-            label: 'Voice Message',
+            group: 'Media', short: 'Voice message', label: 'Voice Message',
             onClick: () => { const v = ask('Length, e.g. 0:07', '0:07'); if (v) add({ kind: 'voice', senderId, voiceDuration: parseDuration(v) }) },
           },
-          { label: 'Audio File', onClick: () => add({ kind: 'file', senderId, file: { name: 'Audio Message.caf', detail: 'Audio Recording · 17 KB' } }) },
+          { group: 'Media', short: 'Audio file', label: 'Audio File', onClick: () => add({ kind: 'file', senderId, file: { name: 'Audio Message.caf', detail: 'Audio Recording · 17 KB' } }) },
           {
-            label: 'Music',
+            group: 'Media', label: 'Music',
             onClick: () => {
               const title = ask('Song title', '')
               if (!title) return
@@ -521,29 +523,29 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
               add({ kind: 'music', senderId, music: { title, artist } })
             },
           },
-          { label: 'Location (Live Sharing)', onClick: () => add({ kind: 'location', senderId, location: { mode: 'live', badge: '1 hr' } }) },
-          { label: 'Location (Pin + Directions)', onClick: () => add({ kind: 'location', senderId, location: { mode: 'pin', badge: '5 min' } }) },
+          { group: 'Location', short: 'Live location', label: 'Location (Live Sharing)', onClick: () => add({ kind: 'location', senderId, location: { mode: 'live', badge: '1 hr' } }) },
+          { group: 'Location', short: 'Pin & directions', label: 'Location (Pin + Directions)', onClick: () => add({ kind: 'location', senderId, location: { mode: 'pin', badge: '5 min' } }) },
           {
-            label: 'Notice: Sharing Location',
+            group: 'Notices', short: 'Location sharing', label: 'Notice: Sharing Location',
             onClick: () => add({
               kind: 'system', senderId, systemIcon: 'location',
               text: senderId === chat.povCharacterId ? `You started sharing location with ${otherName}.` : `${contactName(sender)} started sharing location with you.`,
             }),
           },
           {
-            label: 'Notice: Notifications Silenced',
+            group: 'Notices', short: 'Alerts silenced', label: 'Notice: Notifications Silenced',
             onClick: () => add({ kind: 'system', senderId, systemIcon: 'moon', text: `${contactName(sender ?? other)} has notifications silenced` }),
           },
-          { label: 'Chat Start (iMessage · Encrypted)', onClick: () => add({ kind: 'timestamp', senderId: '', text: 'iMessage | Encrypted' }) },
+          { group: 'Conversation', short: 'Chat start', detail: 'iMessage · Encrypted', label: 'Chat Start (iMessage · Encrypted)', onClick: () => add({ kind: 'timestamp', senderId: '', text: 'iMessage | Encrypted' }) },
           {
-            label: 'Time Divider',
+            group: 'Conversation', short: 'Time divider', label: 'Time Divider',
             onClick: () => {
               const v = askTime('Time divider (use | for a second line, e.g. iMessage | Today 09.41)', `Today ${shownTime(chat.screen.time)}`)
               if (v) add({ kind: 'timestamp', senderId: '', text: v })
             },
           },
-          { label: `Typing Indicator (${contactName(senderId === chat.povCharacterId ? other : sender)})`, onClick: () => add({ kind: 'typing', senderId: senderId === chat.povCharacterId ? chat.participantIds[0] : senderId }) },
-          { label: `Unsent Message (${contactName(sender)})`, onClick: () => add({ kind: 'unsent', senderId }) },
+          { group: 'Conversation', short: 'Typing', detail: contactName(senderId === chat.povCharacterId ? other : sender), label: `Typing Indicator (${contactName(senderId === chat.povCharacterId ? other : sender)})`, onClick: () => add({ kind: 'typing', senderId: senderId === chat.povCharacterId ? chat.participantIds[0] : senderId }) },
+          { group: 'Conversation', short: 'Unsent message', detail: contactName(sender), label: `Unsent Message (${contactName(sender)})`, onClick: () => add({ kind: 'unsent', senderId }) },
           ...(ig && !tt ? [
             {
               label: 'Story Reaction…',
@@ -572,7 +574,7 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
             },
           ] : []),
           ...(ig ? [{ label: 'Video', onClick: () => add({ kind: 'video', senderId }) }] : []),
-        ] as SheetAction[]).filter((a) => !ig || /^(Photos|Voice|Time|Typing|Unsent|Story|Video)/.test(String(a.label)))}
+        ] satisfies InsertAction[]).filter((a) => !ig || /^(Photos|Voice|Time|Typing|Unsent|Story|Video)/.test(String(a.label)))}
       />
       <ActionSheet
         open={moreSheet}
