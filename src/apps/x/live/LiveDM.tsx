@@ -1,3 +1,4 @@
+import { ChatScrollProvider, ScrollBar, useChatColumn, useChatScroll } from '../../messages/chatScroll'
 import { InsertSheet } from '../../messages/InsertSheet'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -111,6 +112,44 @@ function summary(m: Message) {
   }
 }
 
+function DmPreview({ chat, filename, onClose }: { chat: Chat; filename: string; onClose: () => void }) {
+  const { t } = useLive()
+  const scroll = useChatScroll(chat)
+  return (
+    <PhonePreview {...xSize(chat.screen)} filename={filename} onClose={onClose} footer={<ScrollBar {...scroll} />}>
+      <ChatScrollProvider value={scroll.ctx}>
+        <XPhone s={chat.screen} t={t}>
+          <div className="pointer-events-none absolute inset-0"><LiveDM id={chat.id} preview /></div>
+        </XPhone>
+      </ChatScrollProvider>
+    </PhonePreview>
+  )
+}
+
+// Position the messages explicitly so the exported PNG captures the selected offset.
+function MessageColumn({ chat, preview, children }: { chat: Chat; preview: boolean; children: React.ReactNode }) {
+  return preview ? <PreviewColumn chat={chat}>{children}</PreviewColumn> : <>{children}</>
+}
+
+function PreviewColumn({ chat, children }: { chat: Chat; children: React.ReactNode }) {
+  const viewport = useRef<HTMLDivElement>(null)
+  const [height, setHeight] = useState(0)
+  const { inner, top, handlers, dragStyle } = useChatColumn(chat, 0, height)
+  useLayoutEffect(() => {
+    const el = viewport.current!
+    const measure = () => setHeight(el.clientHeight)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+  return (
+    <div ref={viewport} data-clip className="pointer-events-auto relative h-full select-none overflow-hidden" {...handlers} style={dragStyle}>
+      <div ref={inner} className="pointer-events-none absolute inset-x-0 px-[12px]" style={{ top }}>{children}</div>
+    </div>
+  )
+}
+
 export function LiveDM({ id, preview = false }: { id: string; preview?: boolean }) {
   const L = useLive()
   const { t } = L
@@ -139,7 +178,6 @@ export function LiveDM({ id, preview = false }: { id: string; preview?: boolean 
   useLayoutEffect(() => { scroller.current?.scrollTo({ top: 1e9 }) }, [n, kb])
 
   if (!chat) return null
-  const size = xSize(chat.screen)
   const options = () => L.sheet(undefined, [
     { compactIcon: 'preview', label: 'Preview', onClick: () => setPanel('preview') },
     { compactIcon: 'arrange', label: 'Arrange', onClick: () => setPanel('arrange') },
@@ -190,7 +228,8 @@ export function LiveDM({ id, preview = false }: { id: string; preview?: boolean 
         </span>
       </div>
 
-      <div ref={scroller} className={preview ? 'flex min-h-0 flex-1 flex-col justify-end overflow-hidden px-[12px] [&>*]:shrink-0' : 'min-h-0 flex-1 overflow-y-auto overscroll-contain px-[12px]'}>
+      <div ref={preview ? undefined : scroller} className={preview ? 'min-h-0 flex-1 overflow-hidden' : 'min-h-0 flex-1 overflow-y-auto overscroll-contain px-[12px]'}>
+        <MessageColumn chat={chat} preview={preview}>
         {/* intro */}
         {!chat.isGroup && (
           <div className="flex flex-col items-center pb-[18px] pt-[22px] text-center">
@@ -252,7 +291,7 @@ export function LiveDM({ id, preview = false }: { id: string; preview?: boolean 
           )
         })}
         <div className="h-[8px]" />
-        {preview && <div style={{ flex: '1 1 0', minHeight: 0 }} />}
+        </MessageColumn>
       </div>
 
       {/* composer */}
@@ -292,9 +331,7 @@ export function LiveDM({ id, preview = false }: { id: string; preview?: boolean 
         { group: 'Conversation', label: 'Story dialogue', onClick: () => setDialogue(true) },
       ]} />
       {panel === 'preview' && (
-        <PhonePreview {...size} filename={`${chat.groupName || other.handle} DM.png`} onClose={() => setPanel(null)}>
-          <XPhone s={chat.screen} t={t}><div className="pointer-events-none absolute inset-0"><LiveDM id={id} preview /></div></XPhone>
-        </PhonePreview>
+        <DmPreview chat={chat} filename={`${chat.groupName || other.handle} DM.png`} onClose={() => setPanel(null)} />
       )}
       <Sheet open={panel === 'arrange' || panel === 'settings'} onClose={() => setPanel(null)} title={panel === 'arrange' ? 'Arrange messages' : 'Chat settings'}>
         {panel === 'arrange' ? (
