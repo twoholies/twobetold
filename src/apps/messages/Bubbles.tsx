@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react'
-import { bubblePath, TAIL_DROP, useSize } from './shape'
+import { bubblePath, textBubblePath, TAIL_DROP, useSize } from './shape'
 import type { Character, Message } from '../../db/schema'
 import Avatar from '../../ui/Avatar'
 import type { Theme } from './theme'
@@ -63,14 +63,14 @@ function TypingDots({ t }: { t: Theme }) {
 }
 
 /** A bubble in the iOS 26 shape, with the drop-shaped tail on the last bubble of a run. */
-function Bubble({ mine, tail, t, color, textColor, pad = 'px-[14px] py-[8px]', children }: {
-  mine: boolean; tail: boolean; t: Theme; color?: string; textColor?: string; pad?: string; children: ReactNode
+function Bubble({ mine, tail, t, color, textColor, pad = 'px-[16px] py-[10.5px]', textBubble = false, children }: {
+  mine: boolean; tail: boolean; t: Theme; color?: string; textColor?: string; pad?: string; textBubble?: boolean; children: ReactNode
 }) {
   const [ref, { w, h }] = useSize<HTMLDivElement>()
   const gid = 'g' + useId().replace(/[^a-zA-Z0-9_-]/g, '')
   const sent = mine && !color
   const glass = !mine && !color ? t.recvGlass : null
-  const d = w ? bubblePath(w, h, { tail, mine }) : ''
+  const d = !w ? '' : textBubble ? textBubblePath(w, h, mine, tail) : bubblePath(w, h, { tail, mine })
   const fill = color ?? (sent ? `url(#${gid})` : glass ?? t.recv)
   return (
     <div
@@ -133,7 +133,7 @@ function content(m: Message, mine: boolean, tail: boolean, ctx: BubbleCtx): Reac
       const emojiOnly = !!m.text && EMOJI_ONLY.test(m.text.trim())
       if (emojiOnly) return <span className="px-1 text-[46px] leading-[54px]">{m.text}</span>
       return (
-        <Bubble mine={mine} tail={tail} t={t}>
+        <Bubble textBubble mine={mine} tail={tail} t={t}>
           <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.text}</span>
         </Bubble>
       )

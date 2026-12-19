@@ -44,3 +44,21 @@ export function useSize<T extends HTMLElement>() {
   }, [])
   return [ref, size] as const
 }
+
+/** Text bubbles have capsule ends on one line and smoother, squarer corners as they grow. */
+export function textBubblePath(w: number, h: number, mine: boolean, tail: boolean) {
+  const r = Math.min(w / 2, h / 2, 26)
+  const k = r * (h <= 44 ? 0.55 : 0.68)
+  const x = (n: number) => mine ? n : w - n
+  const point = (u: number, v: number) => `${x(u)} ${v}`
+  const body = `M${point(r, 0)} H${x(w - r)} C${point(w - r + k, 0)} ${point(w, r - k)} ${point(w, r)}`
+  // Inset the tip from the side and round it off just below the baseline.
+  const tip = (u: number, v: number) => point(w - u * Math.min(1, (w - r) / 26), h + v)
+  const corner = tail
+    ? `V${h - 20} C${tip(0, -7)} ${tip(11, -6)} ${tip(11, 0)}
+       C${tip(11, 3)} ${tip(7, TAIL_DROP)} ${tip(9, TAIL_DROP)}
+       C${tip(13, TAIL_DROP)} ${tip(17, 0)} ${tip(24, 0)}`
+    : `V${h - r} C${point(w, h - r + k)} ${point(w - r + k, h)} ${point(w - r, h)}`
+  return `${body} ${corner} H${x(r)} C${point(r - k, h)} ${point(0, h - r + k)} ${point(0, h - r)}
+    V${r} C${point(0, r - k)} ${point(r - k, 0)} ${point(r, 0)} Z`
+}
