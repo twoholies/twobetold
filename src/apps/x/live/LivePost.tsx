@@ -51,15 +51,15 @@ export function usePostActions(p: XLivePost) {
   }))
   const save = () => L.shot(p.id)
   const share = () => L.sheet(undefined, [
-    { label: 'Save image', onClick: save },
-    { label: p.bookmarkedBy.includes(L.me) ? 'Remove from Bookmarks' : 'Bookmark', onClick: () => toggleLive(p.id, 'bookmarkedBy', L.me) },
+    { compactIcon: 'save', label: 'Save image', onClick: save },
+    { compactIcon: 'bookmark', label: p.bookmarkedBy.includes(L.me) ? 'Unbookmark' : 'Bookmark', onClick: () => toggleLive(p.id, 'bookmarkedBy', L.me) },
   ])
   const menu = () => L.sheet(undefined, [
-    { label: 'Edit post', onClick: () => L.push({ k: 'compose', edit: p.id }) },
-    { label: 'Change account', onClick: changeAccount },
-    { label: 'Repost / Quote', onClick: repost },
-    { label: 'Save image', onClick: save },
-    { label: 'More', onClick: more },
+    { compactIcon: 'edit', label: 'Edit post', onClick: () => L.push({ k: 'compose', edit: p.id }) },
+    { compactIcon: 'account', label: 'Change account', onClick: changeAccount },
+    { compactIcon: 'repost', label: 'Repost / Quote', onClick: repost },
+    { compactIcon: 'save', label: 'Save image', onClick: save },
+    { compactIcon: 'more', label: 'More', onClick: more },
   ])
   return { repost, menu, share }
 }

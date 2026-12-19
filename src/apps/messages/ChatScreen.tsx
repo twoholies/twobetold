@@ -579,10 +579,10 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
         open={moreSheet}
         onClose={() => setMoreSheet(false)}
         actions={[
-          { label: 'Preview Screen', onClick: () => setPreview(true) },
-          { label: 'Arrange Messages', onClick: () => setArrange(true) },
-          { label: 'Add Dialogue from Story…', onClick: () => setDialogueSheet(true) },
-          { label: 'Chat & Screen Settings', onClick: () => navigate(`${base}/${chat.id}/info`) },
+          { compactIcon: 'preview', label: 'Preview', onClick: () => setPreview(true) },
+          { compactIcon: 'arrange', label: 'Arrange', onClick: () => setArrange(true) },
+          { compactIcon: 'dialogue', label: 'Story dialogue', onClick: () => setDialogueSheet(true) },
+          { compactIcon: 'settings', label: 'Settings', onClick: () => navigate(`${base}/${chat.id}/info`) },
         ]}
       />
 
