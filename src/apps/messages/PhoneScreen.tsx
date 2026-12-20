@@ -106,7 +106,6 @@ export function ChatHeader({ chat, chars, t, topInset, left, right, onTitle }: {
   const title = chatTitle(chat, chars)
   return (
     <div className="pointer-events-none absolute inset-x-0 top-0 z-10">
-      {!t.wallpaper && <EdgeFade t={t} side="top" height="100%" />}
       <div className="relative">
         {topInset}
         <div className="relative flex items-start justify-between px-[18px] pb-[18px]">

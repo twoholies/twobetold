@@ -274,9 +274,8 @@ function ChatEditor({ chat, messages, characters }: { chat: Chat; messages: Mess
         ref={scroller}
         className={`absolute inset-0 overflow-y-auto ${ig ? 'px-[8px]' : 'px-[18px]'}`}
         style={{
-          // Keep scrolling messages below the simulated status bar.
-          top: ig ? 0 : 'calc(env(safe-area-inset-top) + 50px)',
-          paddingTop: ig ? 'calc(env(safe-area-inset-top) + 60px)' : 112,
+          // Start below the header but let messages scroll behind the status icons.
+          paddingTop: `calc(env(safe-area-inset-top) + ${ig ? 60 : 162}px)`,
           paddingBottom: bottomH + inset + 12,
         }}
       >
