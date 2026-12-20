@@ -93,6 +93,24 @@ export function EdgeFade({ t, side, height, solid }: { t: Theme; side: 'top' | '
   )
 }
 
+/** Paint over the conversation once, below the fixed controls in both browser and PNG. */
+export function ChatEdge({ t, side }: { t: Theme; side: 'top' | 'bottom' }) {
+  const rgb = t.dark ? '0 0 0' : '255 255 255'
+  const direction = side === 'top' ? 'to bottom' : 'to top'
+  return (
+    <div
+      aria-hidden
+      data-chat-edge={side}
+      className="pointer-events-none absolute inset-x-0"
+      style={{
+        [side]: 0,
+        height: side === 'top' ? '100%' : 'min(100%, 136px)',
+        background: `linear-gradient(${direction}, rgb(${rgb} / .78), rgb(${rgb} / .54) 32%, rgb(${rgb} / .18) 72%, rgb(${rgb} / 0))`,
+      }}
+    />
+  )
+}
+
 /** iOS 26 Messages header: glass back pill, avatar + name pill, glass video button. */
 export function ChatHeader({ chat, chars, t, topInset, left, right, onTitle }: {
   chat: Chat
@@ -106,6 +124,7 @@ export function ChatHeader({ chat, chars, t, topInset, left, right, onTitle }: {
   const title = chatTitle(chat, chars)
   return (
     <div className="pointer-events-none absolute inset-x-0 top-0 z-10">
+      <ChatEdge t={t} side="top" />
       <div className="relative">
         {topInset}
         <div className="relative flex items-start justify-between px-[18px] pb-[18px]">
@@ -135,7 +154,7 @@ export function StaticComposer({ t, bottomInset = 30 }: { t: Theme; bottomInset?
   const g = glassControl(t)
   return (
     <div className="absolute inset-x-0 bottom-0 z-10" style={{ paddingBottom: bottomInset }}>
-      {!t.wallpaper && <EdgeFade t={t} side="bottom" height="100%" />}
+      <ChatEdge t={t} side="bottom" />
       <div className="relative flex items-center gap-[10px] px-[18px] pt-[14px]">
         <span data-glass-control className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full" style={g}>{Icons.plus(t.icon)}</span>
         <span data-glass-control className="flex h-[40px] flex-1 items-center justify-between rounded-full pl-[15px] pr-[3px] text-[17px]" style={{ ...g, color: t.dark || t.wallpaper ? 'rgb(235 235 245 / 0.6)' : t.sub }}>
