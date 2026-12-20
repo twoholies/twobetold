@@ -45,7 +45,7 @@ export function usePostActions(p: XLivePost) {
       { label: 'Delete post', tone: 'danger', onClick: async () => { if (confirm('Delete this post?')) await deleteLive(p.id) } },
     ])
   }
-  const changeAccount = () => L.sheet('Posted by', L.people.chars.map((c) => {
+  const changeAccount = () => L.sheet('Posted by', L.people.accounts.map((c) => {
     const u = L.people.user(c.id)
     return { label: `@${u.handle}`, selected: c.id === p.authorId, icon: <XAvatar u={u} size={28} />, onClick: () => updateLive(p.id, { authorId: c.id }) }
   }))
@@ -144,8 +144,8 @@ export function ancestors(p: XLivePost, byId: Map<string, XLivePost>) {
 export const lineColor = (dark: boolean) => (dark ? '#333639' : '#cfd9de')
 
 /** A post in a list (timeline, profile, replies). lineAbove / lineBelow join it to the posts around it. */
-export function LivePostRow({ p, w, logo, by, lineAbove, lineBelow, divider = true, hideReplying }: {
-  p: XLivePost; w: number; logo?: boolean; by?: string; lineAbove?: boolean; lineBelow?: boolean; divider?: boolean; hideReplying?: boolean
+export function LivePostRow({ p, w, shot, logo, by, lineAbove, lineBelow, divider = true, hideReplying }: {
+  p: XLivePost; w: number; shot?: boolean; logo?: boolean; by?: string; lineAbove?: boolean; lineBelow?: boolean; divider?: boolean; hideReplying?: boolean
 }) {
   const L = useLive()
   const { t } = L
@@ -173,7 +173,7 @@ export function LivePostRow({ p, w, logo, by, lineAbove, lineBelow, divider = tr
           <div className="flex items-center gap-[4px] text-[15px] leading-[20px]">
             <NameLine u={u} t={t} size={15} className="max-w-[55%]" />
             <span className="min-w-0 truncate" style={{ color: t.sub }}>@{u.handle} · {ago(p.createdAt)}</span>
-            <button type="button" className="ml-auto shrink-0 pl-2" onClick={tap(menu)}>{logo ? <X.logo c={t.text} s={18} /> : <X.dots c={t.sub} s={17} />}</button>
+            {!shot && <button type="button" className="ml-auto shrink-0 pl-2" onClick={tap(menu)}>{logo ? <X.logo c={t.text} s={18} /> : <X.dots c={t.sub} s={17} />}</button>}
           </div>
           {parent && !hideReplying && !lineAbove && <div className="text-[15px] leading-[20px]" style={{ color: t.sub }}>Replying to <span style={{ color: t.blue }}>@{L.people.user(parent.authorId).handle}</span></div>}
           {p.text && <div className="mt-[1px] text-[15px] leading-[20px]"><XText text={p.text} t={t} /></div>}
@@ -238,7 +238,7 @@ function PostPageBody({ p, w, shot, limit }: { p: XLivePost; w: number; shot?: b
   const lc = lineColor(t.dark)
   return (
     <div>
-      {above.map((x, i) => <LivePostRow key={x.id} p={x} w={w} lineAbove={i > 0} lineBelow hideReplying />)}
+      {above.map((x, i) => <LivePostRow shot={shot} key={x.id} p={x} w={w} lineAbove={i > 0} lineBelow hideReplying />)}
       <div data-xpost={p.id}>
       <div className="relative flex items-center px-[8.5px]" style={{ paddingTop: above.length ? 4 : 12 }}>
         {above.length > 0 && <span className="absolute w-[2px]" style={{ left: 8.5 + 20, top: 0, height: 4, background: lc }} />}
@@ -258,7 +258,7 @@ function PostPageBody({ p, w, shot, limit }: { p: XLivePost; w: number; shot?: b
       </div>
       <div className="mt-[14px] pb-[14px]" style={{ borderBottom: `0.5px solid ${t.line}` }}><Actions p={p} size={20} big /></div>
       </div>
-      {thread.map((x, i) => <LivePostRow key={x.id} p={x} w={w} lineAbove={i > 0} lineBelow={i < thread.length - 1} hideReplying />)}
+      {thread.map((x, i) => <LivePostRow shot={shot} key={x.id} p={x} w={w} lineAbove={i > 0} lineBelow={i < thread.length - 1} hideReplying />)}
       {shownReplies.length > 0 && (
         <div className="flex items-center justify-between px-[8.5px] py-[12px] text-[14.5px] font-bold" style={{ color: t.sub, borderBottom: `0.5px solid ${t.line}` }}>
           <span className="flex items-center gap-[3px]">Relevant <X.chevronDown c={t.sub} s={13} /></span>

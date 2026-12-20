@@ -194,6 +194,11 @@ export interface XNotif {
   thumbAssetId?: string
 }
 export interface XProfile {
+  // Optional only for backups created before X accounts were independent.
+  accountId?: string
+  alternate?: boolean
+  username?: string
+  avatarAssetId?: string
   id: string
   projectId: string
   characterId: string
@@ -209,7 +214,7 @@ export interface XProfile {
   bannerAssetId?: string
   birth?: string
   work?: string
-  followingIds?: string[] // characters this account follows (live mode)
+  followingIds?: string[] // X account IDs followed in live mode
   drafts?: XDraft[]
   createdAt: number
   updatedAt: number

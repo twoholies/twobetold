@@ -89,9 +89,8 @@ function Banner({ id }: { id?: string }) {
 function ProfilePage({ s, people, t, w }: { s: XScreen; people: XPeople; t: XTheme; w: number }) {
   const u = people.user(s.ownerId)
   const pr = u.profile
-  const own = s.viewerId === s.ownerId
+  const own = people.user(s.viewerId).id === u.id
   const circle = 'flex h-[38px] w-[38px] items-center justify-center rounded-full'
-  const btn = 'flex h-[37px] flex-1 items-center justify-center rounded-full text-[16px] font-bold'
   return (
     <>
       <Banner id={pr?.bannerAssetId} />
@@ -124,12 +123,6 @@ function ProfilePage({ s, people, t, w }: { s: XScreen; people: XPeople; t: XThe
           <span><b className="font-bold" style={{ color: t.text }}>{pr?.following ?? '0'}</b> Following</span>
           <span><b className="font-bold" style={{ color: t.text }}>{pr?.followers ?? '0'}</b> Followers</span>
         </div>
-        {own && (
-          <div className="mt-[13px] flex gap-[8.5px] px-[8.5px]">
-            <span className={btn} style={{ border: `1px solid ${t.btnBorder}` }}>Share Profile</span>
-            <span className={btn} style={{ border: `1px solid ${t.btnBorder}` }}>Edit Profile</span>
-          </div>
-        )}
         <div className="mt-[14px] flex h-[48px] items-end" style={{ borderBottom: `0.5px solid ${t.line}` }}>
           <span className="flex w-[120px] flex-col items-center">
             <span className="flex items-center gap-[7px] pb-[10px] text-[16px] font-bold"><X.list c={t.text} s={21} /> Posts <X.chevronDown c={t.text} s={13} /></span>

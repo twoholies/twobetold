@@ -217,7 +217,7 @@ export function LiveDM({ id, preview = false }: { id: string; preview?: boolean 
     onPointerUp: () => clearTimeout(press.current), onPointerLeave: () => clearTimeout(press.current), onPointerMove: () => undefined,
     onContextMenu: (e: React.MouseEvent) => { e.preventDefault(); setMenu(m) },
   })
-  const chars = new Map(L.people.chars.map((c) => [c.id, c]))
+  const chars = new Map(L.people.accounts.map((c) => [c.id, c]))
 
   return (
     <div className="absolute inset-0 flex flex-col" style={{ background: t.bg }}>
@@ -373,6 +373,7 @@ export function LiveDM({ id, preview = false }: { id: string; preview?: boolean 
         <button type="button" className="mt-2 min-h-[44px] w-full rounded-2xl bg-white font-medium" onClick={() => setPanel(null)}>Done</button>
       </Sheet>
       <DialogueImport chat={chat} chars={chars} messages={msgs} open={dialogue} onClose={() => setDialogue(false)}
+        speakerId={cid => [senderId, L.me, ...others].find(id => L.people.user(id).character?.id === cid) ?? cid}
         commit={(fn) => fn()} who={(cid) => { const u = L.people.user(cid); return { name: u.handle, avatarAssetId: u.avatarAssetId } }} />
     </div>
   )
@@ -412,7 +413,7 @@ export function ChatList() {
     const title = c.isGroup ? c.groupName ?? '' : othersOf(c, L.me).map(nameOf).join(' ')
     return !q.trim() || title.toLowerCase().includes(q.trim().toLowerCase())
   })
-  const newChat = () => L.sheet('New chat', L.people.chars.filter((c) => c.id !== L.me).map((c) => ({
+  const newChat = () => L.sheet('New chat', L.people.accounts.filter((c) => c.id !== L.me).map((c) => ({
     label: `@${L.people.user(c.id).handle}`, icon: <XAvatar u={L.people.user(c.id)} size={28} />,
     onClick: async () => L.push({ k: 'dm', id: await openChatWith(L.projectId, L.me, c.id) }),
   })))

@@ -1,17 +1,56 @@
+import { suggestUsername } from './instagram'
+import { appAvatar, appNameOverride } from '../lib/appIdentity'
 import { db, newId, type Character, type ScreenSettings, type XPost, type XProfile, type XScreen } from './schema'
 import { DEFAULT_SCREEN } from './messages'
 
 const now = () => Date.now()
 
-export async function ensureXProfile(c: Character) {
-  const existing = await db.xProfiles.where({ characterId: c.id }).first()
-  if (existing) return existing.id
-  const p: XProfile = {
-    id: newId(), projectId: c.projectId, characterId: c.id, name: c.name, bio: '', location: '', link: '',
-    joined: 'January 2024', following: '6', followers: '1,3K', verified: false, locked: false, createdAt: now(), updatedAt: now(),
+// Legacy posts, conversations and saved selections used the character ID.
+// Keep that key for existing accounts. New accounts use their own profile ID.
+export const xAccountId = (p: XProfile) => p.accountId ?? p.characterId
+export const cleanHandle = (value: string) => value.trim().replace(/^@+/, '').trim()
+export const defaultHandle = (c: Character) => cleanHandle(suggestUsername(c)) || 'user'
+
+async function copyAvatar(assetId?: string) {
+  const asset = assetId && await db.assets.get(assetId)
+  if (!asset) return undefined
+  const id = newId()
+  await db.assets.add({ ...asset, id })
+  return id
+}
+
+function initialProfile(c: Character): XProfile {
+  const id = newId()
+  return {
+    id, accountId: id, projectId: c.projectId, characterId: c.id, name: c.name, username: defaultHandle(c),
+    bio: '', location: '', link: '', joined: 'January 2024', following: '6', followers: '1,3K',
+    verified: false, locked: false, createdAt: now(), updatedAt: now(),
   }
-  await db.xProfiles.add(p)
-  return p.id
+}
+
+// Recheck inside a write transaction because multiple screens may initialize together.
+export function ensureXProfile(c: Character) {
+  return db.transaction('rw', db.xProfiles, db.assets, async () => {
+    const existing = await db.xProfiles.where({ characterId: c.id }).filter(p => !p.alternate).first()
+    if (existing?.accountId) return existing.id
+    const profile = existing ?? initialProfile(c)
+    if (existing) profile.accountId = existing.characterId
+    profile.username = cleanHandle(appNameOverride(c, 'x') ?? '') || defaultHandle(c)
+    profile.avatarAssetId = await copyAvatar(appAvatar(c, 'x'))
+    await db.xProfiles.put(profile)
+    return profile.id
+  })
+}
+
+type AccountFields = Pick<XProfile, 'name' | 'locked' | 'bio' | 'location' | 'link' | 'birth' | 'work' | 'bannerAssetId'> & { username: string; avatarAssetId?: string }
+
+export function createXAccount(c: Character, fields: AccountFields) {
+  return db.transaction('rw', db.xProfiles, db.assets, async () => {
+    const profile = initialProfile(c)
+    const avatarAssetId = fields.avatarAssetId ?? await copyAvatar(c.avatarAssetId)
+    await db.xProfiles.add({ ...profile, ...fields, avatarAssetId, alternate: true })
+    return profile.id
+  })
 }
 
 export const updateXProfile = (id: string, c: Partial<XProfile>) => db.xProfiles.update(id, { ...c, updatedAt: now() })

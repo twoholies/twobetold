@@ -8,9 +8,6 @@ import type { ScreenSettings } from '../../../db/schema'
 import { useNavigate } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../../db/schema'
-import { ensureXProfile } from '../../../db/x'
-import { createCharacter, updateCharacter } from '../../../db/drafting'
-import { setAppIdentity } from '../../../lib/appIdentity'
 import { useActiveStory } from '../../../lib/activeStory'
 import { setAppMode, useMode } from '../../../lib/appearance'
 import { ActionSheet, type SheetAction } from '../../../ui/sheets'
@@ -62,7 +59,7 @@ function Drawer({ open, onClose, onAccounts, onSettings, onAdd, onExit }: { open
   const L = useLive()
   const { t } = L
   const me = L.people.user(L.me)
-  const others = L.people.chars.filter((c) => c.id !== L.me).slice(0, 2)
+  const others = L.people.accounts.filter((c) => c.id !== L.me).slice(0, 2)
   const go = (r: Route) => () => { onClose(); L.push(r) }
   const plus = ({ c, s = 24 }: { c: string; s?: number }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="12" r="8.5" /><path d="M12 8v8M8 12h8" /></svg>
   const pencil = ({ c, s = 24 }: { c: string; s?: number }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8" strokeLinejoin="round"><path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z" /><path d="m13.5 7 3 3" /></svg>
@@ -196,8 +193,12 @@ function Lists() {
 }
 
 export default function XLive() {
-  const navigate = useNavigate()
   const { storyId, stories } = useActiveStory()
+  return <StoryX key={storyId} storyId={storyId} empty={stories?.length === 0} />
+}
+
+function StoryX({ storyId, empty }: { storyId: string; empty: boolean }) {
+  const navigate = useNavigate()
   const people = useXPeople(storyId)
   const mode = useMode('x')
   const t = xTheme(mode === 'dark')
@@ -219,11 +220,9 @@ export default function XLive() {
 
   useEffect(() => { const id = setTimeout(() => setSplash(false), 900); return () => clearTimeout(id) }, [])
   useEffect(() => { const f = () => bump((n) => n + 1); window.addEventListener('x-account', f); return () => window.removeEventListener('x-account', f) }, [])
-  // every character gets an X profile
-  useEffect(() => { people?.chars.forEach((c) => { if (!people.profile(c.id)) ensureXProfile(c) }) }, [people])
 
   const saved = storyId ? localStorage.getItem(ACCOUNT(storyId)) : null
-  const me = people?.chars.find((c) => c.id === saved)?.id ?? people?.chars[0]?.id
+  const me = people?.accounts.find((c) => c.id === saved)?.id ?? people?.accounts[0]?.id
 
   const live: Live | null = useMemo(() => {
     if (!storyId || !people || !posts || !me) return null
@@ -242,7 +241,7 @@ export default function XLive() {
     }
   }, [storyId, people, posts, me, t])
 
-  if (stories?.length === 0) {
+  if (empty) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-4 bg-black px-8 text-center text-[#e7e9ea]">
         <X.logo c="#e7e9ea" s={44} />
@@ -253,11 +252,11 @@ export default function XLive() {
     )
   }
   if (!storyId || !people) return <div className="h-full bg-black" />
-  if (!people.chars.length || !live) {
+  if (!people.accounts.length || !live) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-4 bg-black px-8 text-center text-[#e7e9ea]">
         <X.logo c="#e7e9ea" s={44} />
-        <p className="text-[15px] text-[#71767b]">Add characters to this story first. Each character is an X account.</p>
+        <p className="text-[15px] text-[#71767b]">Add characters to this story first. Each character can have multiple X accounts.</p>
         <button type="button" onClick={() => navigate('/home')} className="rounded-full bg-[#e7e9ea] px-5 py-2 font-bold text-black">Back</button>
       </div>
     )
@@ -271,23 +270,24 @@ export default function XLive() {
     setTabState(x)
   }
   const exit = () => navigate('/home')
+  const switchAccount = (id: string) => {
+    localStorage.setItem(ACCOUNT(storyId), id)
+    setDrawer(false)
+    setStack([])
+    bump(n => n + 1)
+  }
   const accounts = () => setSheet({ title: 'Switch account', actions: [
-    ...people.chars.map((c) => ({ label: `@${people.user(c.id).handle}`, selected: c.id === me, icon: <XAvatar u={people.user(c.id)} size={28} />, onClick: () => { localStorage.setItem(ACCOUNT(storyId), c.id); setDrawer(false); bump((n) => n + 1) } })),
+    ...people.accounts.map((c) => ({ label: `@${people.user(c.id).handle}`, selected: c.id === me, icon: <XAvatar u={people.user(c.id)} size={28} />, onClick: () => switchAccount(c.id) })),
     { label: 'Add account', onClick: addAccount },
   ] })
-  const addAccount = async () => {
-    const name = prompt('Name for the new account')?.trim()
-    if (!name) return
-    const handle = prompt('@handle (without @)', name.toLowerCase().replace(/[^a-z0-9_]/g, ''))?.trim().replace(/^@/, '')
-    if (!handle) return
-    const id = await createCharacter(storyId)
-    await updateCharacter(id, { name, contactName: name })
-    await setAppIdentity(id, 'x', { name: handle })
-    const c = await db.characters.get(id)
-    if (c) await ensureXProfile(c)
-    localStorage.setItem(ACCOUNT(storyId), id)
-    bump((n) => n + 1)
-  }
+  const addAccount = () => setSheet({
+    title: 'Choose a character',
+    actions: people.characters.map(c => ({
+      label: c.name || c.contactName || 'Unnamed',
+      icon: <XAvatar u={{ ...people.user(c.id), name: c.name, avatarAssetId: c.avatarAssetId }} size={28} />,
+      onClick: () => { setDrawer(false); live.push({ k: 'edit', characterId: c.id }) },
+    })),
+  })
   const settings = () => setSheet({ title: 'Settings', actions: [
     { label: mode === 'dark' ? 'Light mode' : 'Dark mode', onClick: () => { setDrawer(false); setAppMode('x', mode === 'dark' ? 'light' : 'dark') } },
     { label: 'Exit X', tone: 'danger' as const, onClick: exit },
@@ -317,7 +317,7 @@ export default function XLive() {
               {r.k === 'compose' && <LiveCompose replyTo={r.replyTo} quote={r.quote} edit={r.edit} w={w} />}
               {r.k === 'bookmarks' && <Bookmarks w={w} />}
               {r.k === 'lists' && <Lists />}
-              {r.k === 'edit' && <LiveEditProfile />}
+              {r.k === 'edit' && <LiveEditProfile characterId={r.characterId} onCreated={switchAccount} />}
               {r.k === 'dm' && <LiveDM id={r.id} />}
             </Layer>
           )

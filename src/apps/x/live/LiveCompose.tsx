@@ -2,8 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { db, newId, type XDraft } from '../../../db/schema'
 import { saveImage } from '../../../db/drafting'
 import { postLive, updateLive } from '../../../db/xlive'
-import { updateXProfile } from '../../../db/x'
-import { setAppIdentity } from '../../../lib/appIdentity'
+import { cleanHandle, createXAccount, defaultHandle, updateXProfile } from '../../../db/x'
 import { pickFile, pickFiles } from '../../../lib/files'
 import { useAsset } from '../../../lib/useAssetUrl'
 import { XAvatar } from '../common'
@@ -159,33 +158,55 @@ function Cam({ t }: { t: { text: string } }) {
   return <span className="flex h-[38px] w-[38px] items-center justify-center rounded-full" style={{ background: 'rgb(0 0 0 / 0.55)' }}><X.camera c="#fff" s={20} />{t ? null : null}</span>
 }
 
-export function LiveEditProfile() {
+export function LiveEditProfile({ characterId, onCreated }: { characterId?: string; onCreated: (id: string) => void }) {
   const L = useLive()
   const { t } = L
+  const source = L.people.characters.find(c => c.id === characterId)
   const u = L.people.user(L.me)
-  const p = L.people.profile(L.me)
-  const [f, setF] = useState({ name: p?.name ?? u.name, bio: p?.bio ?? '', location: p?.location ?? '', link: p?.link ?? '', birth: p?.birth ?? '', work: p?.work ?? '' })
+  const p = characterId ? undefined : u.profile
+  const initial = {
+    name: source?.name ?? p?.name ?? u.name, username: source ? defaultHandle(source) : u.handle,
+    bio: p?.bio ?? '', location: p?.location ?? '', link: p?.link ?? '', birth: p?.birth ?? '', work: p?.work ?? '',
+  }
+  const [f, setF] = useState(initial)
+  const [locked, setLocked] = useState(p?.locked ?? false)
+  const [saving, setSaving] = useState(false)
   const [banner, setBanner] = useState(p?.bannerAssetId)
-  const [avatar, setAvatar] = useState<string | undefined>(undefined)
+  const [avatar, setAvatar] = useState<string>()
   const bannerA = useAsset(banner)
-  const avatarU = { ...u, avatarAssetId: avatar ?? u.avatarAssetId }
+  const avatarU = { ...u, name: f.name, avatarAssetId: avatar ?? (source ? source.avatarAssetId : u.avatarAssetId) }
   const set = (k: keyof typeof f) => (v: string) => setF({ ...f, [k]: v })
-  const dirty = JSON.stringify(f) !== JSON.stringify({ name: p?.name ?? u.name, bio: p?.bio ?? '', location: p?.location ?? '', link: p?.link ?? '', birth: p?.birth ?? '', work: p?.work ?? '' }) || banner !== p?.bannerAssetId || !!avatar
+  const username = cleanHandle(f.username)
+  const taken = L.people.accounts.some(c => c.id !== p?.accountId && c.username?.toLowerCase() === username.toLowerCase())
+  const error = !username || /[\s@]/.test(username) ? 'Enter a username without spaces.'
+    : taken && (source || username !== u.handle) ? 'Choose a different username for this account.' : ''
+  const dirty = !!source || JSON.stringify(f) !== JSON.stringify(initial) || locked !== p?.locked || banner !== p?.bannerAssetId || !!avatar
+  const canSave = !saving && dirty && !error && !!(source || p)
   const pick = (cb: (id: string) => void, max: number) => L.sheet(undefined, [
     { label: 'Photo library', onClick: async () => { const file = await pickFile('image/*'); if (file) cb(await saveImage(file, undefined, max)) } },
   ])
   const done = async () => {
-    if (!p || !dirty) return
-    await updateXProfile(p.id, { ...f, bannerAssetId: banner })
-    if (avatar) await setAppIdentity(L.me, 'x', { avatarAssetId: avatar })
-    L.pop()
+    if (!canSave) return
+    setSaving(true)
+    try {
+      const fields = { ...f, username, locked, bannerAssetId: banner, avatarAssetId: avatar }
+      if (source) {
+        onCreated(await createXAccount(source, fields))
+      } else if (p) {
+        await updateXProfile(p.id, { ...fields, avatarAssetId: avatar ?? p.avatarAssetId })
+        L.pop()
+      }
+    } catch {
+      setSaving(false)
+      alert('Could not save this X account. Please try again.')
+    }
   }
   return (
     <div className="absolute inset-0 overflow-y-auto" style={{ background: t.bg }}>
       <div className="sticky top-0 z-10 flex h-[44px] items-center justify-center" style={{ marginTop: SAFE_TOP, background: t.bg }}>
         <button type="button" onClick={L.pop} className="absolute left-[12px] text-[16px]">Cancel</button>
-        <span className="text-[16px] font-bold">Edit profile</span>
-        <button type="button" onClick={done} className="absolute right-[12px] text-[16px] font-bold" style={{ opacity: dirty ? 1 : 0.4 }}>Done</button>
+        <span className="text-[16px] font-bold">{source ? 'Add account' : 'Edit profile'}</span>
+        <button type="button" onClick={done} disabled={!canSave} className="absolute right-[12px] text-[16px] font-bold" style={{ opacity: canSave ? 1 : 0.4 }}>Done</button>
       </div>
       <button type="button" onClick={() => pick(setBanner, 1500)} className="relative block h-[118px] w-full overflow-hidden" style={{ background: '#333639' }}>
         {bannerA && <img src={bannerA.url} alt="" className="h-full w-full object-cover" style={{ maxWidth: 'none' }} />}
@@ -199,6 +220,15 @@ export function LiveEditProfile() {
       </div>
       <div className="mt-[10px]" style={{ borderTop: `0.5px solid ${t.line}` }}>
         <EditRow label="Name" value={f.name} onChange={set('name')} />
+        <EditRow label="Username" value={f.username} onChange={set('username')} placeholder="@username" />
+        {error && <div role="status" className="px-3 py-2 text-[13px]" style={{ color: t.sub }}>{error}</div>}
+        <button type="button" role="switch" aria-checked={locked} onClick={() => setLocked(!locked)}
+          className="flex w-full items-center justify-between px-3 py-2 text-[15px] font-bold" style={{ borderBottom: `0.5px solid ${t.line}` }}>
+          Private Account
+          <span className="relative h-[31px] w-[51px] rounded-full transition-colors" style={{ background: locked ? t.blue : t.line }}>
+            <span className={`absolute left-[2px] top-[2px] h-[27px] w-[27px] rounded-full bg-white shadow transition-transform ${locked ? 'translate-x-[20px]' : ''}`} />
+          </span>
+        </button>
         <EditRow label="Bio" value={f.bio} onChange={set('bio')} multi />
         <EditRow label="Location" value={f.location} onChange={set('location')} placeholder="Add your location" />
         <EditRow label="Website" value={f.link} onChange={set('link')} placeholder="Add your website" />

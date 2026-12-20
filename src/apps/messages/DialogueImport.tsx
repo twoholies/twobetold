@@ -16,7 +16,7 @@ export function dialogueTexts(html: string) {
  * Pick dialogue lines from a chapter and add them to the chat as text messages,
  * sent by each line's speaker. Lines already in the chat start unticked.
  */
-export function DialogueImport({ chat, chars, messages, open, onClose, afterId, commit, onAdded, who }: {
+export function DialogueImport({ chat, chars, messages, open, onClose, afterId, commit, onAdded, who, speakerId }: {
   chat: Chat
   chars: Map<string, Character>
   messages: Message[]
@@ -27,6 +27,7 @@ export function DialogueImport({ chat, chars, messages, open, onClose, afterId, 
   onAdded?: (lastId: string) => void
   /** Instagram / TikTok DMs: usernames and that app's photos */
   who?: (id: string) => { name: string; avatarAssetId?: string }
+  speakerId?: (characterId: string) => string
 }) {
   const chapters = useLiveQuery(() => db.chapters.where({ projectId: chat.projectId }).sortBy('order'), [chat.projectId]) ?? []
   const [chapterId, setChapterId] = useState(chat.chapterId ?? '')
@@ -37,7 +38,8 @@ export function DialogueImport({ chat, chars, messages, open, onClose, afterId, 
   const members = useMemo(() => new Set([chat.povCharacterId, ...chat.participantIds]), [chat])
   const existing = useMemo(() => new Set(messages.filter((m) => m.kind === 'text').map((m) => `${m.senderId}\u0000${m.text?.trim()}`)), [messages])
 
-  const rows = lines.map((l) => {
+  const rows = lines.map((line) => {
+    const l = speakerId ? { ...line, characterId: speakerId(line.characterId) } : line
     const texts = dialogueTexts(l.html)
     const inChat = members.has(l.characterId)
     const added = texts.length > 0 && texts.every((t) => existing.has(`${l.characterId}\u0000${t}`))

@@ -1,8 +1,7 @@
-import { useMemo, type ReactNode } from 'react'
+import { useEffect, useMemo, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Character, type ScreenSettings, type XPerson, type XPost, type XProfile } from '../../db/schema'
-import { suggestUsername } from '../../db/instagram'
-import { appAvatar, appNameOverride } from '../../lib/appIdentity'
+import { defaultHandle, ensureXProfile, xAccountId } from '../../db/x'
 import { useShaped } from '../../ui/shape'
 import Avatar from '../../ui/Avatar'
 import { useAsset } from '../../lib/useAssetUrl'
@@ -12,30 +11,49 @@ import { X } from './icons'
 import type { XTheme } from './theme'
 
 export type XUser = { id?: string; name: string; handle: string; avatarAssetId?: string; verified: boolean; locked: boolean; profile?: XProfile; character?: Character }
-export type XPeople = { chars: Character[]; user: (id: string) => XUser; who: (p: XPerson) => XUser; profile: (id: string) => XProfile | undefined }
+export type XPeople = { characters: Character[]; accounts: Character[]; user: (id: string) => XUser; who: (p: XPerson) => XUser; profile: (id: string) => XProfile | undefined }
 
 /** Characters of a story as they look on X: display name, @handle, X photo. */
 export function useXPeople(projectId: string | undefined): XPeople | undefined {
   const chars = useLiveQuery(() => (projectId ? db.characters.where({ projectId }).sortBy('createdAt') : []), [projectId])
   const profiles = useLiveQuery(() => (projectId ? db.xProfiles.where({ projectId }).toArray() : []), [projectId])
+  useEffect(() => {
+    if (!chars || !profiles) return
+    const ready = new Set(profiles.filter(p => !p.alternate && p.accountId).map(p => p.characterId))
+    for (const c of chars) if (c.projectId === projectId && !ready.has(c.id)) void ensureXProfile(c)
+  }, [chars, profiles, projectId])
   return useMemo(() => {
-    if (!chars || !profiles) return undefined
-    const byChar = new Map(chars.map((c) => [c.id, c]))
-    const byProfile = new Map(profiles.map((p) => [p.characterId, p]))
+    if (!chars || !profiles || chars.some(c => c.projectId !== projectId)) return undefined
+    const byChar = new Map(chars.map(c => [c.id, c]))
+    const primary = new Map(profiles.filter(p => !p.alternate && p.accountId).map(p => [p.characterId, p]))
+    if (chars.some(c => !primary.has(c.id))) return undefined
+    const ordered = [
+      ...chars.map(c => primary.get(c.id)!),
+      ...profiles.filter(p => p.alternate && byChar.has(p.characterId)).sort((a, b) => a.createdAt - b.createdAt),
+    ]
+    const byAccount = new Map(ordered.map(p => [xAccountId(p), p]))
+    for (const p of ordered) byAccount.set(p.id, p)
+    const profile = (id: string) => byAccount.get(id) ?? primary.get(id)
     const user = (id: string): XUser => {
-      const c = byChar.get(id)
-      const p = byProfile.get(id)
+      const p = profile(id)
+      const c = p && byChar.get(p.characterId)
       return {
-        id, name: p?.name || c?.name || '', handle: appNameOverride(c, 'x') || suggestUsername(c), avatarAssetId: appAvatar(c, 'x'),
-        verified: !!p?.verified, locked: !!p?.locked, profile: p, character: c,
+        id: p ? xAccountId(p) : id, name: p?.name || p?.username || '', handle: p?.username || (c ? defaultHandle(c) : 'user'),
+        avatarAssetId: p?.avatarAssetId, verified: !!p?.verified, locked: !!p?.locked, profile: p, character: c,
       }
     }
+    // The DM dialogue picker needs character-shaped data. Never persist these views.
+    const accounts = ordered.map(p => {
+      const c = byChar.get(p.characterId)!
+      const u = user(xAccountId(p))
+      return { ...c, id: xAccountId(p), name: u.name, contactName: u.name, username: u.handle, avatarAssetId: u.avatarAssetId }
+    })
     const who = (p: XPerson): XUser => {
       if (p.authorId) return user(p.authorId)
       return { name: p.name ?? '', handle: p.handle || (p.name ?? 'user').toLowerCase().replace(/\s+/g, ''), avatarAssetId: p.avatarAssetId, verified: !!p.verified, locked: false }
     }
-    return { chars, user, who, profile: (id: string) => byProfile.get(id) }
-  }, [chars, profiles])
+    return { characters: chars, accounts, user, who, profile }
+  }, [chars, profiles, projectId])
 }
 
 export const XAvatar = ({ u, size }: { u: XUser; size: number }) => <Avatar assetId={u.avatarAssetId} name={u.name || u.handle} size={size} />
@@ -46,7 +64,7 @@ export function NameLine({ u, t, size = 15.5, className = '' }: { u: XUser; t: X
     <span className={`inline-flex min-w-0 items-center gap-[3px] font-bold ${className}`} style={{ fontSize: size, color: t.text }}>
       {u.name && <span className="truncate">{u.name}</span>}
       {u.verified && <span className="shrink-0"><X.verified s={size * 1.1} /></span>}
-      {u.locked && <span className="shrink-0"><X.lock c={t.text} s={size * 1.05} /></span>}
+      {u.locked && <span aria-label="Private account" role="img" className="shrink-0"><X.lock c={t.text} s={size * 1.05} /></span>}
     </span>
   )
 }

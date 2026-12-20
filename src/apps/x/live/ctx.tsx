@@ -7,7 +7,7 @@ import type { XTheme } from '../theme'
 export type Route =
   | { k: 'post'; id: string }
   | { k: 'profile'; id: string }
-  | { k: 'edit' }
+  | { k: 'edit'; characterId?: string }
   | { k: 'compose'; replyTo?: string; quote?: string; edit?: string }
   | { k: 'bookmarks' }
   | { k: 'lists' }
@@ -17,7 +17,7 @@ export type Tab = 'home' | 'search' | 'spark' | 'bell' | 'chat'
 
 export type Live = {
   projectId: string
-  me: string // the account in use (character id)
+  me: string // the active X account ID
   people: XPeople
   t: XTheme
   posts: XLivePost[]

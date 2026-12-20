@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, newId, type XNotif, type XPerson, type XPost, type XScreen } from '../../db/schema'
-import { deleteXScreen, ensureXProfile, newXPost, updateXScreen, updateXScreenSettings } from '../../db/x'
+import { deleteXScreen, newXPost, updateXScreen, updateXScreenSettings } from '../../db/x'
 import { saveImage } from '../../db/drafting'
 import { pickFile } from '../../lib/files'
 import { useDraft } from '../../lib/useDraft'
@@ -27,16 +27,16 @@ export const KINDS: [XScreen['kind'], string][] = [
   ['drawer', 'Side menu'],
 ]
 
-/** Pick one character (avatar + @handle). */
+/** Pick one account (avatar + @handle). */
 export function XChips({ people, value, onChange, none }: { people: XPeople; value?: string; onChange: (id: string | undefined) => void; none?: string }) {
   return (
     <div className="flex gap-1.5 overflow-x-auto px-4 py-3">
       {none && (
         <button type="button" onClick={() => onChange(undefined)} className={`shrink-0 rounded-full px-3 py-1.5 text-[14px] font-medium ${!value ? 'bg-[var(--ui-ink)] text-[var(--ui-on-ink)]' : 'bg-black/[0.06]'}`}>{none}</button>
       )}
-      {people.chars.map((c) => {
+      {people.accounts.map((c) => {
         const u = people.user(c.id)
-        const on = value === c.id
+        const on = !!value && people.user(value).id === c.id
         return (
           <button key={c.id} type="button" aria-pressed={on} aria-label={`Choose ${u.handle}`} onClick={() => onChange(c.id)}
             className={`flex shrink-0 items-center gap-1.5 rounded-full py-1 pl-1 pr-3 text-[14px] font-medium ${on ? 'bg-[var(--ui-ink)] text-[var(--ui-on-ink)]' : 'bg-black/[0.06]'}`}>
@@ -57,7 +57,7 @@ const photo = async (previous?: string, max = 1600) => {
 function PersonSheet({ people, open, onClose, onPick }: { people: XPeople; open: boolean; onClose: () => void; onPick: (p: XPerson) => void }) {
   return (
     <ActionSheet open={open} onClose={onClose} title="Who?" actions={[
-      ...people.chars.map((c) => {
+      ...people.accounts.map((c) => {
         const u = people.user(c.id)
         return { label: `@${u.handle}`, icon: <Avatar assetId={u.avatarAssetId} name={u.name || u.handle} size={28} />, onClick: () => onPick({ authorId: c.id }) }
       }),
@@ -124,7 +124,7 @@ function PostFields({ p, onChange, people, big }: { p: XPost; onChange: (p: XPos
             <Photos ids={q.assetIds} onChange={(ids) => setQ({ assetIds: ids })} />
             <Row label="Remove Quote" tone="danger" onClick={async () => { await db.assets.bulkDelete(q.assetIds); set({ quote: undefined }) }} />
           </>
-        ) : <Row label="Add Quoted Post" tone="action" onClick={() => set({ quote: { who: { authorId: people.chars.find((c) => c.id !== p.who.authorId)?.id }, text: '', time: '16h', assetIds: [] } })} />}
+        ) : <Row label="Add Quoted Post" tone="action" onClick={() => set({ quote: { who: { authorId: people.accounts.find((c) => c.id !== p.who.authorId)?.id }, text: '', time: '16h', assetIds: [] } })} />}
       </Section>
       <Section header="Numbers" footer="Leave empty to show only the icon.">
         <Field label="Time" value={time} onChange={setTime} placeholder={big ? '13.52' : '8h'} />
@@ -251,7 +251,6 @@ function Form({ s }: { s: XScreen }) {
   const screen = <XScreenView s={s} />
   const title = KINDS.find(([k]) => k === s.kind)?.[1] ?? 'X'
   const owner = people.user(s.ownerId)
-  const ensure = async (cid: string) => { const c = people.chars.find((x) => x.id === cid); if (c) await ensureXProfile(c) }
 
   return (
     <Page title="X" subtitle={`@${people.user(s.viewerId).handle} · ${title}`} back="/x" backLabel="X">
@@ -260,7 +259,7 @@ function Form({ s }: { s: XScreen }) {
         {open && <PhonePreview w={w} h={h} filename={`${owner.handle} x ${s.kind}.png`} onClose={() => setOpen(false)}>{screen}</PhonePreview>}
       </div>
 
-      <Section header="Whose phone" footer={s.kind === 'profile' ? 'Your own profile shows Edit Profile; someone else’s shows Follow.' : 'Their photo shows in the header or the reply bar.'}>
+      <Section header="Whose phone" footer="Their photo shows in the header or the reply bar.">
         <XChips people={people} value={s.viewerId} onChange={(v) => v && set({ viewerId: v })} />
       </Section>
 
@@ -272,14 +271,14 @@ function Form({ s }: { s: XScreen }) {
           </Section>
           <PostFields p={s.post} people={people} big onChange={(post) => set({ post, ownerId: post.who.authorId ?? s.ownerId })} />
           <PostList title="Replies" posts={s.replies ?? []} people={people} onChange={(replies) => set({ replies })}
-            defaultWho={() => ({ authorId: people.chars.find((c) => c.id !== s.post?.who.authorId)?.id ?? s.viewerId })} />
+            defaultWho={() => ({ authorId: people.accounts.find((c) => c.id !== s.post?.who.authorId)?.id ?? s.viewerId })} />
         </>
       )}
 
       {s.kind === 'profile' && (
         <>
-          <Section header="Profile shown" footer="Name, bio, banner, numbers and the blue check are kept per character and shared by every X screen.">
-            <XChips people={people} value={s.ownerId} onChange={async (v) => { if (v) { await ensure(v); set({ ownerId: v }) } }} />
+          <Section header="Profile shown" footer="Name, bio, banner, numbers and the blue check are kept per account and shared by every X screen.">
+            <XChips people={people} value={s.ownerId} onChange={(v) => v && set({ ownerId: v })} />
             <Row label={`Edit @${owner.handle}’s X Profile`} to={`/x/profile/${s.ownerId}`} chevron />
           </Section>
           <PostList title="Posts" posts={s.posts ?? []} people={people} onChange={(posts) => set({ posts })} defaultWho={() => ({ authorId: s.ownerId })} footer="Tap a post to edit, move or delete it." />

@@ -1,3 +1,4 @@
+import { xAccountId } from '../../../db/x'
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../../db/schema'
@@ -98,11 +99,11 @@ export function NotifTab() {
       if (reps.length) list.push({ key: `r${p.id}`, icon: 'repost', who: reps.slice().reverse(), text: `reposted your ${kind}`, at: p.createdAt + 90_000, snippet: p.text, postId: p.id, thumb: p.assetIds[0] })
     }
     const parent = p.replyToId ? L.byId.get(p.replyToId) : undefined
-    const mentioned = new RegExp(`@${me.handle}\\b`, 'i').test(p.text)
+    const mentioned = p.text.match(/@[\p{L}\p{N}_.]+/gu)?.some(tag => tag.slice(1).toLowerCase() === me.handle.toLowerCase())
     if (p.authorId !== L.me && (parent?.authorId === L.me || mentioned)) list.push({ key: `m${p.id}`, icon: 'reply', who: [p.authorId], text: p.text, at: p.createdAt, postId: p.id, mention: true })
     if (p.authorId !== L.me && p.quoteId && L.byId.get(p.quoteId)?.authorId === L.me) list.push({ key: `q${p.id}`, icon: 'repost', who: [p.authorId], text: 'quoted your post', at: p.createdAt, snippet: p.text, postId: p.id })
   }
-  const fans = profiles.filter((p) => p.characterId !== L.me && p.followingIds?.includes(L.me)).map((p) => p.characterId)
+  const fans = profiles.filter((p) => xAccountId(p) !== L.me && p.followingIds?.includes(L.me)).map((p) => xAccountId(p))
   if (fans.length) list.push({ key: 'follow', icon: 'person', who: fans, text: 'followed you', at: Math.max(0, ...profiles.map((p) => p.updatedAt)) })
   list.sort((a, b) => b.at - a.at)
   const shown = tab === 'mentions' ? list.filter((n) => n.mention) : list
@@ -144,7 +145,7 @@ export function SearchTab({ w }: { w: number }) {
   const { t } = L
   const [q, setQ] = useState('')
   const s = q.trim().toLowerCase()
-  const accounts = L.people.chars.map((c) => L.people.user(c.id)).filter((u) => !s || u.handle.toLowerCase().includes(s) || u.name.toLowerCase().includes(s))
+  const accounts = L.people.accounts.map((c) => L.people.user(c.id)).filter((u) => !s || u.handle.toLowerCase().includes(s) || u.name.toLowerCase().includes(s))
   const posts = s ? L.posts.filter((p) => p.text.toLowerCase().includes(s)).sort((a, b) => b.createdAt - a.createdAt) : []
   return (
     <>

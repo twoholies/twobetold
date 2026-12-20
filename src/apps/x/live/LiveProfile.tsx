@@ -1,3 +1,4 @@
+import { xAccountId } from '../../../db/x'
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type XProfile } from '../../../db/schema'
@@ -28,7 +29,7 @@ export function LiveProfile({ id, w }: { id: string; w: number }) {
   const own = id === L.me
   const [tab, setTab] = useState<PTab>('posts')
   const followers = useLiveQuery(() => db.xProfiles.where({ projectId: L.projectId }).toArray(), [L.projectId]) ?? []
-  const followedBy = followers.filter((p: XProfile) => p.characterId !== id && p.followingIds?.includes(id)).length
+  const followedBy = followers.filter((p: XProfile) => xAccountId(p) !== id && p.followingIds?.includes(id)).length
   const iFollow = !!mine?.followingIds?.includes(id)
   const theirs = L.posts.filter((p) => p.authorId === id)
   const list =
