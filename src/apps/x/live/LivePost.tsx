@@ -187,15 +187,15 @@ export function LivePostRow({ p, w, shot, logo, by, lineAbove, lineBelow, divide
 }
 
 /** A post with its thread (the author's own replies) joined underneath, as the timeline shows it. */
-export function ThreadRows({ p, w, by, logo, max = 3 }: { p: XLivePost; w: number; by?: string; logo?: boolean; max?: number }) {
+export function ThreadRows({ p, w, by, logo, max = 3, shot }: { shot?: boolean; p: XLivePost; w: number; by?: string; logo?: boolean; max?: number }) {
   const L = useLive()
   const thread = selfThread(p, L.posts)
   const shown = thread.slice(0, max)
   const more = thread.length > shown.length
   return (
     <>
-      <LivePostRow p={p} w={w} by={by} logo={logo} lineBelow={shown.length > 0} />
-      {shown.map((x, i) => <LivePostRow key={x.id} p={x} w={w} lineAbove lineBelow={i < shown.length - 1} hideReplying />)}
+      <LivePostRow shot={shot} p={p} w={w} by={by} logo={logo} lineBelow={shown.length > 0} />
+      {shown.map((x, i) => <LivePostRow shot={shot} key={x.id} p={x} w={w} lineAbove lineBelow={i < shown.length - 1} hideReplying />)}
       {more && (
         <button type="button" onClick={() => L.push({ k: 'post', id: p.id })} className="block w-full pb-[12px] pl-[57px] text-left text-[15px]" style={{ color: L.t.blue, borderBottom: `0.5px solid ${L.t.line}` }}>Show this thread</button>
       )}
@@ -204,13 +204,13 @@ export function ThreadRows({ p, w, by, logo, max = 3 }: { p: XLivePost; w: numbe
 }
 
 /** A reply with the post it answers shown above it, joined by a line (profile Replies tab). */
-export function ReplyWithParent({ p, w }: { p: XLivePost; w: number }) {
+export function ReplyWithParent({ p, w, shot }: { shot?: boolean; p: XLivePost; w: number }) {
   const L = useLive()
   const parent = p.replyToId ? L.byId.get(p.replyToId) : undefined
   return (
     <>
-      {parent && <LivePostRow p={parent} w={w} lineBelow />}
-      <LivePostRow p={p} w={w} lineAbove={!!parent} />
+      {parent && <LivePostRow shot={shot} p={parent} w={w} lineBelow />}
+      <LivePostRow shot={shot} p={p} w={w} lineAbove={!!parent} />
     </>
   )
 }
@@ -269,8 +269,8 @@ function PostPageBody({ p, w, shot, limit }: { p: XLivePost; w: number; shot?: b
         const child = L.posts.filter((x) => x.replyToId === r.id).sort((a, b) => a.createdAt - b.createdAt)[0]
         return (
           <div key={r.id}>
-            <LivePostRow p={r} w={w} lineBelow={!!child} hideReplying />
-            {child && <LivePostRow p={child} w={w} lineAbove hideReplying />}
+            <LivePostRow shot={shot} p={r} w={w} lineBelow={!!child} hideReplying />
+            {child && <LivePostRow shot={shot} p={child} w={w} lineAbove hideReplying />}
           </div>
         )
       })}

@@ -18,16 +18,16 @@ function Banner({ id }: { id?: string }) {
   )
 }
 
-type PTab = 'posts' | 'replies' | 'media' | 'likes'
+export type PTab = 'posts' | 'replies' | 'media' | 'likes'
 
-export function LiveProfile({ id, w }: { id: string; w: number }) {
+export function LiveProfile({ id, w, preview, onSave }: { id: string; w: number; preview?: PTab; onSave?: (tab: PTab) => void }) {
   const L = useLive()
   const { t } = L
   const u = L.people.user(id)
   const pr = u.profile
   const mine = L.people.profile(L.me)
   const own = id === L.me
-  const [tab, setTab] = useState<PTab>('posts')
+  const [tab, setTab] = useState<PTab>(preview ?? 'posts')
   const followers = useLiveQuery(() => db.xProfiles.where({ projectId: L.projectId }).toArray(), [L.projectId]) ?? []
   const followedBy = followers.filter((p: XProfile) => xAccountId(p) !== id && p.followingIds?.includes(id)).length
   const iFollow = !!mine?.followingIds?.includes(id)
@@ -53,6 +53,7 @@ export function LiveProfile({ id, w }: { id: string; w: number }) {
       <div style={{ paddingTop: `calc(${SAFE_TOP} + 110px)` }}>
         <div className="relative h-[52px]">
           <span className="absolute left-[8.5px] -top-[26px] rounded-full" style={{ padding: 3, background: t.bg }}><XAvatar u={u} size={70} /></span>
+          {onSave && <button type="button" onClick={() => onSave(tab)} className="absolute top-[10px] h-[33px] rounded-full px-4 text-[14px] font-bold" style={{ right: own ? 9 : 138, border: `1px solid ${t.btnBorder}` }}>Save image</button>}
           {!own && (
             <button type="button" onClick={() => mine && toggleFollow(mine, id)} className="absolute right-[9px] top-[10px] flex h-[33px] items-center rounded-full px-[16px] text-[15px] font-bold"
               style={iFollow ? { border: `1px solid ${t.btnBorder}`, color: t.text } : { background: t.text, color: t.bg }}>{iFollow ? 'Following' : 'Follow'}</button>
@@ -73,7 +74,7 @@ export function LiveProfile({ id, w }: { id: string; w: number }) {
           <span><b className="font-bold" style={{ color: t.text }}>{count(pr?.following, pr?.followingIds?.length ?? 0) || '0'}</b> Following</span>
           <span><b className="font-bold" style={{ color: t.text }}>{count(pr?.followers, followedBy) || '0'}</b> Followers</span>
         </div>
-        {own && (
+        {own && !preview && (
           <div className="mt-[12px] flex gap-[8.5px] px-[8.5px]">
             <span className={btn} style={{ border: `1px solid ${t.btnBorder}` }}>Share Profile</span>
             <button type="button" onClick={() => L.push({ k: 'edit' })} className={btn} style={{ border: `1px solid ${t.btnBorder}` }}>Edit Profile</button>
@@ -87,14 +88,14 @@ export function LiveProfile({ id, w }: { id: string; w: number }) {
             </button>
           ))}
         </div>
-        {list.map((p) => (tab === 'replies' ? <ReplyWithParent key={p.id} p={p} w={w} /> : tab === 'posts' ? <ThreadRows key={p.id} p={p} w={w} logo /> : <LivePostRow key={p.id} p={p} w={w} logo />))}
+        {list.map((p) => (tab === 'replies' ? <ReplyWithParent shot={!!preview} key={p.id} p={p} w={w} /> : tab === 'posts' ? <ThreadRows shot={!!preview} key={p.id} p={p} w={w} logo /> : <LivePostRow shot={!!preview} key={p.id} p={p} w={w} logo />))}
         {!list.length && (
           <div className="px-[30px] pt-[40px] text-center">
             <div className="text-[26px] font-extrabold leading-[30px]">{tab === 'posts' ? (own ? 'Say something' : `@${u.handle} hasn’t posted`) : tab === 'replies' ? 'No replies yet' : tab === 'media' ? 'No photos yet' : 'Nothing here yet'}</div>
             <div className="mt-[8px] text-[15px]" style={{ color: t.sub }}>{own ? 'When you post, it’ll show up here.' : 'When they do, it’ll show up here.'}</div>
           </div>
         )}
-        <div className="h-[140px]" />
+        {!preview && <div className="h-[140px]" />}
       </div>
     </div>
   )

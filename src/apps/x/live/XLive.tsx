@@ -1,7 +1,7 @@
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { PhonePreview } from '../../../ui/PhonePreview'
 import { Layer } from '../../../ui/Layer'
-import { ShapeCtx } from '../../../ui/shape'
+import { ShapeCtx, useShaped, useSnapping } from '../../../ui/shape'
 import { DEVICES } from '../../messages/PhoneScreen'
 import { DEFAULT_SCREEN } from '../../../db/messages'
 import type { ScreenSettings } from '../../../db/schema'
@@ -16,7 +16,7 @@ import { X } from '../icons'
 import { xTheme } from '../theme'
 import { LiveCtx, SAFE_TOP, useLive, type Live, type Route, type Tab } from './ctx'
 import { LivePostPage, LivePostRow } from './LivePost'
-import { LiveProfile } from './LiveProfile'
+import { LiveProfile, type PTab } from './LiveProfile'
 import { LiveCompose, LiveEditProfile } from './LiveCompose'
 import { ChatList, LiveDM } from './LiveDM'
 import { HomeTab, LiveTabBar, NotifTab, SearchTab, SparkTab } from './LiveTabs'
@@ -102,39 +102,68 @@ function Drawer({ open, onClose, onAccounts, onSettings, onAdd, onExit }: { open
   )
 }
 
-/** Save image: the post page as a phone screenshot (status bar, header, the post, its thread and replies). */
-function PostShot({ id, limit, onMeasure }: { id: string; limit?: number; onMeasure: (h: number) => void }) {
+type Shot = { id: string; profile?: PTab }
+
+// Position the content explicitly so the PNG clone retains the selected view.
+function XShot({ target, limit, onMeasure }: { target: Shot; limit?: number; onMeasure: (h: number) => void }) {
+  const { id, profile } = target
   const L = useLive()
   const { t } = L
   const shape = useContext(ShapeCtx)
-  const settings = { ...DEFAULT_SCREEN, darkMode: t.dark } as ScreenSettings
-  const w = DEVICES.pro.w
+  const { w, h } = useShaped(DEVICES.pro)
+  const snapping = useSnapping()
   const body = useRef<HTMLDivElement>(null)
+  const drag = useRef<{ y: number; offset: number; scale: number } | null>(null)
+  const [height, setHeight] = useState(0)
+  const [offset, setOffset] = useState(0)
+  const top = profile ? 47 : 91
+  const bottom = shape === 'screen' ? (profile ? 81 : 131) : 26
+  const max = Math.max(0, height + top + bottom - h)
+  const move = (y: number) => setOffset(Math.max(0, Math.min(max, Math.round(y))))
   useLayoutEffect(() => {
-    const el = body.current
-    if (!el) return
-    const f = () => onMeasure(el.offsetHeight + 26) // + room for the home indicator
-    f()
-    const ro = new ResizeObserver(f)
+    const el = body.current!
+    const measure = () => {
+      setHeight(el.offsetHeight)
+      onMeasure(top + el.offsetHeight + 26)
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
     ro.observe(el)
     return () => ro.disconnect()
-  })
+  }, [onMeasure, top])
+  useLayoutEffect(() => { setOffset(y => Math.min(y, max)) }, [max])
   return (
-    <XPhone s={settings} t={t}>
-      <div ref={body} className="absolute inset-x-0 top-0" style={{ paddingTop: 47 }}>
-        <div className="relative flex h-[44px] items-center justify-center">
+    <XPhone s={{ ...DEFAULT_SCREEN, darkMode: t.dark } as ScreenSettings} t={t}>
+      {!profile && (
+        <div className="absolute inset-x-0 top-[47px] flex h-[44px] items-center justify-center">
           <span className="absolute left-[16px]"><X.back c={t.text} s={22} /></span>
           <span className="text-[17px] font-bold">Post</span>
           <span className="absolute right-[18px]"><X.dots c={t.text} s={20} /></span>
         </div>
-        <LivePostPage id={id} w={w} shot limit={limit} />
+      )}
+      <div className="absolute inset-x-0 overflow-hidden select-none" style={{ top, bottom, touchAction: 'none', cursor: max ? 'grab' : undefined }}
+        onPointerDown={e => {
+          if (!max || snapping || !e.isPrimary) return
+          const el = e.currentTarget
+          el.setPointerCapture(e.pointerId)
+          drag.current = { y: e.clientY, offset, scale: el.getBoundingClientRect().width / w }
+        }}
+        onPointerMove={e => {
+          const d = drag.current
+          if (d && e.isPrimary && !snapping) move(d.offset + (d.y - e.clientY) / d.scale)
+        }}
+        onLostPointerCapture={() => { drag.current = null }}
+        onWheel={e => { if (!snapping) move(offset + e.deltaY) }}>
+        <div ref={body} inert className="absolute inset-x-0 flow-root pointer-events-none" style={{ top: -offset }}>
+          {profile ? <LiveProfile id={id} w={w} preview={profile} /> : <LivePostPage id={id} w={w} shot limit={limit} />}
+        </div>
       </div>
       {shape === 'screen' && (
         <>
-          <div className="absolute inset-x-0 z-20 flex h-[50px] items-center gap-[9px] px-[9px]" style={{ bottom: 81, background: t.bg, borderTop: `0.5px solid ${t.line}` }}>
+          {!profile && <div className="absolute inset-x-0 z-20 flex h-[50px] items-center gap-[9px] px-[9px]" style={{ bottom: 81, background: t.bg, borderTop: `0.5px solid ${t.line}` }}>
             <XAvatar u={L.people.user(L.me)} size={32} />
             <span className="flex h-[34px] flex-1 items-center rounded-full px-[12px] text-[15px]" style={{ background: t.field, color: t.sub }}>Post your reply</span>
-          </div>
+          </div>}
           <XTabBar t={t} active="home" />
         </>
       )}
@@ -212,7 +241,7 @@ function StoryX({ storyId, empty }: { storyId: string; empty: boolean }) {
   const sheetId = useRef(0)
   const setSheet = (v: { title?: string; actions: SheetAction[] } | null) => setSheetRaw(v ? { ...v, id: ++sheetId.current } : null)
   const [splash, setSplash] = useState(true)
-  const [shot, setShot] = useState<string | null>(null)
+  const [shot, setShot] = useState<Shot | null>(null)
   const [shotH, setShotH] = useState<number | undefined>(undefined)
   const [shotLimit, setShotLimit] = useState<number | undefined>(0)
   const keyRef = useRef(1)
@@ -236,7 +265,7 @@ function StoryX({ storyId, empty }: { storyId: string; empty: boolean }) {
       },
       setTab: (x) => setTabState(x),
       openDrawer: () => setDrawer(true),
-      shot: (id) => setShot(id),
+      shot: (id) => setShot({ id }),
       sheet: (title, actions) => setSheet({ title, actions }),
     }
   }, [storyId, people, posts, me, t])
@@ -313,7 +342,7 @@ function StoryX({ storyId, empty }: { storyId: string; empty: boolean }) {
           return (
             <Layer key={key} modal={modal} leaving={!!leaving} onBack={live.pop} bg={t.bg}>
               {r.k === 'post' && <><div className="absolute inset-0 overflow-y-auto overscroll-contain"><PostHeader /><LivePostPage id={r.id} w={w} /></div><ReplyBar id={r.id} /></>}
-              {r.k === 'profile' && <div className="absolute inset-0 overflow-y-auto overscroll-contain"><LiveProfile id={r.id} w={w} /></div>}
+              {r.k === 'profile' && <div className="absolute inset-0 overflow-y-auto overscroll-contain"><LiveProfile id={r.id} w={w} onSave={profile => setShot({ id: r.id, profile })} /></div>}
               {r.k === 'compose' && <LiveCompose replyTo={r.replyTo} quote={r.quote} edit={r.edit} w={w} />}
               {r.k === 'bookmarks' && <Bookmarks w={w} />}
               {r.k === 'lists' && <Lists />}
@@ -330,9 +359,9 @@ function StoryX({ storyId, empty }: { storyId: string; empty: boolean }) {
           <X.logo c={t.text} s={74} />
         </div>
         {shot && (
-          <PhonePreview w={DEVICES.pro.w} h={DEVICES.pro.h} fitH={shotH} filename={`${people.user(live.byId.get(shot)?.authorId ?? me ?? '').handle} post.png`} onClose={() => setShot(null)}
-            footer={<ShotReplies value={shotLimit} onChange={setShotLimit} total={live.posts.filter((p) => p.replyToId === shot).length} />}>
-            <PostShot id={shot} limit={shotLimit} onMeasure={(h) => setShotH((cur) => (Math.abs((cur ?? 0) - h) > 1 ? h : cur))} />
+          <PhonePreview w={DEVICES.pro.w} h={DEVICES.pro.h} fitH={shotH} filename={`${people.user(shot.profile ? shot.id : live.byId.get(shot.id)?.authorId ?? me ?? '').handle} ${shot.profile ? 'profile' : 'post'}.png`} onClose={() => setShot(null)}
+            footer={<><p className="text-center text-[13px] text-white/70">Swipe up or down to frame the image</p>{!shot.profile && <ShotReplies value={shotLimit} onChange={setShotLimit} total={live.posts.filter((p) => p.replyToId === shot.id).length} />}</>}>
+            <XShot target={shot} limit={shotLimit} onMeasure={setShotH} />
           </PhonePreview>
         )}
         <ActionSheet open={!!sheet} onClose={() => { const id = sheet?.id; setSheetRaw((cur) => (cur?.id === id ? null : cur)) }} title={sheet?.title} actions={sheet?.actions ?? []} />
