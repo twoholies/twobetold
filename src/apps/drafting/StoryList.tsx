@@ -48,7 +48,7 @@ export default function StoryList() {
       backLabel="Home"
       right={<div className="flex gap-2"><AppModeButton app="drafting" /><NavButton onClick={add} label="New story">{PlusIcon}</NavButton></div>}
     >
-      {incoming !== null && <StoryImport value={incoming} />}
+      {incoming !== null && stories && <StoryImport stories={stories} value={incoming} />}
       {incoming === null && stories?.length === 0 && (
         <div className="mx-4 flex flex-col items-center rounded-[22px] bg-white px-6 py-10 text-center">
           <div className="font-serif text-[22px] text-black">Every story starts here.</div>
