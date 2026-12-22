@@ -1,4 +1,5 @@
-import { useNavigate, Link } from 'react-router'
+import { useNavigate, Link, useSearchParams } from 'react-router'
+import StoryImport from './StoryImport'
 import { AppModeButton } from '../../ui/AppMode'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../../db/schema'
@@ -29,6 +30,8 @@ export { Cover }
 
 export default function StoryList() {
   const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const incoming = params.get('stories')
   const stories = useLiveQuery(() => db.projects.orderBy('updatedAt').reverse().toArray())
   const chapterCounts = useLiveQuery(async () => {
     const all = await db.chapters.toArray()
@@ -45,7 +48,8 @@ export default function StoryList() {
       backLabel="Home"
       right={<div className="flex gap-2"><AppModeButton app="drafting" /><NavButton onClick={add} label="New story">{PlusIcon}</NavButton></div>}
     >
-      {stories?.length === 0 && (
+      {incoming !== null && <StoryImport value={incoming} />}
+      {incoming === null && stories?.length === 0 && (
         <div className="mx-4 flex flex-col items-center rounded-[22px] bg-white px-6 py-10 text-center">
           <div className="font-serif text-[22px] text-black">Every story starts here.</div>
           <p className="mt-2 text-[15px] text-black/50">Create your first story, add characters, then write chapter by chapter.</p>
