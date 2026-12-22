@@ -1,3 +1,4 @@
+import { dialogueOf, dialoguesOf } from './dialogues'
 import { countWords } from '../lib/wordcount'
 import { callAssets } from './facetime'
 import { lockAssets } from './lockscreen'
@@ -187,12 +188,14 @@ async function insertOrdered(
   chapterId: string,
   afterOrder: number | undefined,
   make: (id: string, order: number) => object,
+  dialogueId?: string,
 ) {
   const t = db.table(table)
   const id = newId()
   await db.transaction('rw', t, async () => {
     const rows: { id: string; order: number }[] = await t
-      .where('[chapterId+order]').between([chapterId, -Infinity], [chapterId, Infinity]).toArray()
+      .where('[chapterId+order]').between([chapterId, -Infinity], [chapterId, Infinity])
+      .filter(row => !dialogueId || dialogueOf(row) === dialogueId).toArray()
     if (afterOrder === undefined) {
       await t.add(make(id, (rows.at(-1)?.order ?? -1) + 1))
     } else {
@@ -205,8 +208,12 @@ async function insertOrdered(
 
 /* ---------- dialogue ---------- */
 
-export async function addDialogue(chapterId: string, characterId: string, afterOrder?: number) {
-  return insertOrdered('dialogue', chapterId, afterOrder, (id, order) => ({ id, chapterId, order, characterId, html: '' }))
+export async function addDialogue(chapterId: string, dialogueId: string, characterId: string, afterOrder?: number) {
+  return db.transaction('rw', db.chapters, db.dialogue, async () => {
+    const chapter = await db.chapters.get(chapterId)
+    if (!chapter || !dialoguesOf(chapter).some(d => d.id === dialogueId)) return null
+    return insertOrdered('dialogue', chapterId, afterOrder, (id, order) => ({ id, chapterId, dialogueId, order, characterId, html: '' }), dialogueId)
+  })
 }
 
 /* ---------- word counts ---------- */

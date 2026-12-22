@@ -1,3 +1,4 @@
+import { dialogueOf, dialoguesOf } from '../../db/dialogues'
 import { useEffect, useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Character, type Chat, type Message } from '../../db/schema'
@@ -34,7 +35,12 @@ export function DialogueImport({ chat, chars, messages, open, onClose, afterId, 
   useEffect(() => {
     if (chapters.length && !chapters.some((c) => c.id === chapterId)) setChapterId(chat.chapterId && chapters.some((c) => c.id === chat.chapterId) ? chat.chapterId : chapters[0].id)
   }, [chapters, chapterId, chat.chapterId])
-  const lines = useLiveQuery(() => (chapterId ? db.dialogue.where({ chapterId }).sortBy('order') : []), [chapterId]) ?? []
+  const chapter = chapters.find(c => c.id === chapterId)
+  const groups = chapter ? dialoguesOf(chapter) : []
+  const [selected, select] = useState('')
+  const active = groups.find(g => g.id === selected) ?? groups[0]
+  const all = useLiveQuery(() => (chapterId ? db.dialogue.where({ chapterId }).sortBy('order') : []), [chapterId]) ?? []
+  const lines = all.filter(l => l.chapterId === chapterId && dialogueOf(l) === active?.id)
   const members = useMemo(() => new Set([chat.povCharacterId, ...chat.participantIds]), [chat])
   const existing = useMemo(() => new Set(messages.filter((m) => m.kind === 'text').map((m) => `${m.senderId}\u0000${m.text?.trim()}`)), [messages])
 
@@ -81,14 +87,22 @@ export function DialogueImport({ chat, chars, messages, open, onClose, afterId, 
               <button
                 key={c.id}
                 type="button"
-                onClick={() => setChapterId(c.id)}
+                onClick={() => { setChapterId(c.id); select('') }}
                 className={`shrink-0 rounded-full px-3 py-1.5 text-[14px] font-medium ${chapterId === c.id ? 'bg-[var(--ui-ink)] text-[var(--ui-on-ink)]' : 'bg-black/[0.06]'}`}
               >
                 {c.title.trim() || `Chapter ${i + 1}`}{c.id === chat.chapterId ? ' · linked' : ''}
               </button>
             ))}
           </div>
-          {rows.length === 0 && <p className="px-4 py-6 text-center text-[15px] text-black/50">No dialogue in this chapter.</p>}
+          {groups.length > 1 && (
+            <div className="mx-2 mb-3">
+              <select aria-label="Dialogue" className="w-full truncate rounded-xl bg-black/5 px-3 py-2 text-[16px]"
+                value={active.id} onChange={e => select(e.target.value)}>
+                {groups.map(g => <option key={g.id} value={g.id}>{g.title}</option>)}
+              </select>
+            </div>
+          )}
+          {rows.length === 0 && <p className="px-4 py-6 text-center text-[15px] text-black/50">No lines in this dialogue.</p>}
           {rows.length > 0 && (
             <div className="mb-3 flex items-center justify-between px-3 text-[13px] font-medium text-black/50">
               <span>{picked.size} of {rows.filter((r) => r.usable).length} lines</span>

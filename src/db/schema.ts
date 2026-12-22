@@ -35,6 +35,7 @@ export interface ChapterBlueprint {
   characterIds: string[]
 }
 export interface Chapter {
+  dialogues?: { id: string; title: string }[]
   id: string
   projectId: string
   order: number
@@ -53,6 +54,7 @@ export interface Beat {
   done: boolean
 }
 export interface DialogueLine {
+  dialogueId?: string
   id: string
   chapterId: string
   order: number

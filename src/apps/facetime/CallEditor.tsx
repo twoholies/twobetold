@@ -1,3 +1,4 @@
+import { dialogueOf, dialoguesOf } from '../../db/dialogues'
 import { asApp } from '../../lib/appIdentity'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
@@ -122,14 +123,14 @@ function Form({ call, chars }: { call: Call; chars: Character[] }) {
     // the next line is usually the other person's reply
     setSpeaker(speaker === call.ownerId ? call.otherId : call.ownerId)
   }
-  const importChapter = async (chapterId: string) => {
+  const importChapter = async (chapterId: string, dialogueId: string) => {
     const rows = await db.dialogue.where('[chapterId+order]').between([chapterId, -Infinity], [chapterId, Infinity]).toArray()
     const both = new Set([call.ownerId, call.otherId])
     const lines = rows
-      .filter((r) => both.has(r.characterId))
+      .filter((r) => dialogueOf(r) === dialogueId && both.has(r.characterId))
       .map((r) => ({ id: newId(), speakerId: r.characterId, text: htmlToText(r.html).trim() }))
       .filter((l) => l.text)
-    if (!lines.length) return alert(`No dialogue lines by ${displayName(owner)} or ${displayName(other)} in that chapter.`)
+    if (!lines.length) return alert(`No dialogue lines by ${displayName(owner)} or ${displayName(other)} in that dialogue.`)
     set({ lines: [...call.lines, ...lines] })
   }
   const choose = async (key: 'remoteAssetId' | 'selfAssetId') => {
@@ -228,7 +229,10 @@ function Form({ call, chars }: { call: Call; chars: Character[] }) {
         open={importing}
         onClose={() => setImporting(false)}
         title={`Adds the lines ${displayName(owner)} and ${displayName(other)} say in the chapter's dialogue`}
-        actions={chapters.map((ch, i) => ({ label: ch.title || `Chapter ${i + 1}`, onClick: () => importChapter(ch.id) }))}
+        actions={chapters.flatMap((ch, i) => dialoguesOf(ch).map(group => ({
+          label: [ch.title || `Chapter ${i + 1}`, group.title].join(' · '),
+          onClick: () => importChapter(ch.id, group.id),
+        })))}
       />
     </Page>
   )
