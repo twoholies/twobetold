@@ -1,3 +1,4 @@
+import { pickAvatar } from '../../../ui/AvatarCrop'
 import { useEffect, useRef, useState } from 'react'
 import { db, newId, type XDraft } from '../../../db/schema'
 import { saveImage } from '../../../db/drafting'
@@ -182,8 +183,12 @@ export function LiveEditProfile({ characterId, onCreated }: { characterId?: stri
     : taken && (source || username !== u.handle) ? 'Choose a different username for this account.' : ''
   const dirty = !!source || JSON.stringify(f) !== JSON.stringify(initial) || locked !== p?.locked || banner !== p?.bannerAssetId || !!avatar
   const canSave = !saving && dirty && !error && !!(source || p)
-  const pick = (cb: (id: string) => void, max: number) => L.sheet(undefined, [
-    { label: 'Photo library', onClick: async () => { const file = await pickFile('image/*'); if (file) cb(await saveImage(file, undefined, max)) } },
+  const editAvatar = async () => {
+    const file = await pickAvatar(avatarU.avatarAssetId)
+    if (file) setAvatar(await saveImage(file, undefined, 600))
+  }
+  const editBanner = () => L.sheet(undefined, [
+    { label: 'Photo library', onClick: async () => { const file = await pickFile('image/*'); if (file) setBanner(await saveImage(file, undefined, 1500)) } },
   ])
   const done = async () => {
     if (!canSave) return
@@ -208,12 +213,12 @@ export function LiveEditProfile({ characterId, onCreated }: { characterId?: stri
         <span className="text-[16px] font-bold">{source ? 'Add account' : 'Edit profile'}</span>
         <button type="button" onClick={done} disabled={!canSave} className="absolute right-[12px] text-[16px] font-bold" style={{ opacity: canSave ? 1 : 0.4 }}>Done</button>
       </div>
-      <button type="button" onClick={() => pick(setBanner, 1500)} className="relative block h-[118px] w-full overflow-hidden" style={{ background: '#333639' }}>
+      <button type="button" onClick={editBanner} className="relative block h-[118px] w-full overflow-hidden" style={{ background: '#333639' }}>
         {bannerA && <img src={bannerA.url} alt="" className="h-full w-full object-cover" style={{ maxWidth: 'none' }} />}
         <span className="absolute inset-0 flex items-center justify-center"><Cam t={t} /></span>
       </button>
       <div className="flex items-end px-[12px]">
-        <button type="button" onClick={() => pick(setAvatar, 600)} className="relative -mt-[26px] rounded-full" style={{ padding: 3, background: t.bg }}>
+        <button type="button" aria-label="Edit profile photo" onClick={editAvatar} className="relative -mt-[26px] rounded-full" style={{ padding: 3, background: t.bg }}>
           <XAvatar u={avatarU} size={64} />
           <span className="absolute inset-[3px] flex items-center justify-center rounded-full"><Cam t={t} /></span>
         </button>

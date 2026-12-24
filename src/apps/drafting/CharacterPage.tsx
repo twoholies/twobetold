@@ -1,10 +1,10 @@
+import { pickAvatar } from '../../ui/AvatarCrop'
 import { useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Character } from '../../db/schema'
 import { deleteCharacter, saveImage, updateCharacter } from '../../db/drafting'
 import { setCharacterUsername, suggestUsername } from '../../db/instagram'
-import { pickFile } from '../../lib/files'
 import { useDraft } from '../../lib/useDraft'
 import { Field, Page, Row, Section, TextArea } from '../../ui/ios'
 import { ActionSheet } from '../../ui/sheets'
@@ -58,7 +58,7 @@ function CharacterForm({ c }: { c: Character }) {
   ) ?? []
 
   const choosePhoto = async () => {
-    const file = await pickFile('image/*')
+    const file = await pickAvatar(c.avatarAssetId)
     if (file) updateCharacter(c.id, { avatarAssetId: await saveImage(file, c.avatarAssetId, 512) })
   }
   const removePhoto = async () => {
@@ -114,7 +114,7 @@ function CharacterForm({ c }: { c: Character }) {
         open={photoSheet}
         onClose={() => setPhotoSheet(false)}
         actions={[
-          { label: 'Choose New Photo', onClick: choosePhoto },
+          { label: 'Move & Scale or Replace', onClick: choosePhoto },
           { label: 'Remove Photo', tone: 'danger', onClick: removePhoto },
         ]}
       />

@@ -1,3 +1,4 @@
+import { pickAvatar } from '../../ui/AvatarCrop'
 import Avatar from '../../ui/Avatar'
 import { setAppIdentity } from '../../lib/appIdentity'
 import { useState } from 'react'
@@ -7,7 +8,7 @@ import { db, newId, type TtProfile } from '../../db/schema'
 import { cleanUsername } from '../../db/instagram'
 import { deleteTt, updateTt, updateTtScreen } from '../../db/tiktok'
 import { saveImage } from '../../db/drafting'
-import { pickFile, pickFiles } from '../../lib/files'
+import { pickFiles } from '../../lib/files'
 import { useDraft } from '../../lib/useDraft'
 import { Field, Page, Row, Section, TextArea, Toggle } from '../../ui/ios'
 import { ActionSheet } from '../../ui/sheets'
@@ -35,7 +36,7 @@ function Form({ p, people }: { p: TtProfile; people: TtPeople }) {
   const shownUsername = people.user(p.characterId).username
   const [username, setUsername] = useDraft(shownUsername, (v) => { if (cleanUsername(v)) setAppIdentity(p.characterId, 'tiktok', { name: cleanUsername(v) }) })
   const changePhoto = async () => {
-    const f = await pickFile('image/*')
+    const f = await pickAvatar(people.user(p.characterId).avatarAssetId)
     if (f) setAppIdentity(p.characterId, 'tiktok', { avatarAssetId: await saveImage(f, undefined, 600) })
   }
   const [name, setName] = useDraft(p.name, (v) => set({ name: v }))

@@ -1,3 +1,4 @@
+import { pickAvatar } from '../../ui/AvatarCrop'
 import { useState } from 'react'
 import { db, type BrPerson, type BrPost } from '../../db/schema'
 import { brId, updateBr } from '../../db/bereal'
@@ -31,7 +32,7 @@ function PersonSheet({ people, open, onClose, onPick }: { people: People; open: 
           onClick: async () => {
             const name = ask('Username')
             if (!name) return
-            const f = confirm('Add a photo for them?') ? await pickFile('image/*') : null
+            const f = confirm('Add a photo for them?') ? await pickAvatar() : null
             onPick({ name, avatarAssetId: f ? await saveImage(f, undefined, 400) : undefined })
           },
         },
@@ -97,8 +98,8 @@ export function AppFields({ b, people }: { b: BrPost; people: People }) {
     ;[xs[i], xs[j]] = [xs[j], xs[i]]
     setList(key, xs)
   }
-  const photo = async (f: (id: string) => void, previous?: string, max = 1600) => {
-    const file = await pickFile('image/*')
+  const photo = async (f: (id: string) => void, previous?: string, max = 1600, avatar = false) => {
+    const file = avatar ? await pickAvatar(previous) : await pickFile('image/*')
     if (file) f(await saveImage(file, previous, max))
   }
 
@@ -239,7 +240,7 @@ export function AppFields({ b, people }: { b: BrPost; people: People }) {
           ...(item.text !== undefined ? [{ label: 'Edit Text', onClick: () => { const v = ask('Text', item.text); if (v) patch(menu.key, item.id, { text: v }) } }] : []),
           ...(item.time !== undefined ? [{ label: `Time (${item.time || 'none'})…`, onClick: () => { const v = ask('Time', item.time); if (v !== null) patch(menu.key, item.id, { time: v }) } }] : []),
           { label: 'Change Person…', onClick: () => setChangeWho(menu) },
-          ...(!item.authorId ? [{ label: 'Change Photo…', onClick: () => photo((id) => patch(menu.key, item.id, { avatarAssetId: id }), item.avatarAssetId, 400) }] : []),
+          ...(!item.authorId ? [{ label: 'Change Photo…', onClick: () => photo((id) => patch(menu.key, item.id, { avatarAssetId: id }), item.avatarAssetId, 400, true) }] : []),
           { label: 'Move Up', onClick: () => move(menu.key, item.id, -1) },
           { label: 'Move Down', onClick: () => move(menu.key, item.id, 1) },
           { label: 'Delete', tone: 'danger' as const, onClick: () => setList(menu.key, list(menu.key).filter((x) => x.id !== item.id)) },

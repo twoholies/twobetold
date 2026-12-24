@@ -1,10 +1,10 @@
+import { pickAvatar } from '../../ui/AvatarCrop'
 import { asApp } from '../../lib/appIdentity'
 import { useNavigate, useParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Character, type LockNotif, type LockScreen } from '../../db/schema'
 import { removeNotif, updateNotif } from '../../db/lockscreen'
 import { saveImage } from '../../db/drafting'
-import { pickFile } from '../../lib/files'
 import { useDraft } from '../../lib/useDraft'
 import { Field, Page, Row, Section, TextArea } from '../../ui/ios'
 import Avatar from '../../ui/Avatar'
@@ -68,7 +68,7 @@ function Form({ l, n, chars }: { l: LockScreen; n: LockNotif; chars: Character[]
           icon={<Photo assetId={n.avatarAssetId} className="h-[34px] w-[34px] rounded-full" />}
           label={n.avatarAssetId ? 'Change Photo' : 'Custom Photo'}
           tone="action"
-          onClick={async () => { const f = await pickFile('image/*'); if (f) set({ avatarAssetId: await saveImage(f, n.avatarAssetId, 400) }) }}
+          onClick={async () => { const f = await pickAvatar(n.avatarAssetId); if (f) set({ avatarAssetId: await saveImage(f, n.avatarAssetId, 400) }) }}
         />
         {n.avatarAssetId && <Row label="Remove Custom Photo" tone="danger" onClick={async () => { await db.assets.delete(n.avatarAssetId!); set({ avatarAssetId: undefined }) }} />}
       </Section>

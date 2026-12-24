@@ -1,3 +1,4 @@
+import { pickAvatar } from '../../ui/AvatarCrop'
 import { AppIdentitySection } from '../../ui/AppIdentity'
 import { asApp } from '../../lib/appIdentity'
 import { useState } from 'react'
@@ -6,7 +7,6 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Chat } from '../../db/schema'
 import { deleteChat, updateChat, updateScreen } from '../../db/messages'
 import { linkChat, saveImage } from '../../db/drafting'
-import { pickFile } from '../../lib/files'
 import { useDraft } from '../../lib/useDraft'
 import { Field, Page, Row, Section, Toggle } from '../../ui/ios'
 import { ScreenSection } from '../../ui/ScreenSection'
@@ -53,7 +53,7 @@ function InfoForm({ chat }: { chat: Chat }) {
     updateChat(chat.id, { participantIds: next, isGroup: next.length > 1 })
   }
   const choosePhoto = async () => {
-    const file = await pickFile('image/*')
+    const file = await pickAvatar(chat.groupAvatarAssetId)
     if (file) updateChat(chat.id, { groupAvatarAssetId: await saveImage(file, chat.groupAvatarAssetId, 512) })
   }
   const remove = async () => {
@@ -149,7 +149,7 @@ function InfoForm({ chat }: { chat: Chat }) {
         open={photoSheet}
         onClose={() => setPhotoSheet(false)}
         actions={[
-          { label: 'Choose New Photo', onClick: choosePhoto },
+          { label: 'Move & Scale or Replace', onClick: choosePhoto },
           {
             label: 'Remove Photo', tone: 'danger',
             onClick: async () => {

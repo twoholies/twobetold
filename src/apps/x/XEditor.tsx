@@ -1,3 +1,4 @@
+import { pickAvatar } from '../../ui/AvatarCrop'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -69,7 +70,8 @@ function PersonSheet({ people, open, onClose, onPick }: { people: XPeople; open:
           const handle = ask('@handle (without @)', name.toLowerCase().replace(/\s+/g, ''))
           if (!handle) return
           const verified = confirm('Verified (blue check)?')
-          const id = confirm('Add a photo for them?') ? await photo(undefined, 400) : null
+          const file = confirm('Add a photo for them?') ? await pickAvatar() : null
+          const id = file ? await saveImage(file, undefined, 400) : null
           onPick({ name, handle: handle.replace(/^@/, ''), verified, avatarAssetId: id ?? undefined })
         },
       },

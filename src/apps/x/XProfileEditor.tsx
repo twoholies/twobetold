@@ -1,3 +1,4 @@
+import { pickAvatar } from '../../ui/AvatarCrop'
 import { useParams } from 'react-router'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type XProfile } from '../../db/schema'
@@ -38,7 +39,7 @@ function Form({ p, handle }: { p: XProfile; handle: string }) {
   return (
     <Page title="X Profile" subtitle={`@${handle}`} back="/x" backLabel="X">
       <Section header="Photos">
-        <Row icon={<Avatar assetId={avatar} name={p.name || handle} size={40} />} label="Change Profile Photo" tone="action" onClick={async () => { const id = await pick(undefined, 600); if (id) set({ avatarAssetId: id }) }} />
+        <Row icon={<Avatar assetId={avatar} name={p.name || handle} size={40} />} label="Change Profile Photo" tone="action" onClick={async () => { const file = await pickAvatar(avatar); if (file) set({ avatarAssetId: await saveImage(file, undefined, 600) }) }} />
         <Row icon={<Photo assetId={p.bannerAssetId} className="h-[30px] w-[90px] rounded-[4px]" />} label={p.bannerAssetId ? 'Change Header Photo' : 'Choose Header Photo'} tone="action" onClick={async () => { const id = await pick(p.bannerAssetId, 1500); if (id) set({ bannerAssetId: id }) }} />
         {p.bannerAssetId && <Row label="Remove Header Photo" tone="danger" onClick={async () => { await db.assets.delete(p.bannerAssetId!); set({ bannerAssetId: undefined }) }} />}
       </Section>

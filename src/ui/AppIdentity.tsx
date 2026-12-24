@@ -1,10 +1,10 @@
+import { pickAvatar } from './AvatarCrop'
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type AppKey, type Character } from '../db/schema'
 import { saveImage } from '../db/drafting'
 import { suggestUsername } from '../db/instagram'
 import { appAvatar, appNameOverride, setAppIdentity } from '../lib/appIdentity'
-import { pickFile } from '../lib/files'
 import Avatar from './Avatar'
 import { Row, Section } from './ios'
 import { ActionSheet } from './sheets'
@@ -54,7 +54,7 @@ export function AppIdentitySection({ projectId, app, ids, header = 'Names & Phot
           {
             label: 'Change Photo…',
             onClick: async () => {
-              const f = await pickFile('image/*')
+              const f = await pickAvatar(appAvatar(cur, app))
               if (f) setAppIdentity(cur.id, app, { avatarAssetId: await saveImage(f, undefined, 600) })
             },
           },
