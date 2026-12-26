@@ -6,7 +6,7 @@ import { postLive, updateLive } from '../../../db/xlive'
 import { cleanHandle, createXAccount, defaultHandle, updateXProfile } from '../../../db/x'
 import { pickFile, pickFiles } from '../../../lib/files'
 import { useAsset } from '../../../lib/useAssetUrl'
-import { XAvatar } from '../common'
+import { VerificationChoice, XAvatar } from '../common'
 import { X } from '../icons'
 import { LiveQuote } from './LivePost'
 import { SAFE_TOP, useLive } from './ctx'
@@ -170,6 +170,7 @@ export function LiveEditProfile({ characterId, onCreated }: { characterId?: stri
     bio: p?.bio ?? '', location: p?.location ?? '', link: p?.link ?? '', birth: p?.birth ?? '', work: p?.work ?? '',
   }
   const [f, setF] = useState(initial)
+  const [verified, setVerified] = useState(p?.verified ?? false)
   const [locked, setLocked] = useState(p?.locked ?? false)
   const [saving, setSaving] = useState(false)
   const [banner, setBanner] = useState(p?.bannerAssetId)
@@ -181,7 +182,7 @@ export function LiveEditProfile({ characterId, onCreated }: { characterId?: stri
   const taken = L.people.accounts.some(c => c.id !== p?.accountId && c.username?.toLowerCase() === username.toLowerCase())
   const error = !username || /[\s@]/.test(username) ? 'Enter a username without spaces.'
     : taken && (source || username !== u.handle) ? 'Choose a different username for this account.' : ''
-  const dirty = !!source || JSON.stringify(f) !== JSON.stringify(initial) || locked !== p?.locked || banner !== p?.bannerAssetId || !!avatar
+  const dirty = !!source || JSON.stringify(f) !== JSON.stringify(initial) || verified !== p?.verified || locked !== p?.locked || banner !== p?.bannerAssetId || !!avatar
   const canSave = !saving && dirty && !error && !!(source || p)
   const editAvatar = async () => {
     const file = await pickAvatar(avatarU.avatarAssetId)
@@ -194,7 +195,7 @@ export function LiveEditProfile({ characterId, onCreated }: { characterId?: stri
     if (!canSave) return
     setSaving(true)
     try {
-      const fields = { ...f, username, locked, bannerAssetId: banner, avatarAssetId: avatar }
+      const fields = { ...f, username, locked, verified, bannerAssetId: banner, avatarAssetId: avatar }
       if (source) {
         onCreated(await createXAccount(source, fields))
       } else if (p) {
@@ -234,6 +235,10 @@ export function LiveEditProfile({ characterId, onCreated }: { characterId?: stri
             <span className={`absolute left-[2px] top-[2px] h-[27px] w-[27px] rounded-full bg-white shadow transition-transform ${locked ? 'translate-x-[20px]' : ''}`} />
           </span>
         </button>
+        <div className="flex flex-wrap items-center justify-between gap-1 px-3 py-2 text-[15px] font-bold" style={{ borderBottom: `0.5px solid ${t.line}` }}>
+          Verification
+          <VerificationChoice value={verified} onChange={setVerified} />
+        </div>
         <EditRow label="Bio" value={f.bio} onChange={set('bio')} multi />
         <EditRow label="Location" value={f.location} onChange={set('location')} placeholder="Add your location" />
         <EditRow label="Website" value={f.link} onChange={set('link')} placeholder="Add your website" />

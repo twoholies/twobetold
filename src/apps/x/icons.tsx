@@ -1,3 +1,4 @@
+import { useId } from 'react'
 /* X icons, drawn for this app (outline style, 24×24). */
 type P = { c: string; s?: number; filled?: boolean }
 const svg = (s: number, children: React.ReactNode, extra: React.SVGProps<SVGSVGElement> = {}) => (
@@ -24,9 +25,22 @@ export const X = {
   link: ({ c, s = 17 }: P) => svg(s, <><path d="M10.2 13.8a3.6 3.6 0 0 0 5.1 0l3.2-3.2a3.6 3.6 0 0 0-5.1-5.1l-1.1 1.1" stroke={c} strokeWidth="1.8" /><path d="M13.8 10.2a3.6 3.6 0 0 0-5.1 0l-3.2 3.2a3.6 3.6 0 0 0 5.1 5.1l1.1-1.1" stroke={c} strokeWidth="1.8" /></>),
   calendar: ({ c, s = 17 }: P) => svg(s, <><rect x="3.5" y="5" width="17" height="15" rx="2.5" stroke={c} strokeWidth="1.8" /><path d="M3.5 10h17M8 3v4M16 3v4" stroke={c} strokeWidth="1.8" /></>),
   lock: ({ c, s = 18 }: P) => svg(s, <><rect x="5" y="10.5" width="14" height="10" rx="2.6" fill={c} /><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" stroke={c} strokeWidth="2.4" /></>),
-  verified: ({ s = 18 }: { s?: number }) => (
-    <svg width={s} height={s} viewBox="0 0 24 24"><path d="M12 1.8l2.4 1.8 3-.2.9 2.8 2.5 1.7-.9 2.9.9 2.9-2.5 1.7-.9 2.8-3-.2L12 20.2 9.6 18.4l-3 .2-.9-2.8-2.5-1.7.9-2.9-.9-2.9 2.5-1.7.9-2.8 3 .2z" fill="#1d9bf0" /><path d="m8 12 2.7 2.7L16.3 9" stroke="#fff" strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
-  ),
+  verified: function Verified({ s = 18, gold = false }: { s?: number; gold?: boolean }) {
+    const id = useId()
+    return (
+      <svg width={s} height={s} viewBox="0 0 24 24" aria-hidden="true">
+        {gold && <defs>
+          <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
+            <stop stopColor="#f5c43c" /><stop offset=".36" stopColor="#ffe98c" />
+            <stop offset=".62" stopColor="#d99d13" /><stop offset="1" stopColor="#ffda56" />
+          </linearGradient>
+        </defs>}
+        <path fill={gold ? `url(#${id})` : '#1d9bf0'} stroke={gold ? '#c99719' : 'none'} strokeWidth=".6"
+          d="M12 1.2c1.4 0 2.5.7 3.2 1.8a4.2 4.2 0 0 1 5.8 5.8 3.8 3.8 0 0 1 0 6.4 4.2 4.2 0 0 1-5.8 5.8 3.8 3.8 0 0 1-6.4 0A4.2 4.2 0 0 1 3 15.2a3.8 3.8 0 0 1 0-6.4A4.2 4.2 0 0 1 8.8 3C9.5 1.9 10.6 1.2 12 1.2Z" />
+        <path d="m7 12 3.2 3.2L17 8.5" stroke={gold ? '#704807' : '#fff'} strokeWidth="2.3" fill="none" />
+      </svg>
+    )
+  },
   search: ({ c, s = 21 }: P) => svg(s, <><circle cx="10.8" cy="10.8" r="6.8" stroke={c} strokeWidth="2" /><path d="m16 16 4.5 4.5" stroke={c} strokeWidth="2" /></>),
   home: ({ c, s = 22, filled }: P) => svg(s, <path d="M4 10.2 12 3.8l8 6.4V19a1.5 1.5 0 0 1-1.5 1.5h-3.8v-5.5a2.7 2.7 0 0 0-5.4 0v5.5H5.5A1.5 1.5 0 0 1 4 19z" stroke={c} strokeWidth="1.9" fill={filled ? c : 'none'} />),
   bell: ({ c, s = 22, filled }: P) => svg(s, <><path d="M6 16.5V10.8a6 6 0 0 1 12 0v5.7l1.6 1.8H4.4z" stroke={c} strokeWidth="1.9" fill={filled ? c : 'none'} /><path d="M9.8 20.6a2.4 2.4 0 0 0 4.4 0" stroke={c} strokeWidth="1.9" /></>),

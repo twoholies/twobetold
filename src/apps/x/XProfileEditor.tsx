@@ -6,7 +6,7 @@ import { cleanHandle, updateXProfile } from '../../db/x'
 import { saveImage } from '../../db/drafting'
 import { pickFile } from '../../lib/files'
 import { useDraft } from '../../lib/useDraft'
-import { useXPeople } from './common'
+import { VerificationChoice, useXPeople } from './common'
 import { Field, Page, Row, Section, TextArea, Toggle } from '../../ui/ios'
 import Avatar from '../../ui/Avatar'
 import { Missing } from '../drafting/common'
@@ -54,7 +54,7 @@ function Form({ p, handle }: { p: XProfile; handle: string }) {
       <Section>
         <Field label="Following" value={following} onChange={setFollowing} />
         <Field label="Followers" value={followers} onChange={setFollowers} />
-        <Row label="Verified" right={<Toggle checked={p.verified} onChange={(v) => set({ verified: v })} />} />
+        <Row label="Verification" right={<VerificationChoice value={p.verified} onChange={(v) => set({ verified: v })} />} />
         <Row label="Private Account" right={<Toggle checked={p.locked} onChange={(v) => set({ locked: v })} />} />
       </Section>
     </Page>

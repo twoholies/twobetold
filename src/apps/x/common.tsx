@@ -10,7 +10,7 @@ import { DEVICES } from '../messages/PhoneScreen'
 import { X } from './icons'
 import type { XTheme } from './theme'
 
-export type XUser = { id?: string; name: string; handle: string; avatarAssetId?: string; verified: boolean; locked: boolean; profile?: XProfile; character?: Character }
+export type XUser = { id?: string; name: string; handle: string; avatarAssetId?: string; verified: XProfile['verified']; locked: boolean; profile?: XProfile; character?: Character }
 export type XPeople = { characters: Character[]; accounts: Character[]; user: (id: string) => XUser; who: (p: XPerson) => XUser; profile: (id: string) => XProfile | undefined }
 
 /** Characters of a story as they look on X: display name, @handle, X photo. */
@@ -39,7 +39,7 @@ export function useXPeople(projectId: string | undefined): XPeople | undefined {
       const c = p && byChar.get(p.characterId)
       return {
         id: p ? xAccountId(p) : id, name: p?.name || p?.username || '', handle: p?.username || (c ? defaultHandle(c) : 'user'),
-        avatarAssetId: p?.avatarAssetId, verified: !!p?.verified, locked: !!p?.locked, profile: p, character: c,
+        avatarAssetId: p?.avatarAssetId, verified: p?.verified ?? false, locked: !!p?.locked, profile: p, character: c,
       }
     }
     // The DM dialogue picker needs character-shaped data. Never persist these views.
@@ -58,12 +58,28 @@ export function useXPeople(projectId: string | undefined): XPeople | undefined {
 
 export const XAvatar = ({ u, size }: { u: XUser; size: number }) => <Avatar assetId={u.avatarAssetId} name={u.name || u.handle} size={size} />
 
+export function VerificationChoice({ value, onChange }: {
+  value: XProfile['verified']
+  onChange: (value: XProfile['verified']) => void
+}) {
+  return (
+    <div role="group" aria-label="Verification" className="flex rounded-full bg-current/5 p-1 text-[13px] font-medium">
+      {([[false, 'None'], [true, 'Blue'], ['gold', 'Gold']] as const).map(([badge, label]) => (
+        <button type="button" key={label} aria-pressed={value === badge} onClick={() => onChange(badge)}
+          className="flex h-8 items-center justify-center gap-1 rounded-full px-2 aria-pressed:bg-current/10 aria-pressed:font-bold">
+          {badge && <X.verified s={16} gold={badge === 'gold'} />}{label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 /** Name (bold) with the verified badge / lock. */
 export function NameLine({ u, t, size = 15.5, className = '' }: { u: XUser; t: XTheme; size?: number; className?: string }) {
   return (
     <span className={`inline-flex min-w-0 items-center gap-[3px] font-bold ${className}`} style={{ fontSize: size, color: t.text }}>
       {u.name && <span className="truncate">{u.name}</span>}
-      {u.verified && <span className="shrink-0"><X.verified s={size * 1.1} /></span>}
+      {u.verified && <span className="shrink-0" role="img" aria-label={u.verified === 'gold' ? 'Gold verified' : 'Blue verified'}><X.verified gold={u.verified === 'gold'} s={size * 1.15} /></span>}
       {u.locked && <span aria-label="Private account" role="img" className="shrink-0"><X.lock c={t.text} s={size * 1.05} /></span>}
     </span>
   )

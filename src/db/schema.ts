@@ -211,7 +211,7 @@ export interface XProfile {
   joined: string // "January 2024"
   following: string
   followers: string
-  verified: boolean
+  verified: boolean | 'gold' // true retains the original blue check
   locked: boolean
   bannerAssetId?: string
   birth?: string

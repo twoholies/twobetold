@@ -42,7 +42,7 @@ export function ensureXProfile(c: Character) {
   })
 }
 
-type AccountFields = Pick<XProfile, 'name' | 'locked' | 'bio' | 'location' | 'link' | 'birth' | 'work' | 'bannerAssetId'> & { username: string; avatarAssetId?: string }
+type AccountFields = Pick<XProfile, 'name' | 'verified' | 'locked' | 'bio' | 'location' | 'link' | 'birth' | 'work' | 'bannerAssetId'> & { username: string; avatarAssetId?: string }
 
 export function createXAccount(c: Character, fields: AccountFields) {
   return db.transaction('rw', db.xProfiles, db.assets, async () => {

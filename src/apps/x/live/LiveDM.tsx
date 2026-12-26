@@ -16,7 +16,7 @@ import { ScreenSection } from '../../../ui/ScreenSection'
 import { DragHandle, SortableList } from '../../../ui/Sortable'
 import { VoiceContent } from '../../messages/Media'
 import { theme } from '../../messages/theme'
-import { XAvatar, XPhone, xSize } from '../common'
+import { NameLine, XAvatar, XPhone, xSize } from '../common'
 import { X } from '../icons'
 import { useKeyboardInset } from './LiveCompose'
 import { SAFE_TOP, useLive } from './ctx'
@@ -225,7 +225,7 @@ export function LiveDM({ id, preview = false }: { id: string; preview?: boolean 
       <div className="relative z-10 flex h-[48px] shrink-0 items-center gap-[10px] px-[10px]" style={{ marginTop: preview ? 50 : SAFE_TOP, borderBottom: `0.5px solid ${t.line}` }}>
         <button type="button" aria-label="Back" onClick={L.pop} className="p-[4px]"><X.back c={t.text} s={22} /></button>
         <button type="button" onClick={() => others[0] && L.push({ k: 'profile', id: others[0] })} className="flex min-w-0 items-center gap-[8px]">
-          <XAvatar u={other} size={30} /><span className="truncate text-[16px] font-bold">{chat.isGroup ? chat.groupName || 'Group' : other.name || other.handle}</span>
+          <XAvatar u={other} size={30} /><span className="truncate text-[16px] font-bold">{chat.isGroup ? chat.groupName || 'Group' : <NameLine u={other} t={t} size={16} />}</span>
         </button>
         <span className="ml-auto flex items-center gap-[20px] pr-[6px]"><X.video c={t.text} s={24} /><X.phone c={t.text} s={21} />
           {!preview && <button type="button" aria-label="Chat options" className="-mx-2 p-2" onClick={options}><X.dots c={t.text} s={20} /></button>}
@@ -238,7 +238,7 @@ export function LiveDM({ id, preview = false }: { id: string; preview?: boolean 
         {!chat.isGroup && (
           <div className="flex flex-col items-center pb-[18px] pt-[22px] text-center">
             <XAvatar u={other} size={64} />
-            <div className="mt-[8px] text-[17px] font-bold">{other.name || other.handle}</div>
+            <div className="mt-[8px] text-[17px] font-bold"><NameLine u={other} t={t} size={17} /></div>
             <div className="text-[15px]" style={{ color: t.sub }}>@{other.handle}</div>
             <div className="mt-[6px] text-[14px]" style={{ color: t.sub }}>{other.profile?.joined && `Joined ${other.profile.joined} · `}{count(other.profile?.followers, 0) || '0'} Followers</div>
             <button type="button" onClick={() => others[0] && L.push({ k: 'profile', id: others[0] })} className="mt-[12px] h-[32px] rounded-full px-[16px] text-[14px] font-bold" style={{ border: `1px solid ${t.btnBorder}` }}>View profile</button>
@@ -457,7 +457,7 @@ export function ChatList() {
           <button key={c.id} type="button" onClick={() => L.push({ k: 'dm', id: c.id })} className="flex w-full items-center gap-[12px] px-[12px] py-[9px] text-left">
             <XAvatar u={c.isGroup ? { ...u, avatarAssetId: c.groupAvatarAssetId ?? u.avatarAssetId } : u} size={48} />
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-[6px]"><span className="truncate text-[15.5px] font-bold">{c.isGroup ? c.groupName || ids.map(nameOf).join(', ') : u.name || u.handle}</span>
+              <div className="flex items-center gap-[6px]"><span className="truncate text-[15.5px] font-bold">{c.isGroup ? c.groupName || ids.map(nameOf).join(', ') : <NameLine u={u} t={t} />}</span>
                 <span className="ml-auto shrink-0 text-[14px]" style={{ color: t.sub }}>{agoShort(last?.at ?? c.updatedAt)}</span></div>
               <div className="flex items-center gap-[6px]"><span className={`truncate text-[14.5px] ${unread ? 'font-bold' : ''}`} style={{ color: unread ? t.text : t.sub }}>{lastLine(last, L.me, nameOf)}</span>
                 {unread && <span className="ml-auto h-[9px] w-[9px] shrink-0 rounded-full" style={{ background: t.blue }} />}</div>
